@@ -347,7 +347,7 @@ const Portal = () => {
   if (loading) {
     return (
       <View className="flex-1 bg-paper dark:bg-night items-center justify-center">
-        <ActivityIndicator size="large" color="#FF8A50" />
+        <ActivityIndicator size="large" color="#3A9590" />
       </View>
     );
   }
@@ -359,7 +359,7 @@ const Portal = () => {
           <Feather
             name="chevron-left"
             size={22}
-            color={colorScheme === "dark" ? "#E3DACB" : "#25231F"}
+            color={colorScheme === "dark" ? "#E3E5EB" : "#1E2331"}
           />
         </TouchableOpacity>
         <View className="flex-1 items-center justify-center">
@@ -415,11 +415,11 @@ const Portal = () => {
               <Feather
                 name="chevron-left"
                 size={22}
-                color={colorScheme === "dark" ? "#E3DACB" : "#25231F"}
+                color={colorScheme === "dark" ? "#E3E5EB" : "#1E2331"}
               />
             </TouchableOpacity>
-            <View className="bg-clay-tint dark:bg-night-raised px-3 py-1 rounded-full border border-line dark:border-night-line">
-              <Text className="text-primary-deep dark:text-primary text-[11px] font-extrabold uppercase tracking-wider">
+            <View className="bg-primary-tint dark:bg-night-raised px-3 py-1 rounded-full border border-line dark:border-night-line">
+              <Text className="text-primary-deep dark:text-primary-light text-[11px] font-extrabold uppercase tracking-wider">
                 Test Instructions
               </Text>
             </View>
@@ -438,8 +438,8 @@ const Portal = () => {
           <View className="flex-row mt-6 mb-8" style={{ gap: 10 }}>
             <View className="flex-1 bg-white dark:bg-night-raised border border-line dark:border-night-line rounded-2xl px-4 py-3">
               <View className="flex-row items-center mb-1">
-                <Feather name="clock" size={16} color="#FF8A50" />
-                <Text className="text-primary-deep dark:text-primary font-extrabold text-xs uppercase tracking-wider ml-2">
+                <Feather name="clock" size={16} color="#3A9590" />
+                <Text className="text-primary-deep dark:text-primary-light font-extrabold text-xs uppercase tracking-wider ml-2">
                   Duration
                 </Text>
               </View>
@@ -462,9 +462,9 @@ const Portal = () => {
                 <Ionicons
                   name="help-circle-outline"
                   size={17}
-                  color="#FF8A50"
+                  color="#3A9590"
                 />
-                <Text className="text-primary-deep dark:text-primary font-extrabold text-xs uppercase tracking-wider ml-2">
+                <Text className="text-primary-deep dark:text-primary-light font-extrabold text-xs uppercase tracking-wider ml-2">
                   Questions
                 </Text>
               </View>
@@ -552,7 +552,7 @@ const Portal = () => {
               !details.subjectWiseTiming &&
               details.durationMinutes <= 0 ? (
                 <Text className="text-ink-soft dark:text-night-soft text-lg leading-8">
-                  • No time limit is set — the test will auto-submit after 3
+                  • No time limit is set - the test will auto-submit after 3
                   hours.
                 </Text>
               ) : (
@@ -565,9 +565,9 @@ const Portal = () => {
 
           <View className="items-center mt-12">
             {saved ? (
-              <View className="w-full bg-clay-tint dark:bg-night-raised border border-line dark:border-night-line rounded-3xl p-5">
+              <View className="w-full bg-primary-tint dark:bg-night-raised border border-line dark:border-night-line rounded-3xl p-5">
                 <View className="flex-row items-center mb-2">
-                  <Feather name="pause-circle" size={18} color="#FF8A50" />
+                  <Feather name="pause-circle" size={18} color="#3A9590" />
                   <Text className="text-ink dark:text-white text-lg font-extrabold ml-2">
                     You paused this test
                   </Text>
@@ -605,7 +605,7 @@ const Portal = () => {
                   className="w-full h-12 mt-3 rounded-2xl items-center justify-center border border-line dark:border-night-line"
                 >
                   {startingAttempt ? (
-                    <ActivityIndicator color="#FF8A50" />
+                    <ActivityIndicator color="#3A9590" />
                   ) : (
                     <Text className="text-ink dark:text-night-soft text-base font-extrabold">
                       Start a new test

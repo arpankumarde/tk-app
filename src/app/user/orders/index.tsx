@@ -154,7 +154,7 @@ export default function OrdersScreen() {
         <View className="px-6">
           {loading ? (
             <View className="py-20 items-center justify-center">
-              <ActivityIndicator color="#FF8A50" size="large" />
+              <ActivityIndicator color="#3A9590" size="large" />
             </View>
           ) : orders.length > 0 ? (
             <>
@@ -185,7 +185,7 @@ export default function OrdersScreen() {
 
                       <View className="flex-row items-center">
                         <View className="w-10 h-10 rounded-xl bg-sand dark:bg-night-raised mr-3 items-center justify-center">
-                          <Feather name="package" size={18} color="#968E82" />
+                          <Feather name="package" size={18} color="#7C8396" />
                         </View>
                         <Text className="text-ink-soft dark:text-night-soft font-bold text-sm flex-1">
                           {order.itemCount} item
@@ -194,7 +194,7 @@ export default function OrdersScreen() {
                         <Feather
                           name="chevron-right"
                           size={20}
-                          color="#B5AEA3"
+                          color="#A9B0C2"
                         />
                       </View>
 
@@ -215,12 +215,12 @@ export default function OrdersScreen() {
                 <TouchableOpacity
                   onPress={loadMore}
                   disabled={loadingMore}
-                  className="bg-primary/10 dark:bg-primary/20 p-4 rounded-2xl items-center mb-4"
+                  className="bg-primary-tint dark:bg-primary-night p-4 rounded-2xl items-center mb-4"
                 >
                   {loadingMore ? (
-                    <ActivityIndicator color="#FF8A50" />
+                    <ActivityIndicator color="#3A9590" />
                   ) : (
-                    <Text className="text-primary-deep dark:text-primary font-extrabold text-sm">
+                    <Text className="text-primary-deep dark:text-primary-light font-extrabold text-sm">
                       Load More
                     </Text>
                   )}
@@ -229,7 +229,7 @@ export default function OrdersScreen() {
             </>
           ) : (
             <View className="bg-white dark:bg-night p-12 rounded-3xl border border-line dark:border-night-line border-dashed items-center">
-              <Feather name="shopping-cart" size={40} color="#B5AEA3" />
+              <Feather name="shopping-cart" size={40} color="#A9B0C2" />
               <Text className="text-ink dark:text-white font-bold mt-3 text-base">
                 No orders yet
               </Text>

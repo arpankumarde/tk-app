@@ -1,42 +1,57 @@
 export const Theme = {
   light: {
-    page: "#F8F5EF",
+    page: "#FFFFFF",
     surface: "#FFFFFF",
-    tile: "#EFE8DD",
-    line: "#E3DACB",
-    ink: "#2D2A24",
-    inkSoft: "#6A6358",
-    accentText: "#AE4A1E",
+    tile: "#F3F4F7",
+    line: "#E3E5EB",
+    ink: "#21283B",
+    inkSoft: "#4A5063",
+    accentText: "#1F5C63",
   },
   dark: {
-    page: "#1A1916",
-    surface: "#25231F",
-    tile: "#302D28",
-    line: "#3A3731",
-    ink: "#F3EFE8",
-    inkSoft: "#B5AEA3",
-    accentText: "#FFA477",
+    page: "#151925",
+    surface: "#1E2331",
+    tile: "#282E3E",
+    line: "#2F3546",
+    ink: "#EEF0F5",
+    inkSoft: "#A9B0C2",
+    accentText: "#86D0CA",
   },
-  accent: "#FF8A50",
+  accent: "#3A9590",
 } as const;
 
+// bg: chip and tile fill, blob: the stronger pastel used for shapes, fg: text
+// and icons on either. Every fg passes 4.5:1 on its bg.
 export const Tints = {
-  sand: { bg: "#EFE8DD", fg: "#2D2A24", darkBg: "#33302A", darkFg: "#F3EFE8" },
-  sage: { bg: "#E2EBDD", fg: "#4F6F58", darkBg: "#27322B", darkFg: "#A9C4AF" },
-  wheat: { bg: "#F4E8CC", fg: "#8A6A22", darkBg: "#352D1C", darkFg: "#E0C47F" },
-  clay: { bg: "#F5E0D3", fg: "#A4502C", darkBg: "#38261E", darkFg: "#EBA585" },
-  sky: { bg: "#DDE8EC", fg: "#3F6577", darkBg: "#202D33", darkFg: "#9CC0D0" },
-  stone: { bg: "#E8E4DC", fg: "#5E574C", darkBg: "#302D28", darkFg: "#CFC7BA" },
+  sand: { bg: "#F3F4F7", blob: "#E3E5EB", fg: "#21283B", darkBg: "#282E3E", darkBlob: "#353C4F", darkFg: "#EEF0F5" },
+  mint: { bg: "#DDF2E9", blob: "#A9DCC8", fg: "#1E6B4F", darkBg: "#18322A", darkBlob: "#22473A", darkFg: "#8FD3B6" },
+  lavender: { bg: "#EDE7FA", blob: "#C8B6F2", fg: "#6647AE", darkBg: "#272241", darkBlob: "#36305C", darkFg: "#BBA6F0" },
+  butter: { bg: "#FBF0C9", blob: "#F4DFA3", fg: "#8F4E0E", darkBg: "#33291A", darkBlob: "#4A3A1F", darkFg: "#EFCB6E" },
+  peach: { bg: "#FFE7D6", blob: "#F9B99A", fg: "#B23A1C", darkBg: "#3A2219", darkBlob: "#552F21", darkFg: "#F7A982" },
+  sky: { bg: "#DDEFF6", blob: "#A9DCEB", fg: "#2E598A", darkBg: "#192C3B", darkBlob: "#223F55", darkFg: "#9CC8EE" },
+  rose: { bg: "#F8E4EB", blob: "#E8B7C8", fg: "#9B3559", darkBg: "#35202A", darkBlob: "#4D2C3B", darkFg: "#EEA3BE" },
 } as const;
+
+export type TintName = keyof typeof Tints;
 
 export const tintColors = (name: TintName, scheme: string | undefined) => {
   const t = Tints[name];
   return scheme === "dark"
-    ? { bg: t.darkBg, fg: t.darkFg }
-    : { bg: t.bg, fg: t.fg };
+    ? { bg: t.darkBg, blob: t.darkBlob, fg: t.darkFg }
+    : { bg: t.bg, blob: t.blob, fg: t.fg };
 };
 
-export type TintName = keyof typeof Tints;
+// One pastel per kind of content, the same on every screen.
+export const KindTint = {
+  test: "mint",
+  course: "lavender",
+  note: "butter",
+  live: "peach",
+  bundle: "sky",
+  teacher: "rose",
+} as const satisfies Record<string, TintName>;
+
+export type ContentKind = keyof typeof KindTint;
 
 export const themeColors = (scheme: string | undefined) =>
   scheme === "dark" ? Theme.dark : Theme.light;

@@ -46,7 +46,7 @@ const EnrolledTestCard = ({ test }: EnrolledTestCardProps) => {
     >
       <View className="flex-row items-center mb-4">
         {/* Small Thumbnail */}
-        <View className="w-24 aspect-video rounded-xl bg-clay-tint dark:bg-night-raised mr-4 overflow-hidden relative items-center justify-center">
+        <View className="w-24 aspect-video rounded-xl bg-primary-tint dark:bg-night-raised mr-4 overflow-hidden relative items-center justify-center">
           <Image
             source={{ uri: displayThumbnail }}
             className="w-full h-full"
@@ -56,8 +56,8 @@ const EnrolledTestCard = ({ test }: EnrolledTestCardProps) => {
 
         {/* Title and Date */}
         <View className="flex-1">
-          <View className="bg-clay-tint dark:bg-night-raised px-2 py-0.5 rounded-md self-start mb-1">
-            <Text className="text-primary-deep dark:text-primary font-extrabold text-[10px]">
+          <View className="bg-primary-tint dark:bg-night-raised px-2 py-0.5 rounded-md self-start mb-1">
+            <Text className="text-primary-deep dark:text-primary-light font-extrabold text-[10px]">
               {displayExamName}
             </Text>
           </View>
@@ -73,7 +73,7 @@ const EnrolledTestCard = ({ test }: EnrolledTestCardProps) => {
             </Text>
           )}
         </View>
-        <Feather name="chevron-right" size={20} color="#B5AEA3" />
+        <Feather name="chevron-right" size={20} color="#A9B0C2" />
       </View>
 
       {/* Progress Section */}

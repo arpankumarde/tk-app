@@ -140,9 +140,9 @@ const PurchasedProductCard = ({ product }: PurchasedProductCardProps) => {
               </Text>
             </View>
             {hasMultipleFiles && (
-              <View className="ml-2 flex-row items-center bg-clay-tint dark:bg-night-raised px-2.5 py-0.5 rounded-full">
-                <Feather name="layers" size={10} color="#FF8A50" />
-                <Text className="text-primary-deep dark:text-primary font-bold text-[10px] ml-1">
+              <View className="ml-2 flex-row items-center bg-primary-tint dark:bg-night-raised px-2.5 py-0.5 rounded-full">
+                <Feather name="layers" size={10} color="#3A9590" />
+                <Text className="text-primary-deep dark:text-primary-light font-bold text-[10px] ml-1">
                   {product.fileCount} files
                 </Text>
               </View>
@@ -163,7 +163,7 @@ const PurchasedProductCard = ({ product }: PurchasedProductCardProps) => {
             <Feather
               name={isSaved() ? "check" : "download"}
               size={16}
-              color="#FF8A50"
+              color="#3A9590"
             />
           </TouchableOpacity>
         )}
@@ -215,13 +215,13 @@ const PurchasedProductCard = ({ product }: PurchasedProductCardProps) => {
                 onPress={() => setFilesModalVisible(false)}
                 className="w-9 h-9 rounded-full bg-sand dark:bg-night-raised items-center justify-center"
               >
-                <Feather name="x" size={18} color="#6A6358" />
+                <Feather name="x" size={18} color="#4A5063" />
               </TouchableOpacity>
             </View>
 
             {filesLoading ? (
               <View className="py-16 items-center justify-center">
-                <ActivityIndicator color="#FF8A50" size="large" />
+                <ActivityIndicator color="#3A9590" size="large" />
               </View>
             ) : (
               <ScrollView className="px-4 pt-3">
@@ -235,8 +235,8 @@ const PurchasedProductCard = ({ product }: PurchasedProductCardProps) => {
                       onPress={() => openReader(file.id, file.title)}
                       className="flex-row items-center bg-sand dark:bg-night-raised p-4 rounded-2xl mb-3"
                     >
-                      <View className="w-10 h-10 rounded-xl bg-primary/10 items-center justify-center mr-3">
-                        <Feather name="file-text" size={18} color="#FF8A50" />
+                      <View className="w-10 h-10 rounded-xl bg-primary-tint dark:bg-primary-night items-center justify-center mr-3">
+                        <Feather name="file-text" size={18} color="#3A9590" />
                       </View>
                       <View className="flex-1 pr-2">
                         <Text
@@ -275,11 +275,11 @@ const PurchasedProductCard = ({ product }: PurchasedProductCardProps) => {
                           <Feather
                             name={fileSaved ? "check" : "download"}
                             size={16}
-                            color="#FF8A50"
+                            color="#3A9590"
                           />
                         </TouchableOpacity>
                       )}
-                      <Feather name="chevron-right" size={18} color="#FF8A50" />
+                      <Feather name="chevron-right" size={18} color="#3A9590" />
                     </TouchableOpacity>
                   );
                 })}

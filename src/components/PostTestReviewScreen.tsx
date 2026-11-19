@@ -130,8 +130,8 @@ const PostTestReviewScreen = ({
         <SafeAreaView className="flex-1 bg-paper dark:bg-night">
           {submitted ? (
             <View className="flex-1 items-center justify-center px-8">
-              <View className="w-20 h-20 rounded-full bg-clay-tint dark:bg-night-raised items-center justify-center mb-6">
-                <Feather name="check" size={40} color="#C2410C" />
+              <View className="w-20 h-20 rounded-full bg-mint-tint dark:bg-mint-night items-center justify-center mb-6">
+                <Feather name="check" size={40} color="#1E6B4F" />
               </View>
               <Text className="w-full text-2xl font-extrabold text-ink dark:text-white text-center">
                 Thanks for your feedback
@@ -141,7 +141,7 @@ const PostTestReviewScreen = ({
               </Text>
               <TouchableOpacity
                 onPress={onClose}
-                className="mt-10 w-full h-14 rounded-2xl bg-primary-deep items-center justify-center"
+                className="mt-10 w-full h-14 rounded-xl bg-primary-deep items-center justify-center"
               >
                 <Text className="text-white font-extrabold text-base">
                   See my results
@@ -162,7 +162,7 @@ const PostTestReviewScreen = ({
                   <Feather
                     name="x"
                     size={22}
-                    color={isDark ? "#E3DACB" : "#3A3731"}
+                    color={isDark ? "#E3E5EB" : "#2F3546"}
                   />
                 </TouchableOpacity>
               </View>
@@ -178,14 +178,14 @@ const PostTestReviewScreen = ({
                 keyboardShouldPersistTaps="handled"
               >
                 <View className="items-center">
-                  <View className="w-16 h-16 rounded-full bg-clay-tint dark:bg-night-raised items-center justify-center mb-6">
-                    <Ionicons name="star" size={30} color="#FF8A50" />
+                  <View className="w-16 h-16 rounded-full bg-peach-tint dark:bg-peach-night items-center justify-center mb-6">
+                    <Ionicons name="star" size={30} color="#3A9590" />
                   </View>
                   <Text className="w-full text-2xl font-extrabold text-ink dark:text-white text-center">
                     {isReconsider ? "Changed your mind?" : "How was this test series?"}
                   </Text>
                   <Text
-                    className="text-base font-extrabold text-orange-700 dark:text-orange-300 text-center mt-2"
+                    className="text-base font-extrabold text-primary-deep dark:text-primary-light text-center mt-2"
                     numberOfLines={2}
                   >
                     {seriesTitle}
@@ -208,7 +208,7 @@ const PostTestReviewScreen = ({
                       <Ionicons
                         name={s <= rating ? "star" : "star-outline"}
                         size={44}
-                        color="#FF8A50"
+                        color="#3A9590"
                       />
                     </TouchableOpacity>
                   ))}
@@ -219,13 +219,13 @@ const PostTestReviewScreen = ({
 
                 <TextInput
                   placeholder="Tell us more about your experience (optional)"
-                  placeholderTextColor={isDark ? "#968E82" : "#6A6358"}
+                  placeholderTextColor={isDark ? "#7C8396" : "#4A5063"}
                   multiline
                   maxLength={1000}
                   value={reviewText}
                   onChangeText={setReviewText}
                   editable={!submitting}
-                  className="mt-8 border border-line dark:border-night-line rounded-2xl p-4 text-ink dark:text-white text-base bg-sand dark:bg-night h-32 font-bold"
+                  className="mt-8 border border-line dark:border-night-line rounded-xl p-4 text-ink dark:text-white text-base bg-sand dark:bg-night h-32 font-bold"
                   style={{ textAlignVertical: "top" }}
                 />
 
@@ -240,7 +240,7 @@ const PostTestReviewScreen = ({
                 <TouchableOpacity
                   onPress={handleSubmit}
                   disabled={submitting || rating === 0}
-                  className={`h-14 rounded-2xl items-center justify-center ${rating === 0 ? "bg-line dark:bg-night-raised" : "bg-primary-deep"}`}
+                  className={`h-14 rounded-xl items-center justify-center ${rating === 0 ? "bg-line dark:bg-night-raised" : "bg-primary-deep"}`}
                 >
                   {submitting ? (
                     <ActivityIndicator color="white" size="small" />
@@ -255,7 +255,7 @@ const PostTestReviewScreen = ({
                 <TouchableOpacity
                   onPress={handleClose}
                   disabled={submitting}
-                  className="h-12 rounded-2xl items-center justify-center border border-line dark:border-night-line"
+                  className="h-12 rounded-xl items-center justify-center border border-line dark:border-night-line"
                 >
                   <Text className="text-ink dark:text-night-soft font-extrabold text-sm">
                     {isReconsider ? "Keep my rating" : "Skip for now"}

@@ -33,22 +33,22 @@ export const TestsArt = () => (
         height={64}
         rx={6}
         fill="#FFFFFF"
-        stroke="#E3DACB"
+        stroke="#E3E5EB"
         strokeWidth={1.5}
       />
-      <Rect x={30} y={19} width={24} height={5} rx={2.5} fill="#2D2A24" />
+      <Rect x={30} y={19} width={24} height={5} rx={2.5} fill="#21283B" />
       {[0, 1, 2].map((i) => (
         <G key={i}>
           <Circle
             cx={35}
             cy={36 + i * 12}
             r={4.5}
-            fill={i === 2 ? "#F5E0D3" : "#E2EBDD"}
+            fill={i === 2 ? "#FFE7D6" : "#DDF2E9"}
           />
           {i < 2 ? (
             <Path
               d={`M32.8 ${36 + i * 12} L34.6 ${38 + i * 12} L37.6 ${34 + i * 12}`}
-              stroke="#4F6F58"
+              stroke="#1E6B4F"
               strokeWidth={1.6}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -63,12 +63,12 @@ export const TestsArt = () => (
             width={i === 1 ? 16 : 22}
             height={4}
             rx={2}
-            fill="#E3DACB"
+            fill="#E3E5EB"
           />
         </G>
       ))}
     </G>
-    <Circle cx={74} cy={64} r={13} fill="#4F6F58" />
+    <Circle cx={74} cy={64} r={13} fill="#1E6B4F" />
     <Path
       d="M68 64 L72.5 68.5 L80.5 59.5"
       stroke="#FFFFFF"
@@ -82,17 +82,17 @@ export const TestsArt = () => (
 
 export const CoursesArt = () => (
   <Svg width={96} height={84} viewBox="0 0 96 84">
-    <Rect x={14} y={18} width={66} height={44} rx={8} fill="#3F6577" />
-    <Rect x={19} y={23} width={56} height={34} rx={5} fill="#DDE8EC" />
+    <Rect x={14} y={18} width={66} height={44} rx={8} fill="#2E598A" />
+    <Rect x={19} y={23} width={56} height={34} rx={5} fill="#DDEFF6" />
     <Circle cx={47} cy={40} r={10} fill="#FFFFFF" />
-    <Path d="M44 34.5 L52.5 40 L44 45.5 Z" fill="#3F6577" />
+    <Path d="M44 34.5 L52.5 40 L44 45.5 Z" fill="#2E598A" />
     <Rect x={38} y={62} width={18} height={6} fill="#2F4C59" />
     <Rect x={28} y={68} width={38} height={5} rx={2.5} fill="#2F4C59" />
     <G rotation={12} origin="78, 22">
-      <Path d="M66 22 L78 16 L90 22 L78 28 Z" fill="#2D2A24" />
+      <Path d="M66 22 L78 16 L90 22 L78 28 Z" fill="#21283B" />
       <Path
         d="M71 24.5 L71 30 C75 33 81 33 85 30 L85 24.5 L78 28 Z"
-        fill="#2D2A24"
+        fill="#21283B"
       />
       <Path
         d="M88 23 L88 31"
@@ -116,12 +116,12 @@ export const NotesStack = () => (
       height={28}
       rx={4}
       fill="#FFFFFF"
-      stroke="#E3DACB"
+      stroke="#E3E5EB"
       strokeWidth={1.5}
     />
-    <Rect x={34} y={9} width={20} height={3} rx={1.5} fill="#D9CFBF" />
-    <Rect x={34} y={15} width={26} height={3} rx={1.5} fill="#D9CFBF" />
-    <Rect x={34} y={21} width={16} height={3} rx={1.5} fill="#D9CFBF" />
+    <Rect x={34} y={9} width={20} height={3} rx={1.5} fill="#D3D7E0" />
+    <Rect x={34} y={15} width={26} height={3} rx={1.5} fill="#D3D7E0" />
+    <Rect x={34} y={21} width={16} height={3} rx={1.5} fill="#D3D7E0" />
   </Svg>
 );
 
@@ -136,7 +136,7 @@ export const ProgressTrail = () => (
     />
     <Path
       d="M4 60 C26 60 30 34 52 38 C72 42 74 16 98 20 C118 23 124 8 146 6"
-      stroke="#F4E8CC"
+      stroke="#FBF0C9"
       strokeWidth={3}
       strokeLinecap="round"
       strokeDasharray="2 8"

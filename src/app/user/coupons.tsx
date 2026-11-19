@@ -95,7 +95,7 @@ function CouponCard({ coupon }: { coupon: MySpinCoupon }) {
         </View>
       </View>
 
-      <View className="rounded-2xl border-2 border-dashed border-primary bg-clay-tint dark:bg-night-raised px-3 py-2.5 mb-3">
+      <View className="rounded-2xl border-2 border-dashed border-primary bg-primary-tint dark:bg-night-raised px-3 py-2.5 mb-3">
         <View className="flex-row items-center justify-between mb-1 min-h-[36px]">
           <Text className="text-[11px] font-semibold text-ink-soft dark:text-night-soft">
             Coupon code
@@ -105,7 +105,7 @@ function CouponCard({ coupon }: { coupon: MySpinCoupon }) {
               onPress={copy}
               className="flex-row items-center rounded-full bg-primary-deep px-3 min-h-[36px]"
             >
-              <Feather name={copied ? "check" : "copy"} size={14} color="#2D2A24" />
+              <Feather name={copied ? "check" : "copy"} size={14} color="#21283B" />
               <Text className="ml-1.5 text-[13px] font-bold text-ink">
                 {copied ? "Copied" : "Copy"}
               </Text>
@@ -144,7 +144,7 @@ function CouponCard({ coupon }: { coupon: MySpinCoupon }) {
           onPress={() => router.push(shopRouteFor(coupon.eligibleCategories) as Href)}
           className="mt-3 flex-row items-center justify-center rounded-full bg-primary-deep min-h-[44px]"
         >
-          <Feather name="shopping-bag" size={16} color="#2D2A24" />
+          <Feather name="shopping-bag" size={16} color="#21283B" />
           <Text className="ml-2 font-extrabold text-ink">Shop Now</Text>
         </TouchableOpacity>
       ) : null}
@@ -177,7 +177,7 @@ export default function MyCouponsScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 100 }}
         refreshControl={
-          <RefreshControl refreshing={false} onRefresh={refetch} tintColor="#FF8A50" />
+          <RefreshControl refreshing={false} onRefresh={refetch} tintColor="#3A9590" />
         }
       >
         <View className="px-6 pt-6 pb-2">
@@ -189,7 +189,7 @@ export default function MyCouponsScreen() {
         <View className="px-6">
           {loading && coupons.length === 0 ? (
             <View className="py-20 items-center justify-center">
-              <ActivityIndicator color="#FF8A50" size="large" />
+              <ActivityIndicator color="#3A9590" size="large" />
             </View>
           ) : error ? (
             <View className="bg-red-50 dark:bg-red-950 p-4 rounded-2xl">
@@ -202,7 +202,7 @@ export default function MyCouponsScreen() {
             coupons.map((coupon) => <CouponCard key={coupon.id} coupon={coupon} />)
           ) : (
             <View className="bg-white dark:bg-night p-12 rounded-3xl border border-line dark:border-night-line border-dashed items-center">
-              <Feather name="gift" size={40} color="#B5AEA3" />
+              <Feather name="gift" size={40} color="#A9B0C2" />
               <Text className="text-ink dark:text-white font-bold mt-3 text-base">
                 No coupons yet
               </Text>

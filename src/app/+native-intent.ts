@@ -12,6 +12,14 @@ export function redirectSystemPath({
     const out = (target: string) => `${target}${search}`;
 
     if (first === "course" && !second) return out("/courses");
+    if (first === "course" && second === "live") return out("/live-courses");
+
+    if (first === "live-teaching") {
+      if (second === "book" && segments[2]) return out(`/tutor/${segments[2]}`);
+      return out("/one-on-one");
+    }
+
+    if (first === "expert" && !second) return out("/one-on-one");
 
     if (first === "live-test") {
       return out(second ? `/live/${second}` : "/live");
@@ -36,6 +44,7 @@ export function redirectSystemPath({
     if (first === "student") {
       if (!second || second === "dashboard") return out("/user");
       if (second === "shop") return out("/user/products");
+      if (second === "live-courses") return out("/user/live-teaching");
       return out(`/user/${segments.slice(1).join("/")}`);
     }
 

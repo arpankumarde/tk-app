@@ -53,18 +53,18 @@ const ProductCard = ({ product }: ProductCardProps) => {
     <TouchableOpacity
       onPress={handlePress}
       activeOpacity={0.9}
-      className="bg-white dark:bg-night-raised rounded-3xl overflow-hidden mb-6 shadow-xl dark:shadow-none border border-line dark:border-night-line"
+      className="bg-white dark:bg-night-raised rounded-xl overflow-hidden mb-6 border border-line dark:border-night-line"
     >
       {/* Post Header: teacher avatar + name */}
       <View className="flex-row items-center px-5 pt-4 pb-3">
-        <View className="w-9 h-9 rounded-full bg-clay-tint dark:bg-night-line items-center justify-center overflow-hidden mr-3">
+        <View className="w-9 h-9 rounded-full bg-butter-tint dark:bg-butter-night items-center justify-center overflow-hidden mr-3">
           {product.teacherAvatar ? (
             <Image
               source={{ uri: product.teacherAvatar }}
               className="w-full h-full"
             />
           ) : (
-            <Text className="text-primary-deep dark:text-primary text-xs font-extrabold">
+            <Text className="text-butter dark:text-butter-light text-xs font-extrabold">
               {teacherInitials}
             </Text>
           )}
@@ -101,7 +101,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
           {hasRatings && (
             <View className="flex-row items-center">
               <Feather name="star" size={13} color="#F59E0B" />
-              <Text className="ml-1 text-amber-600 dark:text-amber-500 text-xs font-extrabold">
+              <Text className="ml-1 text-butter dark:text-butter-light text-xs font-extrabold">
                 {ratingDisplay} ({product.ratingsCount})
               </Text>
             </View>
@@ -115,7 +115,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
             </Text>
           )}
           <Text
-            className={`${isFree ? "text-emerald-700 dark:text-emerald-400" : "text-primary-deep dark:text-primary"} text-lg font-extrabold`}
+            className={`text-mint dark:text-mint-light text-lg font-extrabold`}
           >
             {isFree ? "FREE" : `₹${formatInr(salePrice)}`}
           </Text>

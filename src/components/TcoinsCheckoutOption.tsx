@@ -43,7 +43,7 @@ const TcoinsCheckoutOption = ({
           : `Balance ${summary.balance} Tcoins. This order is too small to use them.`;
 
   return (
-    <View className="mb-3 rounded-2xl border border-line dark:border-night-line bg-sand dark:bg-night-line/40 p-4">
+    <View className="mb-3 rounded-xl border border-line dark:border-night-line bg-sand dark:bg-night-line/40 p-4">
       <TouchableOpacity
         className="flex-row items-start"
         onPress={onToggle}
@@ -63,7 +63,7 @@ const TcoinsCheckoutOption = ({
         </View>
         <View className="flex-1 ml-3">
           <View className="flex-row items-center">
-            <Feather name="disc" size={16} color="#FF8A50" />
+            <Feather name="disc" size={16} color="#3A9590" />
             <Text className="ml-2 text-base font-extrabold text-ink dark:text-white">
               {canUse
                 ? `Use ${redeemable} Tcoins and save ₹${redeemable}`
@@ -76,7 +76,7 @@ const TcoinsCheckoutOption = ({
         </View>
       </TouchableOpacity>
       {cashback > 0 && (
-        <View className="mt-3 rounded-xl bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 px-3 py-2">
+        <View className="mt-3 rounded-lg bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 px-3 py-2">
           <Text className="text-sm font-bold text-green-700 dark:text-green-400 text-center">
             You earn {cashback} Tcoins cashback on this order
           </Text>

@@ -20,6 +20,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import EmailVerification from "./_components/EmailVerification";
 import MobileVerification from "./_components/MobileVerification";
 
 const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL ?? "https://testkart.in";
@@ -176,14 +177,14 @@ export default function ProfileEditScreen() {
         >
           {/* Avatar Section */}
           <View className="items-center pt-8 pb-6">
-            <View className="w-28 h-28 rounded-full bg-primary/10 border-4 border-white dark:border-night-line shadow-xl items-center justify-center overflow-hidden">
+            <View className="w-28 h-28 rounded-full bg-primary-tint dark:bg-primary-night border-4 border-white dark:border-night-line shadow-xl items-center justify-center overflow-hidden">
               {user.avatarUrl ? (
                 <Image
                   source={{ uri: user.avatarUrl }}
                   className="w-full h-full"
                 />
               ) : (
-                <Text className="text-5xl font-extrabold text-primary-deep dark:text-primary">
+                <Text className="text-5xl font-extrabold text-primary-deep dark:text-primary-light">
                   {user.displayName?.charAt(0).toUpperCase() || "P"}
                 </Text>
               )}
@@ -192,8 +193,8 @@ export default function ProfileEditScreen() {
               {user.displayName || "User"}
             </Text>
             {user.role && (
-              <View className="bg-primary/10 px-4 py-1.5 rounded-full mt-2">
-                <Text className="text-primary-deep dark:text-primary font-bold text-xs uppercase tracking-widest">
+              <View className="bg-primary-tint dark:bg-primary-night px-4 py-1.5 rounded-full mt-2">
+                <Text className="text-primary-deep dark:text-primary-light font-bold text-xs uppercase tracking-widest">
                   {user.role}
                 </Text>
               </View>
@@ -217,7 +218,7 @@ export default function ProfileEditScreen() {
                   onChangeText={setDisplayName}
                   placeholder="Enter your name"
                   placeholderTextColor={
-                    colorScheme === "dark" ? "#6A6358" : "#968E82"
+                    colorScheme === "dark" ? "#4A5063" : "#7C8396"
                   }
                   className="bg-sand dark:bg-night-raised rounded-xl px-4 py-3.5 text-ink dark:text-white font-bold text-base border border-line dark:border-night-line"
                 />
@@ -244,7 +245,7 @@ export default function ProfileEditScreen() {
                   onChangeText={setBio}
                   placeholder="Tell us about yourself..."
                   placeholderTextColor={
-                    colorScheme === "dark" ? "#6A6358" : "#968E82"
+                    colorScheme === "dark" ? "#4A5063" : "#7C8396"
                   }
                   multiline
                   numberOfLines={4}
@@ -285,34 +286,14 @@ export default function ProfileEditScreen() {
             </Text>
 
             <View className="bg-white dark:bg-night rounded-2xl border border-line dark:border-night-line overflow-hidden mb-6">
-              {user.email && (
-                <View className="flex-row items-center p-5 border-b border-line dark:border-night-line">
-                  <View className="w-10 h-10 rounded-xl bg-sky-tint dark:bg-night-raised items-center justify-center mr-4">
-                    <Feather name="mail" size={18} color="#3F6577" />
-                  </View>
-                  <View className="flex-1">
-                    <Text className="text-xs font-bold text-ink-soft dark:text-night-soft uppercase tracking-widest mb-0.5">
-                      Email
-                    </Text>
-                    <Text
-                      className="text-ink dark:text-night-soft font-bold text-[15px]"
-                      numberOfLines={1}
-                    >
-                      {user.email}
-                    </Text>
-                    <Text className="text-xs text-ink-soft dark:text-night-soft mt-1">
-                      Your email address cannot be changed.
-                    </Text>
-                  </View>
-                </View>
-              )}
+              <EmailVerification />
 
               <MobileVerification />
 
               {user.location && (
                 <View className="flex-row items-center p-5">
                   <View className="w-10 h-10 rounded-xl bg-sky-tint dark:bg-night-raised items-center justify-center mr-4">
-                    <Feather name="map-pin" size={18} color="#3F6577" />
+                    <Feather name="map-pin" size={18} color="#2E598A" />
                   </View>
                   <View className="flex-1">
                     <Text className="text-xs font-bold text-ink-soft dark:text-night-soft uppercase tracking-widest mb-0.5">

@@ -158,7 +158,7 @@ const RuleSection = ({
   title: string;
   children: React.ReactNode;
 }) => (
-  <View className="mb-5 bg-sand dark:bg-night-raised/40 rounded-2xl p-4 border border-line dark:border-night-line/50">
+  <View className="mb-5 bg-sand dark:bg-night-raised/40 rounded-xl p-4 border border-line dark:border-night-line/50">
     <Text className="text-base font-extrabold text-ink dark:text-white mb-3">
       {title}
     </Text>
@@ -176,7 +176,7 @@ const InfoRow = ({
   value: string;
 }) => (
   <View className="flex-row items-center mb-2 last:mb-0">
-    <Feather name={icon} size={14} color="#6A6358" />
+    <Feather name={icon} size={14} color="#4A5063" />
     <Text className="text-ink-soft dark:text-night-soft text-sm ml-2 w-28">
       {label}
     </Text>
@@ -194,7 +194,7 @@ const BulletItem = ({
   children?: React.ReactNode;
 }) => (
   <View className="flex-row mb-2 last:mb-0">
-    <Text className="text-orange-400 mr-2 mt-0.5 font-extrabold">•</Text>
+    <Text className="text-peach dark:text-peach-light mr-2 mt-0.5 font-extrabold">•</Text>
     <Text className="text-ink-soft dark:text-night-soft text-sm leading-5 flex-1">
       {text || children}
     </Text>
@@ -489,7 +489,7 @@ const LiveTestDetails = () => {
           <DetailHeader title="Live test" />
           <View className="flex-1 items-center justify-center px-10">
             {loading ? (
-              <ActivityIndicator size="large" color="#FF8A50" />
+              <ActivityIndicator size="large" color="#3A9590" />
             ) : (
               <>
                 <Text className="text-xl font-bold text-ink dark:text-white mb-4">
@@ -497,7 +497,7 @@ const LiveTestDetails = () => {
                 </Text>
                 <TouchableOpacity
                   onPress={() => router.back()}
-                  className="bg-primary-deep px-8 py-3 rounded-xl"
+                  className="bg-primary-deep px-8 py-3 rounded-lg"
                 >
                   <Text className="text-white font-bold">Go Back</Text>
                 </TouchableOpacity>
@@ -545,7 +545,7 @@ const LiveTestDetails = () => {
         >
           {/* Image Hero Section */}
           <View className="px-6 pt-5 mb-5">
-            <View className="relative w-full aspect-video rounded-3xl overflow-hidden bg-sand dark:bg-night-raised shadow-sm border border-line dark:border-night-line">
+            <View className="relative w-full aspect-video rounded-xl overflow-hidden bg-sand dark:bg-night-raised shadow-sm border border-line dark:border-night-line">
               <Image
                 source={{
                   uri: liveTest.thumbnailUrl || Placeholder.LIVE,
@@ -555,14 +555,14 @@ const LiveTestDetails = () => {
               />
               <View className="absolute top-4 left-4">
                 {isLive ? (
-                  <View className="bg-red-500 px-3 py-1.5 rounded-full flex-row items-center border border-red-400 shadow-lg">
+                  <View className="bg-red-500 px-3 py-1.5 rounded-md flex-row items-center border border-red-400 shadow-lg">
                     <BlinkingDot />
                     <Text className="text-white font-extrabold text-[10px] uppercase tracking-wider">
                       LIVE
                     </Text>
                   </View>
                 ) : (
-                  <View className="bg-sky px-3 py-1.5 rounded-full flex-row items-center border border-sky shadow-lg">
+                  <View className="bg-sky px-3 py-1.5 rounded-md flex-row items-center border border-sky shadow-lg">
                     <Feather
                       name="clock"
                       size={10}
@@ -581,14 +581,14 @@ const LiveTestDetails = () => {
           {/* Ends In Highlighter (Timer) */}
           {timeLeft && (
             <View className="px-6 mb-6">
-              <View className="bg-clay-tint dark:bg-night-raised px-5 py-4 rounded-2xl border border-line dark:border-night-line flex-row items-center justify-between">
+              <View className="bg-peach-tint dark:bg-peach-night px-5 py-4 rounded-xl border border-line dark:border-night-line flex-row items-center justify-between">
                 <View className="flex-row items-center">
-                  <View className="w-2 h-2 rounded-full bg-orange-500 mr-2.5 animate-pulse" />
-                  <Text className="text-orange-600 dark:text-orange-400 font-extrabold text-sm uppercase tracking-wider">
+                  <View className="w-2 h-2 rounded-full bg-peach mr-2.5 animate-pulse" />
+                  <Text className="text-peach dark:text-peach-light font-extrabold text-sm uppercase tracking-wider">
                     {countdownLabel}:
                   </Text>
                 </View>
-                <Text className="text-orange-500 dark:text-orange-300 font-extrabold text-lg tabular-nums">
+                <Text className="text-peach dark:text-peach-light font-extrabold text-lg tabular-nums">
                   {timeLeft}
                 </Text>
               </View>
@@ -598,13 +598,13 @@ const LiveTestDetails = () => {
           {/* Heading (same style language as tests screen) */}
           <View className="px-6">
             <View className="flex-row items-center mb-4">
-              <View className="bg-clay-tint dark:bg-night-raised border border-line dark:border-night-line px-4 py-1.5 rounded-full">
-                <Text className="text-primary-deep dark:text-primary text-[11px] font-extrabold uppercase tracking-wider">
+              <View className="bg-peach-tint dark:bg-peach-night border border-line dark:border-night-line px-4 py-1.5 rounded-md">
+                <Text className="text-primary-deep dark:text-primary-light text-[11px] font-extrabold uppercase tracking-wider">
                   {liveTest.examSlug?.replace(/-/g, " ").toUpperCase() ||
                     "MOCK TEST"}
                 </Text>
               </View>
-              <View className="ml-3 bg-sky-tint dark:bg-night-raised border border-line dark:border-night-line px-4 py-1.5 rounded-full">
+              <View className="ml-3 bg-sky-tint dark:bg-sky-night border border-line dark:border-night-line px-4 py-1.5 rounded-md">
                 <Text className="text-sky dark:text-sky-light font-extrabold text-[11px] uppercase tracking-wider">
                   {liveTest.language?.toUpperCase() || "ENGLISH"}
                 </Text>
@@ -641,11 +641,11 @@ const LiveTestDetails = () => {
                   source={{
                     uri:
                       liveTest.teacherAvatarUrl ||
-                      `https://ui-avatars.com/api/?name=${encodeURIComponent(liveTest.teacherName)}&background=FF8A50&color=fff`,
+                      `https://ui-avatars.com/api/?name=${encodeURIComponent(liveTest.teacherName)}&background=1F5C63&color=fff`,
                   }}
                   className="w-5 h-5 rounded-full mx-1.5"
                 />
-                <Text className="text-primary-deep dark:text-primary font-bold text-sm">
+                <Text className="text-primary-deep dark:text-primary-light font-bold text-sm">
                   {liveTest.teacherName}
                 </Text>
                 {liveTest.teacherIsVerified && (
@@ -660,11 +660,11 @@ const LiveTestDetails = () => {
             </View>
 
             {/* Time Info */}
-            <View className="bg-sand dark:bg-night-raised rounded-2xl px-4 py-4 mb-6">
+            <View className="bg-sand dark:bg-night-raised rounded-xl px-4 py-4 mb-6">
               {!!liveTest.startTime && (
                 <View className="flex-row items-center mb-3">
-                  <View className="w-7 h-7 bg-clay-tint dark:bg-night-raised rounded-lg items-center justify-center">
-                    <Feather name="calendar" size={13} color="#FF8A50" />
+                  <View className="w-7 h-7 bg-peach-tint dark:bg-peach-night rounded-lg items-center justify-center">
+                    <Feather name="calendar" size={13} color="#3A9590" />
                   </View>
                   <Text className="text-ink-soft dark:text-night-soft text-xs ml-2.5 w-12">
                     Starts
@@ -675,8 +675,8 @@ const LiveTestDetails = () => {
                 </View>
               )}
               <View className="flex-row items-center mb-3">
-                <View className="w-7 h-7 bg-clay-tint dark:bg-night-raised rounded-lg items-center justify-center">
-                  <Feather name="calendar" size={13} color="#FF8A50" />
+                <View className="w-7 h-7 bg-peach-tint dark:bg-peach-night rounded-lg items-center justify-center">
+                  <Feather name="calendar" size={13} color="#3A9590" />
                 </View>
                 <Text className="text-ink-soft dark:text-night-soft text-xs ml-2.5 w-12">
                   Ends
@@ -686,8 +686,8 @@ const LiveTestDetails = () => {
                 </Text>
               </View>
               <View className="flex-row items-center">
-                <View className="w-7 h-7 bg-clay-tint dark:bg-night-raised rounded-lg items-center justify-center">
-                  <Feather name="clock" size={13} color="#FF8A50" />
+                <View className="w-7 h-7 bg-peach-tint dark:bg-peach-night rounded-lg items-center justify-center">
+                  <Feather name="clock" size={13} color="#3A9590" />
                 </View>
                 <Text className="text-ink-soft dark:text-night-soft text-xs ml-2.5 w-12">
                   Duration
@@ -701,15 +701,15 @@ const LiveTestDetails = () => {
 
           {/* ── Prize Pool ── */}
           {liveTest.hasPrizes && (
-            <View className="mx-5 mb-5 rounded-[24px] overflow-hidden">
-              <View className="px-5 pt-5 pb-6 bg-[#FF6B35]">
+            <View className="mx-5 mb-5 rounded-xl overflow-hidden">
+              <View className="px-5 pt-5 pb-6 bg-primary-deep">
                 <Text className="text-white/80 text-xs font-extrabold uppercase tracking-widest mb-1 text-center">
                   WIN UP TO
                 </Text>
                 <Text className="font-extrabold text-white text-4xl text-center mb-2">
                   ₹{liveTest.firstPrize}
                 </Text>
-                <View className="self-center bg-black/20 px-4 py-1.5 rounded-full mb-5">
+                <View className="self-center bg-black/20 px-4 py-1.5 rounded-md mb-5">
                   <Text className="text-white/90 text-xs font-bold text-center">
                     Total Prize Pool:{" "}
                     <Text className="font-extrabold text-white">
@@ -721,8 +721,8 @@ const LiveTestDetails = () => {
                 <View className="flex-row justify-center items-end gap-2">
                   {/* 1st Place */}
                   <View className="flex-1 items-center">
-                    <View className="bg-white/30 rounded-2xl px-2 py-3 items-center w-full border border-white/30">
-                      <Text className="text-3xl mb-1">🏆</Text>
+                    <View className="bg-white/30 rounded-xl px-2 py-3 items-center w-full border border-white/30">
+                      <View className="mb-1"><Feather name="award" size={26} color="#FFFFFF" /></View>
                       <Text className="text-white/80 text-[9px] font-extrabold uppercase tracking-wide">
                         1st Place
                       </Text>
@@ -734,8 +734,8 @@ const LiveTestDetails = () => {
 
                   {/* 2nd Place */}
                   <View className="flex-1 items-center">
-                    <View className="bg-white/20 rounded-2xl px-2 py-2.5 items-center w-full">
-                      <Text className="text-2xl mb-1">🥈</Text>
+                    <View className="bg-white/20 rounded-xl px-2 py-2.5 items-center w-full">
+                      <View className="mb-1"><Feather name="award" size={22} color="#FFFFFF" /></View>
                       <Text className="text-white/70 text-[9px] font-extrabold uppercase tracking-wide">
                         2nd Place
                       </Text>
@@ -747,8 +747,8 @@ const LiveTestDetails = () => {
 
                   {/* 3rd Place */}
                   <View className="flex-1 items-center">
-                    <View className="bg-white/15 rounded-2xl px-2 py-2.5 items-center w-full">
-                      <Text className="text-2xl mb-1">🥉</Text>
+                    <View className="bg-white/15 rounded-xl px-2 py-2.5 items-center w-full">
+                      <View className="mb-1"><Feather name="award" size={22} color="#FFFFFF" /></View>
                       <Text className="text-white/70 text-[9px] font-extrabold uppercase tracking-wide">
                         3rd Place
                       </Text>
@@ -766,18 +766,18 @@ const LiveTestDetails = () => {
           <View className="px-5 mb-5">
             <View className="flex-row justify-between mb-2">
               <View className="flex-row items-center">
-                <Feather name="users" size={14} color="#6A6358" />
+                <Feather name="users" size={14} color="#4A5063" />
                 <Text className="text-ink-soft dark:text-night-soft text-sm font-bold ml-1.5">
                   {liveTest.enrolledCount} / {liveTest.maxSeats} seats filled
                 </Text>
               </View>
-              <Text className="text-primary-deep dark:text-primary font-extrabold text-sm">
+              <Text className="text-primary-deep dark:text-primary-light font-extrabold text-sm">
                 {liveTest.maxSeats - liveTest.enrolledCount} left
               </Text>
             </View>
             <View className="h-2.5 bg-sand dark:bg-night-line rounded-full overflow-hidden">
               <View
-                className="h-full bg-orange-400 rounded-full"
+                className="h-full bg-peach rounded-full"
                 style={{ width: `${seatsPercentage}%` }}
               />
             </View>
@@ -785,15 +785,15 @@ const LiveTestDetails = () => {
 
           {/* ── Tabs ── */}
           <View className="px-5 mb-6">
-            <View className="flex-row bg-sand dark:bg-night-raised rounded-2xl p-1">
+            <View className="flex-row bg-sand dark:bg-night-raised rounded-xl p-1">
               <TouchableOpacity
                 onPress={() => setActiveTab("about")}
-                className="flex-1 py-3 rounded-xl items-center"
+                className="flex-1 py-3 rounded-lg items-center"
                 style={
                   activeTab === "about"
                     ? {
                         backgroundColor:
-                          colorScheme === "dark" ? "#3A3731" : "#ffffff",
+                          colorScheme === "dark" ? "#2F3546" : "#ffffff",
                         shadowColor: "#000",
                         shadowOffset: { width: 0, height: 1 },
                         shadowOpacity: 0.05,
@@ -807,10 +807,12 @@ const LiveTestDetails = () => {
                   style={{
                     color:
                       activeTab === "about"
-                        ? "#f97316"
+                        ? colorScheme === "dark"
+                          ? "#86D0CA"
+                          : "#1F5C63"
                         : colorScheme === "dark"
-                          ? "#968E82"
-                          : "#6A6358",
+                          ? "#7C8396"
+                          : "#4A5063",
                   }}
                 >
                   About
@@ -818,12 +820,12 @@ const LiveTestDetails = () => {
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => setActiveTab("leaderboard")}
-                className="flex-1 py-3 rounded-xl items-center"
+                className="flex-1 py-3 rounded-lg items-center"
                 style={
                   activeTab === "leaderboard"
                     ? {
                         backgroundColor:
-                          colorScheme === "dark" ? "#3A3731" : "#ffffff",
+                          colorScheme === "dark" ? "#2F3546" : "#ffffff",
                         shadowColor: "#000",
                         shadowOffset: { width: 0, height: 1 },
                         shadowOpacity: 0.05,
@@ -837,10 +839,12 @@ const LiveTestDetails = () => {
                   style={{
                     color:
                       activeTab === "leaderboard"
-                        ? "#f97316"
+                        ? colorScheme === "dark"
+                          ? "#86D0CA"
+                          : "#1F5C63"
                         : colorScheme === "dark"
-                          ? "#968E82"
-                          : "#6A6358",
+                          ? "#7C8396"
+                          : "#4A5063",
                   }}
                 >
                   Leaderboard
@@ -933,7 +937,7 @@ const LiveTestDetails = () => {
                 <BulletItem>
                   By enrolling, you agree to the above rules and{" "}
                   <Text
-                    className="text-primary-deep dark:text-primary font-bold"
+                    className="text-primary-deep dark:text-primary-light font-bold"
                     onPress={() => Linking.openURL("https://testkart.in/terms")}
                   >
                     Testkart&apos;s Terms of Service
@@ -946,7 +950,7 @@ const LiveTestDetails = () => {
                 <Text className="text-2xl font-extrabold text-ink dark:text-white mb-4">
                   About the Host
                 </Text>
-                <View className="bg-sand dark:bg-night-raised border border-line dark:border-night-line rounded-xl p-5">
+                <View className="bg-sand dark:bg-night-raised border border-line dark:border-night-line rounded-lg p-5">
                   <TouchableOpacity
                     onPress={() =>
                       router.push(
@@ -959,9 +963,9 @@ const LiveTestDetails = () => {
                       source={{
                         uri:
                           liveTest.teacherAvatarUrl ||
-                          `https://ui-avatars.com/api/?name=${encodeURIComponent(liveTest.teacherName)}&background=FF8A50&color=fff`,
+                          `https://ui-avatars.com/api/?name=${encodeURIComponent(liveTest.teacherName)}&background=1F5C63&color=fff`,
                       }}
-                      className="w-14 h-14 rounded-2xl"
+                      className="w-14 h-14 rounded-xl"
                     />
                     <View className="ml-4 flex-1">
                       <View className="flex-row items-center">
@@ -983,7 +987,7 @@ const LiveTestDetails = () => {
                         </Text>
                       ) : null}
                     </View>
-                    <Feather name="chevron-right" size={20} color="#FF8A50" />
+                    <Feather name="chevron-right" size={20} color="#3A9590" />
                   </TouchableOpacity>
                   {liveTest.teacherBio ? (
                     <Text className="text-ink-soft dark:text-night-soft text-sm leading-6 mt-4 pt-4 border-t border-line dark:border-night-line/50">
@@ -997,13 +1001,13 @@ const LiveTestDetails = () => {
             <View className="px-5 min-h-[200px]">
               {leaderboardLoading ? (
                 <View className="py-36 items-center">
-                  <ActivityIndicator size="large" color="#FF8A50" />
+                  <ActivityIndicator size="large" color="#3A9590" />
                 </View>
               ) : !leaderboardData ||
                 leaderboardData.leaderboard.length === 0 ? (
                 <View className="py-24 items-center justify-center">
-                  <View className="w-20 h-20 bg-sand dark:bg-night-raised rounded-[30px] items-center justify-center mb-6">
-                    <Feather name="bar-chart-2" size={32} color="#968E82" />
+                  <View className="w-20 h-20 bg-sand dark:bg-night-raised rounded-xl items-center justify-center mb-6">
+                    <Feather name="bar-chart-2" size={32} color="#7C8396" />
                   </View>
                   <Text className="w-full text-ink dark:text-white font-extrabold text-2xl mb-3 text-center">
                     No Submissions Yet
@@ -1018,12 +1022,12 @@ const LiveTestDetails = () => {
                   {/* Status + current user rank */}
                   <View className="flex-row items-center justify-between mb-5">
                     <View
-                      className={`px-3 py-1.5 rounded-full ${
+                      className={`px-3 py-1.5 rounded-md ${
                         leaderboardData.testStatus === "completed"
                           ? "bg-sand dark:bg-night-raised"
                           : leaderboardData.testStatus === "live"
                             ? "bg-green-100 dark:bg-green-900/30"
-                            : "bg-clay-tint dark:bg-night-raised"
+                            : "bg-peach-tint dark:bg-peach-night"
                       }`}
                     >
                       <Text
@@ -1032,7 +1036,7 @@ const LiveTestDetails = () => {
                             ? "text-ink-soft dark:text-night-soft"
                             : leaderboardData.testStatus === "live"
                               ? "text-green-600 dark:text-green-400"
-                              : "text-orange-600 dark:text-orange-400"
+                              : "text-peach dark:text-peach-light"
                         }`}
                       >
                         {leaderboardData.testStatus === "completed"
@@ -1044,8 +1048,8 @@ const LiveTestDetails = () => {
                     </View>
 
                     {leaderboardData.currentUserRank && (
-                      <View className="bg-clay-tint dark:bg-night-raised border border-line dark:border-night-line px-3 py-1.5 rounded-full">
-                        <Text className="text-primary-deep dark:text-primary font-extrabold text-xs">
+                      <View className="bg-peach-tint dark:bg-peach-night border border-line dark:border-night-line px-3 py-1.5 rounded-md">
+                        <Text className="text-primary-deep dark:text-primary-light font-extrabold text-xs">
                           Your Rank: #{leaderboardData.currentUserRank}
                         </Text>
                       </View>
@@ -1054,12 +1058,12 @@ const LiveTestDetails = () => {
 
                   {/* Top 3 podium */}
                   {leaderboardData.leaderboard.length >= 3 && (
-                    <View className="bg-sand dark:bg-night-raised/40 rounded-2xl p-4 mb-5 border border-line dark:border-night-line/50">
+                    <View className="bg-sand dark:bg-night-raised/40 rounded-xl p-4 mb-5 border border-line dark:border-night-line/50">
                       <View className="flex-row items-end justify-center gap-3">
                         {/* 2nd */}
                         <View className="flex-1 items-center">
                           <View className="w-10 h-10 rounded-full bg-sand dark:bg-night-line items-center justify-center mb-1">
-                            <Text className="text-base">🥈</Text>
+                            <Feather name="award" size={18} color="#8A93A6" />
                           </View>
                           <Text
                             className="text-ink-soft dark:text-night-soft font-extrabold text-xs text-center"
@@ -1070,7 +1074,7 @@ const LiveTestDetails = () => {
                           <Text className="text-ink-soft dark:text-night-soft text-xs font-bold">
                             {leaderboardData.leaderboard[1].score} pts
                           </Text>
-                          <View className="h-12 w-full bg-sand dark:bg-night-line rounded-t-xl mt-2 items-center justify-center">
+                          <View className="h-12 w-full bg-sand dark:bg-night-line rounded-t-lg mt-2 items-center justify-center">
                             <Text className="text-ink-soft dark:text-night-soft font-extrabold text-sm">
                               #2
                             </Text>
@@ -1078,8 +1082,8 @@ const LiveTestDetails = () => {
                         </View>
                         {/* 1st */}
                         <View className="flex-1 items-center">
-                          <View className="w-12 h-12 rounded-full bg-clay-tint dark:bg-night-raised items-center justify-center mb-1">
-                            <Text className="text-xl">🏆</Text>
+                          <View className="w-12 h-12 rounded-full bg-peach-tint dark:bg-peach-night items-center justify-center mb-1">
+                            <Feather name="award" size={22} color="#C08A1E" />
                           </View>
                           <Text
                             className="text-ink dark:text-white font-extrabold text-xs text-center"
@@ -1087,10 +1091,10 @@ const LiveTestDetails = () => {
                           >
                             {leaderboardData.leaderboard[0].studentName}
                           </Text>
-                          <Text className="text-primary-deep dark:text-primary font-extrabold text-xs">
+                          <Text className="text-primary-deep dark:text-primary-light font-extrabold text-xs">
                             {leaderboardData.leaderboard[0].score} pts
                           </Text>
-                          <View className="h-16 w-full bg-orange-400 rounded-t-xl mt-2 items-center justify-center">
+                          <View className="h-16 w-full bg-primary-deep rounded-t-lg mt-2 items-center justify-center">
                             <Text className="text-white font-extrabold text-sm">
                               #1
                             </Text>
@@ -1099,7 +1103,7 @@ const LiveTestDetails = () => {
                         {/* 3rd */}
                         <View className="flex-1 items-center">
                           <View className="w-10 h-10 rounded-full bg-sand dark:bg-night-line items-center justify-center mb-1">
-                            <Text className="text-base">🥉</Text>
+                            <Feather name="award" size={18} color="#A0613A" />
                           </View>
                           <Text
                             className="text-ink-soft dark:text-night-soft font-extrabold text-xs text-center"
@@ -1110,7 +1114,7 @@ const LiveTestDetails = () => {
                           <Text className="text-ink-soft dark:text-night-soft text-xs font-bold">
                             {leaderboardData.leaderboard[2].score} pts
                           </Text>
-                          <View className="h-8 w-full bg-sand dark:bg-night-line rounded-t-xl mt-2 items-center justify-center">
+                          <View className="h-8 w-full bg-sand dark:bg-night-line rounded-t-lg mt-2 items-center justify-center">
                             <Text className="text-ink-soft dark:text-night-soft font-extrabold text-sm">
                               #3
                             </Text>
@@ -1145,9 +1149,9 @@ const LiveTestDetails = () => {
                       return (
                         <View
                           key={entry.rank}
-                          className={`flex-row items-center px-3 py-3 rounded-xl mb-1.5 ${
+                          className={`flex-row items-center px-3 py-3 rounded-lg mb-1.5 ${
                             isCurrentUser
-                              ? "bg-clay-tint dark:bg-night-raised border border-line dark:border-night-line"
+                              ? "bg-peach-tint dark:bg-peach-night border border-line dark:border-night-line"
                               : isTop3
                                 ? "bg-sand dark:bg-night-raised/40 border border-line dark:border-night-line/50"
                                 : ""
@@ -1155,11 +1159,11 @@ const LiveTestDetails = () => {
                         >
                           <View className="w-10">
                             {entry.rank === 1 ? (
-                              <Text className="text-base">🥇</Text>
+                              <Feather name="award" size={18} color="#C08A1E" />
                             ) : entry.rank === 2 ? (
-                              <Text className="text-base">🥈</Text>
+                              <Feather name="award" size={18} color="#8A93A6" />
                             ) : entry.rank === 3 ? (
-                              <Text className="text-base">🥉</Text>
+                              <Feather name="award" size={18} color="#A0613A" />
                             ) : (
                               <Text className="text-ink-soft dark:text-night-soft font-extrabold text-sm">
                                 {entry.rank}
@@ -1169,7 +1173,7 @@ const LiveTestDetails = () => {
                           <Text
                             className={`flex-1 text-sm font-bold ${
                               isCurrentUser
-                                ? "text-orange-600 dark:text-orange-400"
+                                ? "text-peach dark:text-peach-light"
                                 : "text-ink-soft dark:text-night-soft"
                             }`}
                             numberOfLines={1}
@@ -1197,7 +1201,7 @@ const LiveTestDetails = () => {
         {/* Sticky Action Footer */}
         <View className="bg-white dark:bg-night border-t border-line dark:border-night-line px-6 py-4">
           {isTestEnded && (
-            <View className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/30 rounded-2xl px-4 py-3 mb-3">
+            <View className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/30 rounded-xl px-4 py-3 mb-3">
               <Text className="text-red-600 dark:text-red-400 font-extrabold text-sm text-center">
                 Test Ended
               </Text>
@@ -1206,7 +1210,7 @@ const LiveTestDetails = () => {
           {liveTest.hasAttempted ? (
             <TouchableOpacity
               disabled
-              className="h-14 w-full rounded-2xl flex-row items-center justify-center shadow-md bg-ink-soft dark:bg-night-line"
+              className="h-14 w-full rounded-xl flex-row items-center justify-center shadow-md bg-ink-soft dark:bg-night-line"
             >
               <Feather name="check-circle" size={18} color="white" />
               <Text className="text-white text-lg font-extrabold ml-2.5">
@@ -1221,7 +1225,7 @@ const LiveTestDetails = () => {
               onPress={() =>
                 router.push(`/user/live-portal/${liveTest.slug}` as any)
               }
-              className="h-14 w-full rounded-2xl flex-row items-center justify-center shadow-md bg-emerald-500 shadow-emerald-500/30"
+              className="h-14 w-full rounded-xl flex-row items-center justify-center shadow-md bg-mint "
             >
               <Feather name="play-circle" size={18} color="white" />
               <Text className="text-white text-lg font-extrabold ml-2.5">
@@ -1244,16 +1248,16 @@ const LiveTestDetails = () => {
                 liveTest.isEnrolled ||
                 liveTest.enrolledCount >= liveTest.maxSeats
               }
-              className={`h-14 w-full rounded-2xl flex-row items-center justify-center shadow-md ${
+              className={`h-14 w-full rounded-xl flex-row items-center justify-center shadow-md ${
                 isTestEnded ||
                 (!liveTest.isEnrolled &&
                   liveTest.enrolledCount >= liveTest.maxSeats)
                   ? "bg-sand dark:bg-night-line"
                   : liveTest.isEnrolled
-                    ? "bg-emerald-500 shadow-emerald-500/30"
+                    ? "bg-mint "
                     : liveTest.price === 0
-                      ? "bg-emerald-500 shadow-emerald-500/20"
-                      : "bg-primary-deep shadow-orange-500/20"
+                      ? "bg-mint "
+                      : "bg-primary-deep"
               }`}
             >
               {purchaseLoading || enrolling ? (
@@ -1300,7 +1304,7 @@ const LiveTestDetails = () => {
           }
         >
           <View className="flex-1 bg-black/50 items-center justify-center px-6">
-            <View className="bg-white dark:bg-night-raised rounded-3xl p-8 w-full max-w-sm items-center shadow-2xl">
+            <View className="bg-white dark:bg-night-raised rounded-xl p-8 w-full max-w-sm items-center shadow-2xl">
               {enrollResult.success ? (
                 <>
                   <View className="w-16 h-16 rounded-full bg-green-100 dark:bg-green-900/30 items-center justify-center mb-5">
@@ -1319,7 +1323,7 @@ const LiveTestDetails = () => {
                   !isTestEnded ? (
                     <>
                       <TouchableOpacity
-                        className="bg-emerald-500 w-full h-14 rounded-2xl items-center justify-center flex-row mb-3"
+                        className="bg-mint w-full h-14 rounded-xl items-center justify-center flex-row mb-3"
                         onPress={() => {
                           setEnrollResult((prev) => ({
                             ...prev,
@@ -1336,7 +1340,7 @@ const LiveTestDetails = () => {
                         </Text>
                       </TouchableOpacity>
                       <TouchableOpacity
-                        className="w-full h-12 rounded-2xl items-center justify-center"
+                        className="w-full h-12 rounded-xl items-center justify-center"
                         onPress={() =>
                           setEnrollResult((prev) => ({
                             ...prev,
@@ -1351,7 +1355,7 @@ const LiveTestDetails = () => {
                     </>
                   ) : (
                     <TouchableOpacity
-                      className="bg-green-500 w-full h-14 rounded-2xl items-center justify-center"
+                      className="bg-green-500 w-full h-14 rounded-xl items-center justify-center"
                       onPress={() =>
                         setEnrollResult((prev) => ({
                           ...prev,
@@ -1378,7 +1382,7 @@ const LiveTestDetails = () => {
                       "We couldn't process your enrollment right now."}
                   </Text>
                   <TouchableOpacity
-                    className="bg-primary-deep w-full h-14 rounded-2xl items-center justify-center"
+                    className="bg-primary-deep w-full h-14 rounded-xl items-center justify-center"
                     onPress={() =>
                       setEnrollResult((prev) => ({
                         ...prev,
@@ -1412,7 +1416,7 @@ const LiveTestDetails = () => {
                   <Feather
                     name="x"
                     size={24}
-                    color={colorScheme === "dark" ? "#fff" : "#25231F"}
+                    color={colorScheme === "dark" ? "#fff" : "#1E2331"}
                   />
                 </TouchableOpacity>
                 <Text className="ml-4 text-base font-extrabold text-ink dark:text-white">
@@ -1447,7 +1451,7 @@ const LiveTestDetails = () => {
                 startInLoadingState
                 renderLoading={() => (
                   <View className="flex-1 items-center justify-center">
-                    <ActivityIndicator size="large" color="#FF8A50" />
+                    <ActivityIndicator size="large" color="#3A9590" />
                   </View>
                 )}
               />

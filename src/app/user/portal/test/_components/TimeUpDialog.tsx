@@ -36,7 +36,7 @@ const TimeUpDialog = ({
             </Text>
             {busy ? (
               <View className="flex-row items-center mt-2">
-                <ActivityIndicator color="#FF8A50" />
+                <ActivityIndicator color="#3A9590" />
                 <Text className="ml-3 text-ink-soft dark:text-night-soft text-sm font-bold">
                   Submitting your answers...
                 </Text>

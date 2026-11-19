@@ -115,11 +115,11 @@ const ResultCard = ({
     <TouchableOpacity
       onPress={onPress}
       activeOpacity={0.8}
-      className="flex-row bg-white dark:bg-night-raised rounded-2xl p-4 mb-3 border border-line dark:border-night-line shadow-sm"
+      className="flex-row bg-white dark:bg-night-raised rounded-xl p-4 mb-3 border border-line dark:border-night-line shadow-sm"
     >
       <Image
         source={{ uri: thumbnail || fallback }}
-        className="w-28 aspect-video rounded-xl bg-sand dark:bg-night self-center"
+        className="w-28 aspect-video rounded-lg bg-sand dark:bg-night self-center"
         resizeMode="cover"
       />
       <View className="flex-1 ml-3 justify-center">
@@ -142,14 +142,14 @@ const ResultCard = ({
         </View>
         <View className="flex-row items-center mt-1.5 gap-2">
           {badge && (
-            <View className="bg-clay-tint dark:bg-night-raised px-2 py-0.5 rounded-full">
-              <Text className="text-primary-deep dark:text-primary text-[9px] font-extrabold uppercase tracking-wide">
+            <View className="bg-peach-tint dark:bg-peach-night px-2 py-0.5 rounded-md">
+              <Text className="text-primary-deep dark:text-primary-light text-[9px] font-extrabold uppercase tracking-wide">
                 {badge}
               </Text>
             </View>
           )}
           <Text
-            className={`font-extrabold text-sm ${price === 0 ? "text-emerald-700 dark:text-emerald-400" : "text-ink dark:text-white"}`}
+            className={`font-extrabold text-sm text-mint dark:text-mint-light`}
           >
             {price === 0 ? "FREE" : `₹${price}`}
           </Text>
@@ -158,7 +158,7 @@ const ResultCard = ({
       <Feather
         name="chevron-right"
         size={18}
-        color={isDark ? "#6A6358" : "#B5AEA3"}
+        color={isDark ? "#4A5063" : "#A9B0C2"}
         style={{ alignSelf: "center" }}
       />
     </TouchableOpacity>
@@ -189,13 +189,13 @@ const TeacherCard = ({
     <TouchableOpacity
       onPress={onPress}
       activeOpacity={0.8}
-      className="flex-row items-center bg-white dark:bg-night-raised rounded-2xl p-4 mb-3 border border-line dark:border-night-line shadow-sm"
+      className="flex-row items-center bg-white dark:bg-night-raised rounded-xl p-4 mb-3 border border-line dark:border-night-line shadow-sm"
     >
       <Image
         source={{
           uri:
             avatar ||
-            `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=FF8A50&color=fff`,
+            `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=1F5C63&color=fff`,
         }}
         className="w-16 h-16 rounded-full"
         resizeMode="cover"
@@ -219,13 +219,13 @@ const TeacherCard = ({
         </View>
         <View className="flex-row items-center mt-1.5 flex-wrap">
           <View className="flex-row items-center mr-3">
-            <Feather name="file-text" size={11} color="#968E82" />
+            <Feather name="file-text" size={11} color="#7C8396" />
             <Text className="ml-1 text-ink-soft dark:text-night-soft text-[11px] font-bold">
               {testCount} {testCount === 1 ? "Test" : "Tests"}
             </Text>
           </View>
           <View className="flex-row items-center">
-            <Feather name="book-open" size={11} color="#968E82" />
+            <Feather name="book-open" size={11} color="#7C8396" />
             <Text className="ml-1 text-ink-soft dark:text-night-soft text-[11px] font-bold">
               {courseCount} {courseCount === 1 ? "Course" : "Courses"}
             </Text>
@@ -235,7 +235,7 @@ const TeacherCard = ({
       <Feather
         name="chevron-right"
         size={18}
-        color={isDark ? "#6A6358" : "#B5AEA3"}
+        color={isDark ? "#4A5063" : "#A9B0C2"}
         style={{ alignSelf: "center" }}
       />
     </TouchableOpacity>
@@ -247,8 +247,8 @@ const SectionHeader = ({ title, count }: { title: string; count: number }) => (
     <Text className="text-lg font-extrabold text-ink dark:text-white flex-1">
       {title}
     </Text>
-    <View className="bg-clay-tint dark:bg-night-raised px-2.5 py-1 rounded-full">
-      <Text className="text-primary-deep dark:text-primary text-xs font-extrabold">{count}</Text>
+    <View className="bg-peach-tint dark:bg-peach-night px-2.5 py-1 rounded-md">
+      <Text className="text-primary-deep dark:text-primary-light text-xs font-extrabold">{count}</Text>
     </View>
   </View>
 );
@@ -318,7 +318,7 @@ const SearchScreen = () => {
     <SafeAreaView className="flex-1 bg-paper dark:bg-night" edges={["top"]}>
       <StatusBar
         barStyle={isDark ? "light-content" : "dark-content"}
-        backgroundColor={isDark ? "#1A1916" : "#F8F5EF"}
+        backgroundColor={isDark ? "#151925" : "#FFFFFF"}
       />
       {/* Search Header */}
       <View className="flex-row items-center px-4 py-3 border-b border-line dark:border-night-line gap-3">
@@ -326,17 +326,17 @@ const SearchScreen = () => {
           onPress={() => router.back()}
           className="w-10 h-10 rounded-full bg-sand dark:bg-night-raised items-center justify-center"
         >
-          <Feather name="chevron-left" size={20} color={isDark ? "#968E82" : "#6A6358"} />
+          <Feather name="chevron-left" size={20} color={isDark ? "#7C8396" : "#4A5063"} />
         </TouchableOpacity>
 
-        <View className="flex-1 flex-row items-center bg-sand dark:bg-night-raised border border-line dark:border-night-line rounded-full px-4 h-12">
+        <View className="flex-1 flex-row items-center bg-sand dark:bg-night-raised border border-line dark:border-night-line rounded-lg px-4 h-12">
           <TextInput
             ref={inputRef}
             value={query}
             onChangeText={setQuery}
             onSubmitEditing={handleSubmit}
             placeholder="Search courses, tests, notes..."
-            placeholderTextColor={isDark ? "#6A6358" : "#968E82"}
+            placeholderTextColor={isDark ? "#4A5063" : "#7C8396"}
             className="flex-1 text-ink dark:text-white text-sm font-medium"
             returnKeyType="search"
             autoFocus={!q}
@@ -348,14 +348,14 @@ const SearchScreen = () => {
                 setResults(null);
               }}
             >
-              <Feather name="x" size={16} color={isDark ? "#6A6358" : "#968E82"} />
+              <Feather name="x" size={16} color={isDark ? "#4A5063" : "#7C8396"} />
             </TouchableOpacity>
           )}
         </View>
 
         <TouchableOpacity
           onPress={handleSubmit}
-          className="bg-primary-deep px-4 h-10 rounded-full items-center justify-center shadow-sm shadow-orange-500/30"
+          className="bg-primary-deep px-4 h-10 rounded-lg items-center justify-center shadow-sm"
         >
           <Feather name="search" size={18} color="white" />
         </TouchableOpacity>
@@ -363,14 +363,14 @@ const SearchScreen = () => {
       {/* Content */}
       {loading ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color="#FF8A50" />
+          <ActivityIndicator size="large" color="#3A9590" />
           <Text className="text-ink-soft dark:text-night-soft mt-4 font-medium text-sm">
             Searching...
           </Text>
         </View>
       ) : error ? (
         <View className="flex-1 items-center justify-center px-8">
-          <Feather name="wifi-off" size={48} color={isDark ? "#3A3731" : "#E3DACB"} />
+          <Feather name="wifi-off" size={48} color={isDark ? "#2F3546" : "#E3E5EB"} />
           <Text className="text-ink dark:text-white font-extrabold text-xl mt-4 mb-2">
             Search Failed
           </Text>
@@ -379,7 +379,7 @@ const SearchScreen = () => {
           </Text>
           <TouchableOpacity
             onPress={handleSubmit}
-            className="bg-primary-deep px-6 py-3 rounded-xl"
+            className="bg-primary-deep px-6 py-3 rounded-lg"
           >
             <Text className="text-white font-extrabold">Retry</Text>
           </TouchableOpacity>
@@ -387,8 +387,8 @@ const SearchScreen = () => {
       ) : results === null ? (
         /* Empty / initial state */
         (<View className="flex-1 items-center justify-center px-8">
-          <View className="w-24 h-24 rounded-full bg-clay-tint dark:bg-night-raised items-center justify-center mb-6">
-            <Feather name="search" size={40} color="#FF8A50" />
+          <View className="w-24 h-24 rounded-full bg-peach-tint dark:bg-peach-night items-center justify-center mb-6">
+            <Feather name="search" size={40} color="#3A9590" />
           </View>
           <Text className="w-full text-ink dark:text-white font-extrabold text-2xl mb-2 text-center">
             Search Everything
@@ -401,7 +401,7 @@ const SearchScreen = () => {
         /* No results */
         (<View className="flex-1 items-center justify-center px-8">
           <View className="w-24 h-24 rounded-full bg-sand dark:bg-night-raised items-center justify-center mb-6">
-            <Feather name="inbox" size={40} color={isDark ? "#3A3731" : "#B5AEA3"} />
+            <Feather name="inbox" size={40} color={isDark ? "#2F3546" : "#A9B0C2"} />
           </View>
           <Text className="w-full text-ink dark:text-white font-extrabold text-xl mb-2 text-center">
             No Results Found
@@ -422,7 +422,7 @@ const SearchScreen = () => {
             <Text className="text-ink-soft dark:text-night-soft text-sm font-medium">
               <Text className="text-ink dark:text-white font-extrabold">{totalResults} </Text>
               results for{" "}
-              <Text className="text-primary-deep dark:text-primary font-extrabold">{`"${query}"`}</Text>
+              <Text className="text-primary-deep dark:text-primary-light font-extrabold">{`"${query}"`}</Text>
             </Text>
           </View>
           {/* Teachers */}

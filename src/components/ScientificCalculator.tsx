@@ -115,7 +115,7 @@ const ScientificCalculator = ({
   return (
     <Modal visible={visible} transparent animationType="fade">
       <View className="flex-1 bg-black/50 items-center justify-center px-6">
-        <View className="bg-sand dark:bg-night w-full rounded-3xl overflow-hidden shadow-2xl border border-line dark:border-night-line">
+        <View className="bg-sand dark:bg-night w-full rounded-xl overflow-hidden shadow-2xl border border-line dark:border-night-line">
           {/* Header */}
           <View className="flex-row items-center justify-between px-6 py-4 border-b border-line dark:border-night-line bg-sand dark:bg-night-raised">
             <Text className="text-ink dark:text-white font-extrabold text-sm">
@@ -125,7 +125,7 @@ const ScientificCalculator = ({
               <Feather
                 name="minimize-2"
                 size={20}
-                color={isDark ? "#968E82" : "#6A6358"}
+                color={isDark ? "#7C8396" : "#4A5063"}
               />
             </TouchableOpacity>
           </View>
@@ -175,12 +175,12 @@ const ScientificCalculator = ({
                     textColor = isDark ? "text-ink-soft" : "text-ink-soft";
                     fontWeight = "font-semibold";
                   } else if (btn === "=") {
-                    bgColor = "bg-orange-500";
+                    bgColor = "bg-primary-deep";
                     textColor = "text-white";
                   } else if (btn === "AC" || btn === "⌫") {
-                    textColor = "text-orange-500";
+                    textColor = isDark ? "text-primary-light" : "text-primary-deep";
                   } else if (["+", "-", "×", "÷"].includes(btn)) {
-                    textColor = "text-orange-500";
+                    textColor = isDark ? "text-primary-light" : "text-primary-deep";
                   }
 
                   return (
@@ -204,7 +204,7 @@ const ScientificCalculator = ({
                         else if (btn === "e") handlePress("e");
                         else handlePress(btn);
                       }}
-                      className={`${bgColor} h-12 w-[18%] items-center justify-center rounded-xl border border-line/50 dark:border-night-line`}
+                      className={`${bgColor} h-12 w-[18%] items-center justify-center rounded-lg border border-line/50 dark:border-night-line`}
                     >
                       <Text className={`${textColor} ${fontWeight} text-sm`}>
                         {btn}

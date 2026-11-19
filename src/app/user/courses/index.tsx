@@ -47,7 +47,7 @@ export default function EnrolledCoursesScreen() {
 
           {loading ? (
             <View className="py-20 items-center justify-center">
-              <ActivityIndicator color="#FF8A50" size="large" />
+              <ActivityIndicator color="#3A9590" size="large" />
             </View>
           ) : courses.length > 0 ? (
             courses.map((course) => (
@@ -55,7 +55,7 @@ export default function EnrolledCoursesScreen() {
             ))
           ) : (
             <View className="bg-white dark:bg-night p-8 rounded-3xl border border-line dark:border-night-line border-dashed items-center">
-              <Feather name="book" size={32} color="#B5AEA3" />
+              <Feather name="book" size={32} color="#A9B0C2" />
               <Text className="text-ink-soft font-bold mt-2">
                 No enrolled courses yet
               </Text>

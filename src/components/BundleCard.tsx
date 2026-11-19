@@ -52,7 +52,7 @@ const BundleCard = ({ bundle, variant = "list" }: BundleCardProps) => {
       <TouchableOpacity
         onPress={handlePress}
         activeOpacity={0.9}
-        className="w-[172px] bg-white dark:bg-night-raised rounded-3xl overflow-hidden border border-line dark:border-night-line"
+        className="w-[172px] bg-white dark:bg-night-raised rounded-xl overflow-hidden border border-line dark:border-night-line"
       >
         <View className="w-full aspect-video bg-sand dark:bg-night relative">
           <Image
@@ -62,20 +62,20 @@ const BundleCard = ({ bundle, variant = "list" }: BundleCardProps) => {
           />
 
           {showDiscount && (
-            <View className="absolute top-2 left-2 bg-emerald-500 px-2 py-0.5 rounded-full">
+            <View className="absolute top-2 left-2 bg-mint px-2 py-0.5 rounded-md">
               <Text className="text-white text-[9px] font-extrabold">
                 {discountPercent}% OFF
               </Text>
             </View>
           )}
 
-          <View className="absolute top-2 right-2 bg-white/95 dark:bg-night/90 px-2 py-1 rounded-full">
+          <View className="absolute top-2 right-2 bg-white/95 dark:bg-night/90 px-2 py-1 rounded-md">
             {isFree ? (
-              <Text className="text-emerald-700 dark:text-emerald-400 text-[10px] font-extrabold">
+              <Text className="text-mint dark:text-mint-light text-[10px] font-extrabold">
                 FREE
               </Text>
             ) : (
-              <Text className="text-ink dark:text-white text-[10px] font-extrabold">
+              <Text className="text-mint dark:text-mint-light text-[10px] font-extrabold">
                 ₹{formatInr(bundle.price)}
               </Text>
             )}
@@ -83,7 +83,7 @@ const BundleCard = ({ bundle, variant = "list" }: BundleCardProps) => {
         </View>
 
         <View className="p-3">
-          <Text className="text-primary-deep dark:text-primary text-[9px] font-extrabold uppercase tracking-widest mb-1">
+          <Text className="text-primary-deep dark:text-primary-light text-[9px] font-extrabold uppercase tracking-widest mb-1">
             Bundle
           </Text>
 
@@ -113,7 +113,7 @@ const BundleCard = ({ bundle, variant = "list" }: BundleCardProps) => {
 
           <View className="flex-row items-center justify-between">
             <View className="flex-row items-center flex-shrink">
-              <Feather name="layers" size={11} color="#9A8A93" />
+              <Feather name="layers" size={11} color="#7C8396" />
               <Text
                 className="ml-1 text-ink-soft dark:text-night-soft text-[10px] font-bold"
                 numberOfLines={1}
@@ -122,7 +122,7 @@ const BundleCard = ({ bundle, variant = "list" }: BundleCardProps) => {
               </Text>
             </View>
             {savings > 0 && (
-              <Text className="text-emerald-700 dark:text-emerald-400 text-[10px] font-extrabold flex-shrink-0">
+              <Text className="text-mint dark:text-mint-light text-[10px] font-extrabold flex-shrink-0">
                 Save ₹{formatInr(savings)}
               </Text>
             )}
@@ -136,18 +136,18 @@ const BundleCard = ({ bundle, variant = "list" }: BundleCardProps) => {
     <TouchableOpacity
       onPress={handlePress}
       activeOpacity={0.9}
-      className="bg-white dark:bg-night-raised rounded-3xl overflow-hidden mb-6 shadow-xl dark:shadow-none border border-line dark:border-night-line"
+      className="bg-white dark:bg-night-raised rounded-xl overflow-hidden mb-6 border border-line dark:border-night-line"
     >
       {/* Post Header: teacher avatar + name */}
       <View className="flex-row items-center px-5 pt-4 pb-3">
-        <View className="w-9 h-9 rounded-full bg-clay-tint dark:bg-night-line items-center justify-center overflow-hidden mr-3">
+        <View className="w-9 h-9 rounded-full bg-sky-tint dark:bg-sky-night items-center justify-center overflow-hidden mr-3">
           {bundle.teacherAvatarUrl ? (
             <Image
               source={{ uri: bundle.teacherAvatarUrl }}
               className="w-full h-full"
             />
           ) : (
-            <Text className="text-primary-deep dark:text-primary text-xs font-extrabold">
+            <Text className="text-sky dark:text-sky-light text-xs font-extrabold">
               {teacherInitials}
             </Text>
           )}
@@ -186,15 +186,15 @@ const BundleCard = ({ bundle, variant = "list" }: BundleCardProps) => {
           resizeMode="cover"
         />
 
-        <View className="absolute top-3 left-3 flex-row items-center px-3 py-1.5 bg-ink/85 rounded-full shadow-sm">
-          <Feather name="layers" size={10} color="#FF8A50" />
+        <View className="absolute top-3 left-3 flex-row items-center px-3 py-1.5 bg-ink/85 rounded-md shadow-sm">
+          <Feather name="layers" size={10} color="#3A9590" />
           <Text className="ml-1.5 text-white text-[10px] font-extrabold uppercase tracking-wider">
             Bundle · {itemLabel}
           </Text>
         </View>
 
         {showDiscount && (
-          <View className="absolute top-3 right-3 px-3 py-1.5 bg-emerald-500 rounded-full shadow-sm">
+          <View className="absolute top-3 right-3 px-3 py-1.5 bg-mint rounded-md shadow-sm">
             <Text className="text-white text-[10px] font-extrabold">
               {discountPercent}% OFF
             </Text>
@@ -205,7 +205,7 @@ const BundleCard = ({ bundle, variant = "list" }: BundleCardProps) => {
       {/* Footer: savings (left) — price (right) */}
       <View className="flex-row items-center justify-between px-5 py-4">
         <View className="flex-row items-center">
-          <Feather name="tag" size={13} color="#9A8A93" />
+          <Feather name="tag" size={13} color="#7C8396" />
           <Text className="ml-1.5 text-ink-soft dark:text-night-soft text-xs font-bold">
             {savings > 0 ? `You save ₹${formatInr(savings)}` : "Bundle deal"}
           </Text>
@@ -218,7 +218,7 @@ const BundleCard = ({ bundle, variant = "list" }: BundleCardProps) => {
             </Text>
           )}
           <Text
-            className={`${isFree ? "text-emerald-700 dark:text-emerald-400" : "text-primary-deep dark:text-primary"} text-lg font-extrabold`}
+            className={`text-mint dark:text-mint-light text-lg font-extrabold`}
           >
             {isFree ? "FREE" : `₹${formatInr(bundle.price)}`}
           </Text>

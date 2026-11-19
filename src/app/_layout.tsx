@@ -12,6 +12,8 @@ import { useEffect, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import "../../global.css";
 
+export { default as ErrorBoundary } from "@/components/ScreenError";
+
 if (Constants.executionEnvironment !== ExecutionEnvironment.StoreClient) {
   try {
     Clarity.initialize(process.env.EXPO_PUBLIC_CLARITY_ID!);

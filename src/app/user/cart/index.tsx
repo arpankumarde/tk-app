@@ -291,7 +291,7 @@ const Cart = () => {
                 </View>
 
                 <TouchableOpacity
-                  className="w-full h-12 rounded-xl items-center justify-center bg-primary-deep shadow-lg shadow-orange-500/30"
+                  className="w-full h-12 rounded-xl items-center justify-center bg-primary-deep shadow-lg"
                   onPress={dismissWalletSuccess}
                 >
                   <Text className="text-white font-extrabold">
@@ -315,7 +315,7 @@ const Cart = () => {
         <SafeAreaView edges={["top", "left", "right"]} className="flex-1">
           <DetailHeader title="Cart" />
           <View className="flex-1 items-center justify-center">
-            <ActivityIndicator size="large" color="#FF8A50" />
+            <ActivityIndicator size="large" color="#3A9590" />
           </View>
         </SafeAreaView>
         <BottomTabs />
@@ -332,8 +332,8 @@ const Cart = () => {
         <SafeAreaView edges={["top", "left", "right"]} className="flex-1">
           <DetailHeader title="Cart" />
           <View className="flex-1 items-center justify-center px-8">
-            <View className="w-20 h-20 rounded-full bg-clay-tint dark:bg-night-raised items-center justify-center mb-6">
-              <Feather name="shopping-cart" size={36} color="#FF8A50" />
+            <View className="w-20 h-20 rounded-full bg-primary-tint dark:bg-night-raised items-center justify-center mb-6">
+              <Feather name="shopping-cart" size={36} color="#3A9590" />
             </View>
             <Text className="w-full text-center text-2xl font-extrabold text-ink dark:text-white mb-2">
               Your cart is empty
@@ -482,7 +482,7 @@ const Cart = () => {
                     onPress={handleClearPromo}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   >
-                    <Feather name="x" size={20} color="#6A6358" />
+                    <Feather name="x" size={20} color="#4A5063" />
                   </TouchableOpacity>
                 </View>
               ) : (
@@ -492,15 +492,15 @@ const Cart = () => {
                     onPress={() => setPromoExpanded(!promoExpanded)}
                   >
                     <View className="flex-row items-center">
-                      <Feather name="tag" size={18} color="#FF8A50" />
-                      <Text className="ml-2 text-primary-deep dark:text-primary font-extrabold text-base">
+                      <Feather name="tag" size={18} color="#3A9590" />
+                      <Text className="ml-2 text-primary-deep dark:text-primary-light font-extrabold text-base">
                         Have a Promo Code?
                       </Text>
                     </View>
                     <Feather
                       name={promoExpanded ? "chevron-up" : "chevron-down"}
                       size={20}
-                      color="#FF8A50"
+                      color="#3A9590"
                     />
                   </TouchableOpacity>
 
@@ -511,7 +511,7 @@ const Cart = () => {
                           className="flex-1 h-12 border border-line dark:border-night-line rounded-xl px-4 text-ink dark:text-white bg-sand dark:bg-night-line font-bold"
                           placeholder="Enter Promo Code"
                           placeholderTextColor={
-                            colorScheme === "dark" ? "#6A6358" : "#9ca3af"
+                            colorScheme === "dark" ? "#4A5063" : "#9ca3af"
                           }
                           value={promoCode}
                           onChangeText={setPromoCode}
@@ -556,11 +556,11 @@ const Cart = () => {
 
               {/* Wallet Section — only render when balance > 0 */}
               {hasWallet && (
-                <View className="mb-3 rounded-2xl border border-primary/30 bg-clay-tint/60 dark:bg-night-raised p-4">
+                <View className="mb-3 rounded-2xl border border-primary-line bg-primary-tint dark:bg-night-raised p-4">
                   <View className="flex-row items-center justify-between mb-3">
                     <View className="flex-row items-center">
-                      <View className="w-9 h-9 rounded-full bg-primary/10 items-center justify-center">
-                        <Feather name="credit-card" size={18} color="#FF8A50" />
+                      <View className="w-9 h-9 rounded-full bg-primary-tint dark:bg-primary-night items-center justify-center">
+                        <Feather name="credit-card" size={18} color="#3A9590" />
                       </View>
                       <View className="ml-3">
                         <Text className="text-sm font-bold text-ink-soft dark:text-night-soft">
@@ -582,7 +582,7 @@ const Cart = () => {
 
                   {canPayWithWallet ? (
                     <TouchableOpacity
-                      className="bg-primary-deep h-12 rounded-xl flex-row items-center justify-center shadow-md shadow-orange-500/20"
+                      className="bg-primary-deep h-12 rounded-xl flex-row items-center justify-center shadow-md"
                       onPress={handleWalletPurchase}
                       disabled={walletLoading}
                     >
@@ -626,7 +626,7 @@ const Cart = () => {
 
               {/* Proceed to Payment */}
               <TouchableOpacity
-                className="bg-primary-deep h-14 rounded-2xl flex-row items-center justify-center mt-2 shadow-md shadow-orange-500/20"
+                className="bg-primary-deep h-14 rounded-2xl flex-row items-center justify-center mt-2 shadow-md"
                 onPress={handleProceedToPayment}
                 disabled={orderLoading || walletLoading}
               >
@@ -644,7 +644,7 @@ const Cart = () => {
 
               {/* Secure Transaction */}
               <View className="flex-row items-center justify-center mt-4">
-                <Feather name="shield" size={14} color="#968E82" />
+                <Feather name="shield" size={14} color="#7C8396" />
                 <Text className="ml-1.5 text-sm text-ink-soft dark:text-night-soft font-bold">
                   Secure Transaction
                 </Text>
@@ -671,7 +671,7 @@ const Cart = () => {
                 <Feather
                   name="x"
                   size={24}
-                  color={colorScheme === "dark" ? "#fff" : "#25231F"}
+                  color={colorScheme === "dark" ? "#fff" : "#1E2331"}
                 />
               </TouchableOpacity>
               <Text className="ml-4 text-base font-extrabold text-ink dark:text-white">
@@ -709,7 +709,7 @@ const Cart = () => {
               startInLoadingState
               renderLoading={() => (
                 <View className="flex-1 items-center justify-center">
-                  <ActivityIndicator size="large" color="#FF8A50" />
+                  <ActivityIndicator size="large" color="#3A9590" />
                 </View>
               )}
             />
@@ -727,7 +727,7 @@ const Cart = () => {
         <View className="flex-1 bg-black/50 items-center justify-center px-6">
           <View className="bg-white dark:bg-night-raised rounded-3xl p-6 w-full max-w-sm shadow-2xl overflow-hidden">
             {/* Design Element */}
-            <View className="absolute top-0 right-0 w-24 h-24 bg-clay-tint dark:bg-night-raised rounded-bl-full opacity-50" />
+            <View className="absolute top-0 right-0 w-24 h-24 bg-primary-tint dark:bg-night-raised rounded-bl-full opacity-50" />
 
             <View className="items-center mt-2">
               <View className="w-16 h-16 rounded-full bg-red-50 dark:bg-red-900/20 items-center justify-center mb-5">
@@ -839,7 +839,7 @@ const CartItemCard = ({
         {removing ? (
           <ActivityIndicator
             size="small"
-            color={colorScheme === "dark" ? "#968E82" : "#6A6358"}
+            color={colorScheme === "dark" ? "#7C8396" : "#4A5063"}
           />
         ) : (
           <TouchableOpacity
@@ -850,7 +850,7 @@ const CartItemCard = ({
             <Feather
               name="trash-2"
               size={18}
-              color={colorScheme === "dark" ? "#968E82" : "#6A6358"}
+              color={colorScheme === "dark" ? "#7C8396" : "#4A5063"}
             />
           </TouchableOpacity>
         )}

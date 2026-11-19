@@ -81,7 +81,7 @@ const LeaveTestDialog = ({
                 className="flex-1 h-12 rounded-xl items-center justify-center border border-line dark:border-night-line"
               >
                 {pausing ? (
-                  <ActivityIndicator color="#FF8A50" />
+                  <ActivityIndicator color="#3A9590" />
                 ) : (
                   <Text className="text-ink dark:text-night-soft font-bold">
                     Pause and leave

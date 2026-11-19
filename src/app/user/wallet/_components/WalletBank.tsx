@@ -147,19 +147,19 @@ function FormInput({
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor={isDark ? "#6A6358" : "#968E82"}
+        placeholderTextColor={isDark ? "#4A5063" : "#7C8396"}
         editable={editable}
         keyboardType={keyboardType}
         autoCapitalize={autoCapitalize}
         multiline={multiline}
         style={{
           borderWidth: 1,
-          borderColor: isDark ? "#3A3731" : "#E3DACB",
+          borderColor: isDark ? "#2F3546" : "#E3E5EB",
           borderRadius: 12,
           paddingHorizontal: 12,
           paddingVertical: 10,
           fontSize: 14,
-          color: isDark ? "#EFE8DD" : "#25231F",
+          color: isDark ? "#F3F4F7" : "#1E2331",
           minHeight,
           textAlignVertical: multiline ? "top" : "center",
         }}
@@ -315,7 +315,7 @@ export default function WalletBank({
     <>
       {loading && !bankDetails ? (
         <View className="py-10 items-center">
-          <ActivityIndicator color="#FF8A50" />
+          <ActivityIndicator color="#3A9590" />
         </View>
       ) : bankDetails ? (
         <>
@@ -363,7 +363,7 @@ export default function WalletBank({
         </>
       ) : (
         <View className="bg-white dark:bg-night p-8 rounded-3xl border border-line dark:border-night-line border-dashed items-center">
-          <Feather name="credit-card" size={32} color="#B5AEA3" />
+          <Feather name="credit-card" size={32} color="#A9B0C2" />
           <Text className="text-ink dark:text-night-soft font-extrabold text-base mt-3">
             No bank account added
           </Text>
@@ -399,7 +399,7 @@ export default function WalletBank({
         >
           <View
             style={{
-              backgroundColor: colorScheme === "dark" ? "#1A1916" : "#FFFFFF",
+              backgroundColor: colorScheme === "dark" ? "#151925" : "#FFFFFF",
               borderRadius: 24,
               padding: 20,
               maxHeight: "90%",
@@ -416,7 +416,7 @@ export default function WalletBank({
                 <Feather
                   name="x"
                   size={22}
-                  color={colorScheme === "dark" ? "#968E82" : "#6A6358"}
+                  color={colorScheme === "dark" ? "#7C8396" : "#4A5063"}
                 />
               </TouchableOpacity>
             </View>
@@ -491,7 +491,7 @@ export default function WalletBank({
                     style={{
                       borderWidth: 1,
                       borderColor:
-                        colorScheme === "dark" ? "#3A3731" : "#E3DACB",
+                        colorScheme === "dark" ? "#2F3546" : "#E3E5EB",
                       borderRadius: 12,
                       padding: 8,
                     }}
@@ -506,7 +506,7 @@ export default function WalletBank({
                         width: "100%",
                         height: 160,
                         borderRadius: 8,
-                        backgroundColor: "#EFE8DD",
+                        backgroundColor: "#F3F4F7",
                       }}
                       contentFit="contain"
                     />
@@ -520,7 +520,7 @@ export default function WalletBank({
                         <Feather
                           name="refresh-cw"
                           size={14}
-                          color={colorScheme === "dark" ? "#B5AEA3" : "#6A6358"}
+                          color={colorScheme === "dark" ? "#A9B0C2" : "#4A5063"}
                         />
                         <Text className="text-ink dark:text-night-soft font-bold text-xs ml-1.5">
                           Replace
@@ -548,7 +548,7 @@ export default function WalletBank({
                       borderWidth: 1,
                       borderStyle: "dashed",
                       borderColor:
-                        colorScheme === "dark" ? "#3A3731" : "#B5AEA3",
+                        colorScheme === "dark" ? "#2F3546" : "#A9B0C2",
                       borderRadius: 12,
                       paddingVertical: 24,
                       alignItems: "center",
@@ -557,7 +557,7 @@ export default function WalletBank({
                     <Feather
                       name="upload"
                       size={24}
-                      color={colorScheme === "dark" ? "#968E82" : "#6A6358"}
+                      color={colorScheme === "dark" ? "#7C8396" : "#4A5063"}
                     />
                     <Text className="text-ink-soft dark:text-night-soft font-bold text-sm mt-2">
                       Pick PAN Image
@@ -575,7 +575,7 @@ export default function WalletBank({
               disabled={saving}
               activeOpacity={0.8}
               style={{
-                backgroundColor: "#FF8A50",
+                backgroundColor: "#1F5C63",
                 borderRadius: 16,
                 paddingVertical: 14,
                 alignItems: "center",

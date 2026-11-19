@@ -30,14 +30,14 @@ const DigitalDownloadsSection = ({
       </View>
 
       <TouchableOpacity
-        className="mx-12 mb-10 bg-clay-tint dark:bg-night-raised py-3 rounded-2xl items-center border border-line dark:border-night-line shadow-sm"
+        className="mx-12 mb-10 bg-butter-tint dark:bg-butter-night py-3 rounded-xl items-center border border-line dark:border-night-line shadow-sm"
         onPress={() => router.push("/shop")}
       >
         <View className="flex-row items-center">
-          <Text className="text-primary-deep dark:text-primary font-extrabold text-lg mr-2">
+          <Text className="text-butter dark:text-butter-light font-extrabold text-lg mr-2">
             Explore Digital Store
           </Text>
-          <Feather name="arrow-right" size={20} color="#FF8A50" />
+          <Feather name="arrow-right" size={20} color="#3A9590" />
         </View>
       </TouchableOpacity>
     </View>

@@ -1,3 +1,4 @@
+import { KindTint, tintColors } from "@/constants/theme";
 import BundleCrossSell from "@/components/BundleCrossSell";
 import DetailHeader from "@/components/DetailHeader";
 import ProductCard from "@/components/ProductCard";
@@ -84,6 +85,7 @@ const ProductDetails = () => {
   const { slug } = useLocalSearchParams();
   const router = useRouter();
   const { colorScheme } = useColorScheme();
+  const kindFg = tintColors(KindTint.note, colorScheme).fg;
 
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
@@ -189,7 +191,7 @@ const ProductDetails = () => {
   if (loading) {
     return (
       <View className="flex-1 bg-paper dark:bg-night items-center justify-center">
-        <ActivityIndicator size="large" color="#FF8A50" />
+        <ActivityIndicator size="large" color="#3A9590" />
       </View>
     );
   }
@@ -202,7 +204,7 @@ const ProductDetails = () => {
         </Text>
         <TouchableOpacity
           onPress={() => router.back()}
-          className="bg-primary-deep px-8 py-3 rounded-xl"
+          className="bg-primary-deep px-8 py-3 rounded-lg"
         >
           <Text className="text-white font-bold">Go Back</Text>
         </TouchableOpacity>
@@ -298,7 +300,7 @@ const ProductDetails = () => {
         const content = processed.replace(/^[-•*]\s+/, "");
         return (
           <View key={idx} className="flex-row mb-2">
-            <Text className="text-primary-deep dark:text-primary text-base mr-2.5 leading-7">•</Text>
+            <Text className="text-primary-deep dark:text-primary-light text-base mr-2.5 leading-7">•</Text>
             <Text className="flex-1 text-ink-soft dark:text-night-soft text-base leading-7">
               {renderInlineMarkdown(content)}
             </Text>
@@ -413,7 +415,7 @@ const ProductDetails = () => {
           <View key={i} className="mb-2">
             {items.map((item, j) => (
               <View key={j} className="flex-row mb-2">
-                <Text className="text-primary-deep dark:text-primary text-base mr-2.5 leading-7">
+                <Text className="text-primary-deep dark:text-primary-light text-base mr-2.5 leading-7">
                   •
                 </Text>
                 <Text className="flex-1 text-ink-soft dark:text-night-soft text-base leading-7">
@@ -449,8 +451,8 @@ const ProductDetails = () => {
         >
           <View className="px-6 pt-4">
             {/* Category Badge */}
-            <View className="self-start bg-ink/90 dark:bg-white px-5 py-2 rounded-full shadow-lg">
-              <Text className="text-white dark:text-ink font-extrabold text-xs uppercase tracking-wider">
+            <View className="self-start bg-butter-tint dark:bg-butter-night px-4 py-1.5 rounded-md">
+              <Text className="text-butter dark:text-butter-light font-extrabold text-xs uppercase tracking-wider">
                 {product.category || "Notes"}
               </Text>
             </View>
@@ -482,7 +484,7 @@ const ProductDetails = () => {
               <Text className="text-2xl font-extrabold text-ink dark:text-white mb-4">
                 About the Author
               </Text>
-              <View className="bg-sand dark:bg-night-raised border border-line dark:border-night-line rounded-xl p-5">
+              <View className="bg-sand dark:bg-night-raised border border-line dark:border-night-line rounded-lg p-5">
                 <TouchableOpacity
                   onPress={() =>
                     router.push(`/expert/${product.teacherSlug}` as any)
@@ -493,9 +495,9 @@ const ProductDetails = () => {
                     source={{
                       uri:
                         product?.teacherAvatar ||
-                        `https://ui-avatars.com/api/?name=${encodeURIComponent(product.teacherName)}&background=FF8A50&color=fff`,
+                        `https://ui-avatars.com/api/?name=${encodeURIComponent(product.teacherName)}&background=1F5C63&color=fff`,
                     }}
-                    className="w-14 h-14 rounded-2xl"
+                    className="w-14 h-14 rounded-xl"
                   />
                   <View className="ml-4 flex-1">
                     <View className="flex-row items-center">
@@ -518,7 +520,7 @@ const ProductDetails = () => {
                       </Text>
                     )}
                   </View>
-                  <Feather name="chevron-right" size={20} color="#FF8A50" />
+                  <Feather name="chevron-right" size={20} color="#3A9590" />
                 </TouchableOpacity>
 
                 {product.teacherBio && (
@@ -530,7 +532,7 @@ const ProductDetails = () => {
             </View>
 
             {/* Detailed Bottom Section (Dynamic Data) */}
-            <View className="bg-white dark:bg-night-raised p-5 rounded-[28px] border border-line dark:border-night-line mb-8">
+            <View className="bg-white dark:bg-night-raised p-5 rounded-xl border border-line dark:border-night-line mb-8">
               <View className="flex-row items-center justify-between mb-4">
                 <Text className="text-ink-soft dark:text-night-soft text-base font-bold uppercase tracking-wider">
                   Price
@@ -541,9 +543,9 @@ const ProductDetails = () => {
                       ₹ {product.price}
                     </Text>
                   )}
-                  <Text className="text-3xl font-extrabold text-primary-deep dark:text-primary">
+                  <Text className="text-3xl font-extrabold text-mint dark:text-mint-light">
                     {salePrice === 0 ? (
-                      <Text className="text-emerald-700 dark:text-emerald-400">FREE</Text>
+                      <Text className="text-mint dark:text-mint-light">FREE</Text>
                     ) : (
                       `₹ ${salePrice}`
                     )}
@@ -555,7 +557,7 @@ const ProductDetails = () => {
 
               {product.price === 0 ? (
                 <TouchableOpacity
-                  className="bg-emerald-500 h-14 rounded-xl flex-row items-center justify-center shadow-md shadow-emerald-500/30 mb-3"
+                  className="bg-mint h-14 rounded-lg flex-row items-center justify-center shadow-md mb-3"
                   onPress={handleEnrollFree}
                   disabled={enrolling}
                 >
@@ -572,7 +574,7 @@ const ProductDetails = () => {
                 </TouchableOpacity>
               ) : (
                 <TouchableOpacity
-                  className="bg-primary-deep h-14 rounded-xl flex-row items-center justify-center shadow-md shadow-orange-500/20 mb-3 disabled:opacity-60"
+                  className="bg-primary-deep h-14 rounded-lg flex-row items-center justify-center shadow-md mb-3 disabled:opacity-60"
                   disabled={addingToCart}
                   onPress={async () => {
                     if (!product) return;
@@ -607,12 +609,12 @@ const ProductDetails = () => {
               <View className="flex-row items-center mb-6">
                 {hasPreview && (
                   <TouchableOpacity
-                    className="flex-1 h-14 rounded-2xl bg-transparent border border-line dark:border-night-line items-center justify-center shadow-sm shadow-orange-500/10"
+                    className="flex-1 h-14 rounded-xl bg-transparent border border-line dark:border-night-line items-center justify-center shadow-sm"
                     onPress={preview.open}
                   >
                     <View className="flex-row items-center">
-                      <Feather name="eye" size={18} color="#FF8A50" />
-                      <Text className="text-primary-deep dark:text-primary font-extrabold text-base ml-2">
+                      <Feather name="eye" size={18} color="#3A9590" />
+                      <Text className="text-primary-deep dark:text-primary-light font-extrabold text-base ml-2">
                         Preview
                       </Text>
                     </View>
@@ -623,8 +625,8 @@ const ProductDetails = () => {
               {/* Additional Product Stats (Dynamic) - 2 Column Grid */}
               <View className="px-1 flex-row flex-wrap">
                 <View className="w-1/2 flex-row items-center mb-4">
-                  <View className="w-8 h-8 rounded-lg bg-sand dark:bg-night-raised/80 items-center justify-center mr-3">
-                    <Feather name="file-text" size={16} color="#6A6358" />
+                  <View className="w-8 h-8 rounded-lg bg-butter-tint dark:bg-butter-night items-center justify-center mr-3">
+                    <Feather name="file-text" size={16} color={kindFg} />
                   </View>
                   <Text className="text-ink-soft dark:text-night-soft font-bold text-sm">
                     {product.pageCount || 0} Pages
@@ -632,8 +634,8 @@ const ProductDetails = () => {
                 </View>
 
                 <View className="w-1/2 flex-row items-center mb-4">
-                  <View className="w-8 h-8 rounded-lg bg-sand dark:bg-night-raised/80 items-center justify-center mr-3">
-                    <Feather name="file" size={16} color="#6A6358" />
+                  <View className="w-8 h-8 rounded-lg bg-butter-tint dark:bg-butter-night items-center justify-center mr-3">
+                    <Feather name="file" size={16} color={kindFg} />
                   </View>
                   <Text className="text-ink-soft dark:text-night-soft font-bold text-sm">
                     {formatFileSize(product.fileSizeBytes)} PDF
@@ -641,8 +643,8 @@ const ProductDetails = () => {
                 </View>
 
                 <View className="w-1/2 flex-row items-center">
-                  <View className="w-8 h-8 rounded-lg bg-sand dark:bg-night-raised/80 items-center justify-center mr-3">
-                    <Feather name="globe" size={16} color="#6A6358" />
+                  <View className="w-8 h-8 rounded-lg bg-butter-tint dark:bg-butter-night items-center justify-center mr-3">
+                    <Feather name="globe" size={16} color={kindFg} />
                   </View>
                   <Text className="text-ink-soft dark:text-night-soft font-bold text-sm">
                     {product.language || "English"}
@@ -651,8 +653,8 @@ const ProductDetails = () => {
 
                 {(product.fileCount ?? 0) > 1 && (
                   <View className="w-1/2 flex-row items-center mt-4">
-                    <View className="w-8 h-8 rounded-lg bg-sand dark:bg-night-raised/80 items-center justify-center mr-3">
-                      <Feather name="layers" size={16} color="#6A6358" />
+                    <View className="w-8 h-8 rounded-lg bg-butter-tint dark:bg-butter-night items-center justify-center mr-3">
+                      <Feather name="layers" size={16} color={kindFg} />
                     </View>
                     <Text className="text-ink-soft dark:text-night-soft font-bold text-sm">
                       {product.fileCount} Files
@@ -662,7 +664,7 @@ const ProductDetails = () => {
 
                 {(product.reviewsCount ?? 0) > 0 && (
                   <View className="w-1/2 flex-row items-center mt-4">
-                    <View className="w-8 h-8 rounded-lg bg-sand dark:bg-night-raised/80 items-center justify-center mr-3">
+                    <View className="w-8 h-8 rounded-lg bg-butter-tint dark:bg-butter-night items-center justify-center mr-3">
                       <Ionicons name="star" size={16} color="#F59E0B" />
                     </View>
                     <Text className="text-ink-soft dark:text-night-soft font-bold text-sm">
@@ -674,7 +676,7 @@ const ProductDetails = () => {
               </View>
 
               {hasPreview && (
-                <View className="mt-6 bg-green-50/80 dark:bg-green-900/10 p-3.5 rounded-2xl border border-green-100 dark:border-green-800/30 flex-row items-center">
+                <View className="mt-6 bg-green-50/80 dark:bg-green-900/10 p-3.5 rounded-xl border border-green-100 dark:border-green-800/30 flex-row items-center">
                   <Feather name="check-circle" size={16} color="#10B981" />
                   <Text className="ml-2.5 text-green-700 dark:text-green-400 font-bold text-[13px]">
                     Includes {product.previewPages || 0} preview pages
@@ -703,7 +705,7 @@ const ProductDetails = () => {
                   {product.tags.map((tag: string, i: number) => (
                     <View
                       key={i}
-                      className="bg-sky-tint dark:bg-night-raised px-4 py-2 rounded-full border border-line dark:border-night-line mr-2 mb-2"
+                      className="bg-sky-tint dark:bg-sky-night px-4 py-2 rounded-lg border border-line dark:border-night-line mr-2 mb-2"
                     >
                       <Text className="text-sky dark:text-sky-light font-bold text-xs">
                         {tag}
@@ -722,7 +724,7 @@ const ProductDetails = () => {
                 </Text>
 
                 {/* Rating Summary Card */}
-                <View className="bg-white dark:bg-night-raised border border-line dark:border-night-line rounded-[28px] p-6 mb-4">
+                <View className="bg-white dark:bg-night-raised border border-line dark:border-night-line rounded-xl p-6 mb-4">
                   <View className="items-center mb-4">
                     <Text className="text-5xl font-extrabold text-ink dark:text-white">
                       {(product.rating ?? 0).toFixed(1)}
@@ -736,7 +738,7 @@ const ProductDetails = () => {
                           color={
                             i < Math.round(product.rating ?? 0)
                               ? "#F59E0B"
-                              : "#E3DACB"
+                              : "#E3E5EB"
                           }
                         />
                       ))}
@@ -808,7 +810,7 @@ const ProductDetails = () => {
                           key={i}
                           name="star"
                           size={13}
-                          color={i < review.rating ? "#F59E0B" : "#E3DACB"}
+                          color={i < review.rating ? "#F59E0B" : "#E3E5EB"}
                         />
                       ))}
                     </View>
@@ -819,7 +821,7 @@ const ProductDetails = () => {
 
             {/* Disclaimer */}
             {product.disclaimer ? (
-              <View className="mb-8 rounded-2xl overflow-hidden border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/5">
+              <View className="mb-8 rounded-xl overflow-hidden border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/5">
                 <View className="flex-row items-center px-4 py-3 bg-amber-100/60 dark:bg-amber-500/10 border-b border-amber-200 dark:border-amber-500/20">
                   <View className="w-8 h-8 rounded-full bg-amber-500 items-center justify-center mr-3">
                     <Feather name="alert-triangle" size={16} color="white" />
@@ -869,7 +871,7 @@ const ProductDetails = () => {
               }
             >
               <View className="flex-1 bg-black/50 items-center justify-center px-6">
-                <View className="bg-white dark:bg-night-raised rounded-[28px] p-8 w-full max-w-sm items-center shadow-2xl">
+                <View className="bg-white dark:bg-night-raised rounded-xl p-8 w-full max-w-sm items-center shadow-2xl">
                   {enrollResult.success ? (
                     <>
                       <View className="w-16 h-16 rounded-full bg-green-100 dark:bg-green-900/30 items-center justify-center mb-5">
@@ -889,7 +891,7 @@ const ProductDetails = () => {
                         Your note is now available in your dashboard.
                       </Text>
                       <TouchableOpacity
-                        className="bg-green-500 w-full h-14 rounded-2xl items-center justify-center mb-3"
+                        className="bg-green-500 w-full h-14 rounded-xl items-center justify-center mb-3"
                         onPress={() => {
                           setEnrollResult((prev) => ({
                             ...prev,
@@ -903,7 +905,7 @@ const ProductDetails = () => {
                         </Text>
                       </TouchableOpacity>
                       <TouchableOpacity
-                        className="w-full h-12 rounded-2xl items-center justify-center"
+                        className="w-full h-12 rounded-xl items-center justify-center"
                         onPress={() =>
                           setEnrollResult((prev) => ({
                             ...prev,
@@ -932,7 +934,7 @@ const ProductDetails = () => {
                         {enrollResult.message}
                       </Text>
                       <TouchableOpacity
-                        className="bg-primary-deep w-full h-14 rounded-2xl items-center justify-center"
+                        className="bg-primary-deep w-full h-14 rounded-xl items-center justify-center"
                         onPress={() =>
                           setEnrollResult((prev) => ({
                             ...prev,

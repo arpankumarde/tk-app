@@ -1,3 +1,4 @@
+import { KindTint, tintColors } from "@/constants/theme";
 import BottomTabs from "@/components/BottomTabs";
 import DetailHeader from "@/components/DetailHeader";
 import BundleCrossSell from "@/components/BundleCrossSell";
@@ -103,6 +104,7 @@ export interface Course {
 const CourseDetails = () => {
   const { slug } = useLocalSearchParams();
   const { colorScheme } = useColorScheme();
+  const kindFg = tintColors(KindTint.course, colorScheme).fg;
   const { user, token } = useAuth();
   const [loading, setLoading] = useState(true);
   const [course, setCourse] = useState<Course | null>(null);
@@ -235,9 +237,9 @@ const CourseDetails = () => {
         const apiError =
           payload.error || payload.data?.error || payload.message;
 
-        if (details) {
-          console.log("Course ID:", details.id, "Title:", details.title);
-        }
+        // if (details) {
+        //   console.log("Course ID:", details.id, "Title:", details.title);
+        // }
 
         if (!details) {
           console.warn(
@@ -248,7 +250,7 @@ const CourseDetails = () => {
           );
           throw new Error(apiError || "Course not found");
         }
-        console.log(details);
+        // console.log(details);
         setCourse(details);
         // console.log(details);
       } catch (err: any) {
@@ -285,7 +287,7 @@ const CourseDetails = () => {
   if (loading) {
     return (
       <SafeAreaView className="flex-1 bg-paper dark:bg-night items-center justify-center">
-        <ActivityIndicator size="large" color="#FF8A50" />
+        <ActivityIndicator size="large" color="#3A9590" />
       </SafeAreaView>
     );
   }
@@ -298,7 +300,7 @@ const CourseDetails = () => {
         </Text>
         <TouchableOpacity
           onPress={() => router.back()}
-          className="px-6 py-3 bg-primary-deep rounded-full"
+          className="px-6 py-3 bg-primary-deep rounded-lg"
         >
           <Text className="text-white font-bold">Go Back</Text>
         </TouchableOpacity>
@@ -313,8 +315,8 @@ const CourseDetails = () => {
       <DetailHeader title="Course" onShare={handleShare} />
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         <View className="px-6 pt-5 flex-row">
-          <View className="bg-sky-tint dark:bg-night-raised px-3 py-1.5 rounded-full flex-row items-center">
-            <Feather name="bar-chart" size={12} color={colorScheme === "dark" ? "#9CC0D0" : "#3F6577"} />
+          <View className="bg-sky-tint dark:bg-sky-night px-3 py-1.5 rounded-md flex-row items-center">
+            <Feather name="bar-chart" size={12} color={colorScheme === "dark" ? "#9CC0D0" : "#2E598A"} />
             <Text
               className="text-sky dark:text-night-soft text-xs font-bold ml-1.5 capitalize"
               numberOfLines={1}
@@ -343,7 +345,7 @@ const CourseDetails = () => {
               disabled={!course?.teacher?.slug}
               className="flex-row items-center"
             >
-              <Text className="text-primary-deep dark:text-primary font-bold text-sm">
+              <Text className="text-primary-deep dark:text-primary-light font-bold text-sm">
                 {course?.teacher?.displayName}
               </Text>
               {course?.teacherIsVerified && (
@@ -360,7 +362,7 @@ const CourseDetails = () => {
 
         {/* Video Preview Section */}
         <View className="px-6 mb-8">
-          <View className="aspect-video w-full rounded-2xl overflow-hidden bg-sand dark:bg-night-raised relative shadow-2xl">
+          <View className="aspect-video w-full rounded-xl overflow-hidden bg-sand dark:bg-night-raised relative shadow-2xl">
             {showIntroVideo && course.introVideoUrl ? (
               <VideoView
                 player={introPlayer}
@@ -385,7 +387,7 @@ const CourseDetails = () => {
                         setShowIntroVideo(true);
                         introPlayer.play();
                       }}
-                      className="w-20 h-20 bg-primary/95 rounded-full items-center justify-center shadow-2xl border-[6px] border-white/30"
+                      className="w-20 h-20 bg-primary-deep rounded-full items-center justify-center shadow-2xl border-[6px] border-white/30"
                     >
                       <Feather name="play" size={32} color="white" />
                     </TouchableOpacity>
@@ -410,7 +412,7 @@ const CourseDetails = () => {
             "Get lifetime access to all course materials",
           ].map((item, id) => (
             <View key={id} className="flex-row items-center mb-4">
-              <View className="w-6 h-6 bg-emerald-100 dark:bg-emerald-900/30 rounded-full items-center justify-center mr-4">
+              <View className="w-6 h-6 bg-mint-tint dark:bg-mint-night rounded-full items-center justify-center mr-4">
                 <Feather name="check" size={14} color="#10b981" />
               </View>
               <Text className="text-ink-soft dark:text-night-soft text-sm font-medium flex-1">
@@ -434,7 +436,7 @@ const CourseDetails = () => {
           {course.sections?.map((section, sectionIdx: number) => (
             <View
               key={sectionIdx}
-              className="mb-2.5 bg-sand dark:bg-night-raised/30 border border-line dark:border-night-line/50 rounded-2xl overflow-hidden"
+              className="mb-2.5 bg-sand dark:bg-night-raised/30 border border-line dark:border-night-line/50 rounded-xl overflow-hidden"
             >
               <TouchableOpacity
                 onPress={() => toggleModule(sectionIdx)}
@@ -455,7 +457,7 @@ const CourseDetails = () => {
                       : "chevron-down"
                   }
                   size={20}
-                  color="#FF8A50"
+                  color="#3A9590"
                 />
               </TouchableOpacity>
 
@@ -472,17 +474,17 @@ const CourseDetails = () => {
                       }}
                       className="flex-row items-center py-2.5 border-t border-line dark:border-night-line/30"
                     >
-                      <View className="w-7 h-7 rounded-full bg-clay-tint dark:bg-night-raised items-center justify-center mr-3">
+                      <View className="w-7 h-7 rounded-full bg-lavender-tint dark:bg-lavender-night items-center justify-center mr-3">
                         {lesson.contentType === "video" ? (
                           <Feather
                             name="play-circle"
                             size={16}
-                            color="#FF8A50"
+                            color={kindFg}
                           />
                         ) : lesson.contentType === "pdf" ? (
-                          <Feather name="file-text" size={16} color="#FF8A50" />
+                          <Feather name="file-text" size={16} color={kindFg} />
                         ) : (
-                          <Feather name="file" size={16} color="#FF8A50" />
+                          <Feather name="file" size={16} color={kindFg} />
                         )}
                       </View>
                       <View className="flex-1">
@@ -496,9 +498,9 @@ const CourseDetails = () => {
                         ) : null}
                       </View>
                       {lesson.isPreview ? (
-                        <Feather name="eye" size={14} color="#B5AEA3" />
+                        <Feather name="eye" size={14} color="#A9B0C2" />
                       ) : (
-                        <Feather name="lock" size={14} color="#B5AEA3" />
+                        <Feather name="lock" size={14} color="#A9B0C2" />
                       )}
                     </TouchableOpacity>
                   ))}
@@ -546,7 +548,7 @@ const CourseDetails = () => {
           </Text>
 
           {course.disclaimer ? (
-            <View className="mt-6 rounded-2xl overflow-hidden border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/5">
+            <View className="mt-6 rounded-xl overflow-hidden border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/5">
               <View className="flex-row items-center px-4 py-3 bg-amber-100/60 dark:bg-amber-500/10 border-b border-amber-200 dark:border-amber-500/20">
                 <View className="w-8 h-8 rounded-full bg-amber-500 items-center justify-center mr-3">
                   <Feather name="alert-triangle" size={16} color="white" />
@@ -581,7 +583,7 @@ const CourseDetails = () => {
           <Text className="text-2xl font-extrabold text-ink dark:text-white mb-4">
             Meet your instructor
           </Text>
-          <View className="bg-sand dark:bg-night-raised border border-line dark:border-night-line rounded-xl p-5">
+          <View className="bg-sand dark:bg-night-raised border border-line dark:border-night-line rounded-lg p-5">
             <TouchableOpacity
               onPress={() =>
                 router.push(`/expert/${course.teacher.slug}` as any)
@@ -592,9 +594,9 @@ const CourseDetails = () => {
                 source={{
                   uri:
                     course.teacher.profilePicture ||
-                    `https://ui-avatars.com/api/?name=${encodeURIComponent(course.teacher.displayName)}&background=FF8A50&color=fff`,
+                    `https://ui-avatars.com/api/?name=${encodeURIComponent(course.teacher.displayName)}&background=1F5C63&color=fff`,
                 }}
-                className="w-14 h-14 rounded-2xl"
+                className="w-14 h-14 rounded-xl"
               />
               <View className="ml-4 flex-1">
                 <View className="flex-row items-center">
@@ -616,7 +618,7 @@ const CourseDetails = () => {
                   </Text>
                 )}
               </View>
-              <Feather name="chevron-right" size={20} color="#FF8A50" />
+              <Feather name="chevron-right" size={20} color="#3A9590" />
             </TouchableOpacity>
 
             {(course.teacher.bio || course.teacherBio) && (
@@ -635,7 +637,7 @@ const CourseDetails = () => {
           <Text className="text-ink-soft dark:text-night-soft text-xs font-extrabold uppercase tracking-tighter">
             Current Price
           </Text>
-          <Text className="text-2xl font-extrabold text-ink dark:text-white mt-1">
+          <Text className="text-2xl font-extrabold text-mint dark:text-mint-light mt-1">
             {isFree ? "FREE" : `₹${course.price}`}
           </Text>
         </View>
@@ -657,7 +659,7 @@ const CourseDetails = () => {
                 }
           }
           disabled={enrolling || addingToCart || (isFree && course.isEnrolled)}
-          className={`${isFree ? "bg-emerald-500 shadow-emerald-500/30" : "bg-primary-deep shadow-orange-500/30"} h-14 w-44 rounded-xl items-center justify-center shadow-lg disabled:opacity-60`}
+          className={`${isFree ? "bg-mint " : "bg-primary-deep"} h-14 w-44 rounded-lg items-center justify-center shadow-lg disabled:opacity-60`}
         >
           {enrolling || addingToCart ? (
             <ActivityIndicator color="white" />
@@ -683,7 +685,7 @@ const CourseDetails = () => {
         }
       >
         <View className="flex-1 bg-black/50 items-center justify-center px-6">
-          <View className="bg-white dark:bg-night-raised rounded-2xl p-8 w-full max-w-sm items-center shadow-2xl">
+          <View className="bg-white dark:bg-night-raised rounded-xl p-8 w-full max-w-sm items-center shadow-2xl">
             {enrollResult.success ? (
               <>
                 <View className="w-16 h-16 rounded-full bg-green-100 dark:bg-green-900/30 items-center justify-center mb-5">
@@ -700,7 +702,7 @@ const CourseDetails = () => {
                   dashboard to start learning.
                 </Text>
                 <TouchableOpacity
-                  className="bg-green-500 w-full h-14 rounded-2xl items-center justify-center mb-3"
+                  className="bg-green-500 w-full h-14 rounded-xl items-center justify-center mb-3"
                   onPress={() => {
                     setEnrollResult((prev) => ({ ...prev, visible: false }));
                     router.push("/user");
@@ -711,7 +713,7 @@ const CourseDetails = () => {
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  className="w-full h-12 rounded-2xl items-center justify-center"
+                  className="w-full h-12 rounded-xl items-center justify-center"
                   onPress={() =>
                     setEnrollResult((prev) => ({ ...prev, visible: false }))
                   }
@@ -733,7 +735,7 @@ const CourseDetails = () => {
                   {enrollResult.message}
                 </Text>
                 <TouchableOpacity
-                  className="bg-primary-deep w-full h-14 rounded-2xl items-center justify-center"
+                  className="bg-primary-deep w-full h-14 rounded-xl items-center justify-center"
                   onPress={() =>
                     setEnrollResult((prev) => ({ ...prev, visible: false }))
                   }
@@ -761,7 +763,7 @@ const CourseDetails = () => {
               {selectedLesson?.title}
             </Text>
             <TouchableOpacity onPress={closeLesson}>
-              <Feather name="x" size={22} color="#968E82" />
+              <Feather name="x" size={22} color="#7C8396" />
             </TouchableOpacity>
           </View>
 
@@ -795,7 +797,7 @@ const CourseDetails = () => {
             </ScrollView>
           ) : (
             <View className="flex-1 items-center justify-center">
-              <Feather name="alert-circle" size={32} color="#6A6358" />
+              <Feather name="alert-circle" size={32} color="#4A5063" />
               <Text className="text-ink-soft mt-3 text-sm">
                 No preview available
               </Text>

@@ -63,7 +63,7 @@ const shouldUseWebView = (html: string) => {
 };
 
 const getHtmlDocument = (html: string, isDark: boolean) => {
-  const textColor = isDark ? "#E3DACB" : "#25231F";
+  const textColor = isDark ? "#E3E5EB" : "#1E2331";
   const cleanedHtml = sanitizeHtml(html);
 
   return `<!DOCTYPE html>
@@ -357,7 +357,7 @@ const ResultsScreen = () => {
   if (loading) {
     return (
       <View className="flex-1 bg-paper dark:bg-night items-center justify-center">
-        <ActivityIndicator size="large" color="#FF8A50" />
+        <ActivityIndicator size="large" color="#3A9590" />
       </View>
     );
   }
@@ -372,7 +372,7 @@ const ResultsScreen = () => {
           <Feather
             name="chevron-left"
             size={22}
-            color={colorScheme === "dark" ? "#E3DACB" : "#25231F"}
+            color={colorScheme === "dark" ? "#E3E5EB" : "#1E2331"}
           />
         </TouchableOpacity>
         <View className="flex-1 items-center justify-center">
@@ -408,7 +408,7 @@ const ResultsScreen = () => {
               <Feather
                 name="chevron-left"
                 size={22}
-                color={colorScheme === "dark" ? "#E3DACB" : "#25231F"}
+                color={colorScheme === "dark" ? "#E3E5EB" : "#1E2331"}
               />
             </TouchableOpacity>
             <TouchableOpacity
@@ -429,7 +429,7 @@ const ResultsScreen = () => {
             <Text className="text-ink-soft dark:text-night-soft font-extrabold text-base mb-1">
               Your Score
             </Text>
-            <Text className="text-primary-deep dark:text-primary text-5xl font-extrabold tracking-tight">
+            <Text className="text-primary-deep dark:text-primary-light text-5xl font-extrabold tracking-tight">
               {Number(resultData.score).toFixed(2)}%
             </Text>
             <Text className="text-ink dark:text-white text-2xl font-extrabold mt-1">
@@ -479,7 +479,7 @@ const ResultsScreen = () => {
             <View className="flex-row" style={{ gap: 10 }}>
               <View className="flex-1 bg-paper dark:bg-night border border-line dark:border-night-line rounded-2xl p-3">
                 <View className="flex-row items-center mb-1">
-                  <Feather name="minus-circle" size={18} color="#6A6358" />
+                  <Feather name="minus-circle" size={18} color="#4A5063" />
                   <Text className="ml-2 text-ink-soft dark:text-night-soft font-extrabold text-xs uppercase">
                     Not Attempted
                   </Text>
@@ -491,7 +491,7 @@ const ResultsScreen = () => {
 
               <View className="flex-1 bg-paper dark:bg-night border border-line dark:border-night-line rounded-2xl p-3">
                 <View className="flex-row items-center mb-1">
-                  <Feather name="clock" size={18} color="#3F6577" />
+                  <Feather name="clock" size={18} color="#2E598A" />
                   <Text className="ml-2 text-ink-soft dark:text-night-soft font-extrabold text-xs uppercase">
                     Time
                   </Text>
@@ -505,7 +505,7 @@ const ResultsScreen = () => {
             <View className="flex-row" style={{ gap: 10 }}>
               <View className="flex-1 bg-paper dark:bg-night border border-line dark:border-night-line rounded-2xl p-3">
                 <View className="flex-row items-center mb-1">
-                  <Feather name="award" size={18} color="#fb923c" />
+                  <Feather name="award" size={18} color="#C08A1E" />
                   <Text className="ml-2 text-ink-soft dark:text-night-soft font-extrabold text-xs uppercase">
                     Marks
                   </Text>
@@ -569,7 +569,7 @@ const ResultsScreen = () => {
                   className="bg-white dark:bg-night border border-line dark:border-night-line rounded-2xl p-3 mb-3"
                 >
                   <View className="flex-row items-center justify-between mb-2">
-                    <Text className="text-primary-deep dark:text-primary font-extrabold text-2xl">
+                    <Text className="text-primary-deep dark:text-primary-light font-extrabold text-2xl">
                       {index + 1}.
                     </Text>
                     <Text
@@ -680,7 +680,7 @@ const ResultsScreen = () => {
                               : "chevron-down"
                           }
                           size={16}
-                          color={isDark ? "#E3DACB" : "#3A3731"}
+                          color={isDark ? "#E3E5EB" : "#2F3546"}
                         />
                       </TouchableOpacity>
 

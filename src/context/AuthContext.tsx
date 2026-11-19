@@ -20,6 +20,7 @@ export type User = {
   bio: string | null;
   displayName: string;
   email: string;
+  emailVerified?: boolean;
   expertiseAreas: string[];
   id: number;
   instituteType: string | null;

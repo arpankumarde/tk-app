@@ -214,7 +214,7 @@ const DocumentViewer = ({ source, endNote, onError }: DocumentViewerProps) => {
         </Text>
         <TouchableOpacity
           onPress={retry}
-          className="mt-5 flex-row items-center rounded-2xl bg-primary-deep px-6 py-3"
+          className="mt-5 flex-row items-center rounded-xl bg-primary-deep px-6 py-3"
         >
           <Feather name="refresh-cw" size={14} color="#fff" />
           <Text className="ml-2 text-sm font-extrabold text-white">Try again</Text>
@@ -244,12 +244,12 @@ const DocumentViewer = ({ source, endNote, onError }: DocumentViewerProps) => {
         setDisplayZoomControls={false}
         androidLayerType="hardware"
         overScrollMode="never"
-        style={{ flex: 1, backgroundColor: isDark ? "#1A1916" : "#EFE8DD" }}
+        style={{ flex: 1, backgroundColor: isDark ? "#151925" : "#F3F4F7" }}
       />
 
       {!loaded && (
         <View className="absolute inset-0 items-center justify-center bg-sand dark:bg-night">
-          <ActivityIndicator size="large" color="#FF8A50" />
+          <ActivityIndicator size="large" color="#3A9590" />
           <Text className="mt-3 text-xs font-bold text-ink-soft dark:text-night-soft">
             Opening...
           </Text>
@@ -257,7 +257,7 @@ const DocumentViewer = ({ source, endNote, onError }: DocumentViewerProps) => {
       )}
 
       {loaded && totalPages > 0 && (
-        <View className="absolute bottom-5 self-center rounded-full bg-ink/85 px-4 py-1.5 dark:bg-night-line">
+        <View className="absolute bottom-5 self-center rounded-md bg-ink/85 px-4 py-1.5 dark:bg-night-line">
           <Text className="text-xs font-extrabold text-white">
             {page} / {totalPages}
           </Text>

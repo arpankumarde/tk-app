@@ -178,7 +178,7 @@ const LivePortal = () => {
   if (loading) {
     return (
       <View className="flex-1 bg-paper dark:bg-night items-center justify-center">
-        <ActivityIndicator size="large" color="#FF8A50" />
+        <ActivityIndicator size="large" color="#3A9590" />
       </View>
     );
   }
@@ -190,7 +190,7 @@ const LivePortal = () => {
           <Feather
             name="chevron-left"
             size={22}
-            color={colorScheme === "dark" ? "#E3DACB" : "#25231F"}
+            color={colorScheme === "dark" ? "#E3E5EB" : "#1E2331"}
           />
         </TouchableOpacity>
         <View className="flex-1 items-center justify-center">
@@ -228,7 +228,7 @@ const LivePortal = () => {
               <Feather
                 name="chevron-left"
                 size={22}
-                color={colorScheme === "dark" ? "#E3DACB" : "#25231F"}
+                color={colorScheme === "dark" ? "#E3E5EB" : "#1E2331"}
               />
             </TouchableOpacity>
             <View className="bg-red-500 px-3 py-1.5 rounded-full flex-row items-center border border-red-400 shadow-lg">
@@ -250,10 +250,10 @@ const LivePortal = () => {
           </Text>
 
           <View className="flex-row mt-6 mb-8" style={{ gap: 10 }}>
-            <View className="flex-1 bg-clay-tint/50 dark:bg-night-raised border border-line dark:border-night-line rounded-2xl px-4 py-3">
+            <View className="flex-1 bg-primary-tint dark:bg-night-raised border border-line dark:border-night-line rounded-2xl px-4 py-3">
               <View className="flex-row items-center mb-1">
-                <Feather name="clock" size={16} color="#FF8A50" />
-                <Text className="text-primary-deep dark:text-primary font-extrabold text-xs uppercase tracking-wider ml-2">
+                <Feather name="clock" size={16} color="#3A9590" />
+                <Text className="text-primary-deep dark:text-primary-light font-extrabold text-xs uppercase tracking-wider ml-2">
                   Duration
                 </Text>
               </View>
@@ -267,9 +267,9 @@ const LivePortal = () => {
                 <Ionicons
                   name="help-circle-outline"
                   size={17}
-                  color="#FF8A50"
+                  color="#3A9590"
                 />
-                <Text className="text-primary-deep dark:text-primary font-extrabold text-xs uppercase tracking-wider ml-2">
+                <Text className="text-primary-deep dark:text-primary-light font-extrabold text-xs uppercase tracking-wider ml-2">
                   Questions
                 </Text>
               </View>

@@ -46,38 +46,38 @@ const LoginIllustration = ({ height = 210 }: { height?: number }) => (
       <Rect x={240} y={80} width={64} height={13} rx={6.5} />
     </G>
     <Path d={sparkle(62, 54, 9)} fill="#E0A458" />
-    <Path d={sparkle(112, 30, 6)} fill="#4F6F58" />
+    <Path d={sparkle(112, 30, 6)} fill="#1E6B4F" />
     <Path d={sparkle(196, 46, 7)} fill="#C8643A" />
 
     <Rect x={20} y={188} width={320} height={14} rx={7} fill="#B9794D" />
     <Rect x={36} y={202} width={288} height={8} rx={4} fill="#9C6440" />
 
-    <Book x={46} y={166} w={92} h={22} cover="#4F6F58" />
+    <Book x={46} y={166} w={92} h={22} cover="#1E6B4F" />
     <Book x={56} y={144} w={78} h={22} cover="#C8643A" />
-    <Book x={44} y={124} w={86} h={20} cover="#3F6577" />
+    <Book x={44} y={124} w={86} h={20} cover="#2E598A" />
 
-    <Path d="M74 104 L102 104 L98 124 L78 124 Z" fill="#A4502C" />
+    <Path d="M74 104 L102 104 L98 124 L78 124 Z" fill="#B23A1C" />
     <Path d="M88 104 C80 92 70 88 62 90 C66 99 76 104 88 104 Z" fill="#6F9A78" />
-    <Path d="M88 104 C92 88 102 80 112 80 C110 92 100 102 88 104 Z" fill="#4F6F58" />
+    <Path d="M88 104 C92 88 102 80 112 80 C110 92 100 102 88 104 Z" fill="#1E6B4F" />
     <Path d="M88 104 C86 92 88 82 94 74 C98 84 96 96 88 104 Z" fill="#88B092" />
 
     <Path
       d="M146 176 C170 172 190 174 200 182 C210 174 230 172 254 176 L254 185 C230 181 210 183 200 189 C190 183 170 181 146 185 Z"
-      fill="#3F6577"
+      fill="#2E598A"
     />
     <Path
       d="M200 180 C185 172 165 172 150 176 L150 128 C165 124 185 124 200 132 Z"
       fill="#FBF6EC"
-      stroke="#E3DACB"
+      stroke="#E3E5EB"
       strokeWidth={1.5}
     />
     <Path
       d="M200 180 C215 172 235 172 250 176 L250 128 C235 124 215 124 200 132 Z"
       fill="#FFFFFF"
-      stroke="#E3DACB"
+      stroke="#E3E5EB"
       strokeWidth={1.5}
     />
-    <G stroke="#D9CFBF" strokeWidth={2.5} strokeLinecap="round">
+    <G stroke="#D3D7E0" strokeWidth={2.5} strokeLinecap="round">
       <Path d="M160 142 L190 145" />
       <Path d="M160 152 L190 155" />
       <Path d="M160 162 L182 164" />
@@ -92,7 +92,7 @@ const LoginIllustration = ({ height = 210 }: { height?: number }) => (
     />
     <Path
       d="M212 166 L218 171 L230 160"
-      stroke="#4F6F58"
+      stroke="#1E6B4F"
       strokeWidth={3}
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -107,22 +107,22 @@ const LoginIllustration = ({ height = 210 }: { height?: number }) => (
         height={82}
         rx={7}
         fill="#FFFFFF"
-        stroke="#E3DACB"
+        stroke="#E3E5EB"
         strokeWidth={1.5}
       />
-      <Rect x={275} y={114} width={30} height={5} rx={2.5} fill="#2D2A24" />
+      <Rect x={275} y={114} width={30} height={5} rx={2.5} fill="#21283B" />
       {[0, 1, 2].map((i) => (
         <G key={i}>
           <Circle
             cx={281}
             cy={134 + i * 15}
             r={5}
-            fill={i === 2 ? "#F5E0D3" : "#E2EBDD"}
+            fill={i === 2 ? "#FFE7D6" : "#DDF2E9"}
           />
           {i < 2 ? (
             <Path
               d={`M278.5 ${134 + i * 15} L280.5 ${136 + i * 15} L284 ${131.5 + i * 15}`}
-              stroke="#4F6F58"
+              stroke="#1E6B4F"
               strokeWidth={1.8}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -137,7 +137,7 @@ const LoginIllustration = ({ height = 210 }: { height?: number }) => (
             width={i === 1 ? 22 : 30}
             height={4}
             rx={2}
-            fill="#E3DACB"
+            fill="#E3E5EB"
           />
         </G>
       ))}
@@ -148,7 +148,7 @@ const LoginIllustration = ({ height = 210 }: { height?: number }) => (
       <Rect x={222} y={181} width={52} height={8} fill="#E9B949" />
       <Rect x={222} y={181} width={52} height={2.5} fill="#F2CC6B" />
       <Path d="M274 181 L285 185 L274 189 Z" fill="#F3DDB5" />
-      <Path d="M281.5 183.7 L285 185 L281.5 186.3 Z" fill="#2D2A24" />
+      <Path d="M281.5 183.7 L285 185 L281.5 186.3 Z" fill="#21283B" />
     </G>
   </Svg>
 );

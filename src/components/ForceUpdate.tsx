@@ -21,7 +21,7 @@ export default function ForceUpdate({
   return (
     <View className="flex-1 bg-paper dark:bg-night">
       <View className="flex-1 items-center justify-center px-9">
-        <View className="mb-8 h-24 w-24 items-center justify-center rounded-[32px] bg-primary-deep">
+        <View className="mb-8 h-24 w-24 items-center justify-center rounded-xl bg-primary-deep">
           <Feather name="download" size={40} color="#fff" />
         </View>
 
@@ -34,7 +34,7 @@ export default function ForceUpdate({
           using the app.
         </Text>
 
-        <View className="mb-10 rounded-full border border-line bg-sand px-4 py-2 dark:border-night-line dark:bg-night">
+        <View className="mb-10 rounded-lg border border-line bg-sand px-4 py-2 dark:border-night-line dark:bg-night">
           <Text className="text-xs font-medium text-ink-soft dark:text-white/50">
             v{latestVersion} available {"  •  "} Current: v{currentVersion}
           </Text>
@@ -43,7 +43,7 @@ export default function ForceUpdate({
         <TouchableOpacity
           onPress={handleUpdate}
           activeOpacity={0.85}
-          className="w-full rounded-2xl bg-primary-deep py-[18px]"
+          className="w-full rounded-xl bg-primary-deep py-[18px]"
         >
           <Text className="text-center text-[17px] font-semibold tracking-wide text-white">
             Update Now

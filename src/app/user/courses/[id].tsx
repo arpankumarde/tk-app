@@ -489,20 +489,20 @@ const CourseLessons = () => {
     if (completed) return { name: "check-circle", color: "#10b981" };
     switch (contentType) {
       case "video":
-        return { name: "play-circle", color: "#FF8A50" };
+        return { name: "play-circle", color: "#3A9590" };
       case "quiz":
-        return { name: "help-circle", color: "#FF8A50" };
+        return { name: "help-circle", color: "#3A9590" };
       case "pdf":
-        return { name: "file", color: "#FF8A50" };
+        return { name: "file", color: "#3A9590" };
       default:
-        return { name: "file-text", color: "#FF8A50" };
+        return { name: "file-text", color: "#3A9590" };
     }
   };
 
   if (loading) {
     return (
       <SafeAreaView className="flex-1 bg-paper dark:bg-night items-center justify-center">
-        <ActivityIndicator size="large" color="#FF8A50" />
+        <ActivityIndicator size="large" color="#3A9590" />
       </SafeAreaView>
     );
   }
@@ -538,7 +538,7 @@ const CourseLessons = () => {
           onPress={() => router.back()}
           className="w-11 h-11 bg-sand dark:bg-night-raised rounded-xl items-center justify-center mr-4 border border-line dark:border-night-line"
         >
-          <Feather name="chevron-left" size={26} color="#FF8A50" />
+          <Feather name="chevron-left" size={26} color="#3A9590" />
         </TouchableOpacity>
         <View className="flex-1">
           <Text
@@ -578,7 +578,7 @@ const CourseLessons = () => {
             </View>
             <View className="items-end">
               <Text
-                className={`font-extrabold text-2xl ${(progress?.completionPercentage ?? 0) >= 100 ? "text-emerald-700 dark:text-emerald-400" : "text-primary-deep dark:text-primary"}`}
+                className={`font-extrabold text-2xl ${(progress?.completionPercentage ?? 0) >= 100 ? "text-emerald-700 dark:text-emerald-400" : "text-primary-deep dark:text-primary-light"}`}
               >
                 {Math.round(progress?.completionPercentage ?? 0)}%
               </Text>
@@ -596,7 +596,7 @@ const CourseLessons = () => {
 
           <View className="flex-row items-center justify-between">
             <View className="flex-row items-center bg-white dark:bg-night-raised px-4 py-2.5 rounded-2xl border border-line dark:border-night-line flex-1 mr-3">
-              <Feather name="book-open" size={16} color="#FF8A50" />
+              <Feather name="book-open" size={16} color="#3A9590" />
               <View className="ml-3">
                 <Text className="text-ink-soft dark:text-night-soft text-[10px] font-bold uppercase">
                   Completed
@@ -608,7 +608,7 @@ const CourseLessons = () => {
             </View>
 
             <View className="flex-row items-center bg-white dark:bg-night-raised px-4 py-2.5 rounded-2xl border border-line dark:border-night-line flex-1">
-              <Feather name="clock" size={16} color="#FF8A50" />
+              <Feather name="clock" size={16} color="#3A9590" />
               <View className="ml-3">
                 <Text className="text-ink-soft dark:text-night-soft text-[10px] font-bold uppercase">
                   Sections
@@ -644,7 +644,7 @@ const CourseLessons = () => {
             return (
               <View
                 key={section.id}
-                className={`mb-4 bg-sand dark:bg-night-raised border border-line dark:border-night-line rounded-2xl overflow-hidden ${isExpanded ? "border-primary/30 bg-white dark:bg-night-raised" : ""}`}
+                className={`mb-4 bg-sand dark:bg-night-raised border border-line dark:border-night-line rounded-2xl overflow-hidden ${isExpanded ? "border-primary-line bg-white dark:bg-night-raised" : ""}`}
               >
                 <TouchableOpacity
                   onPress={() => toggleSection(sectionIdx)}
@@ -677,7 +677,7 @@ const CourseLessons = () => {
                     <Feather
                       name={isExpanded ? "chevron-up" : "chevron-down"}
                       size={20}
-                      color={isExpanded ? "white" : "#FF8A50"}
+                      color={isExpanded ? "white" : "#3A9590"}
                     />
                   </View>
                 </TouchableOpacity>
@@ -697,7 +697,7 @@ const CourseLessons = () => {
                           className={`flex-row items-center py-4 ${lessonIdx !== section.lessons.length - 1 ? "border-b border-line dark:border-night-line" : ""}`}
                         >
                           <View
-                            className={`w-11 h-11 rounded-2xl items-center justify-center mr-4 ${completed ? "bg-emerald-50 dark:bg-emerald-900/20" : "bg-clay-tint dark:bg-night-raised"}`}
+                            className={`w-11 h-11 rounded-2xl items-center justify-center mr-4 ${completed ? "bg-emerald-50 dark:bg-emerald-900/20" : "bg-primary-tint dark:bg-night-raised"}`}
                           >
                             <Feather
                               name={icon.name}
@@ -722,7 +722,7 @@ const CourseLessons = () => {
                                   <Feather
                                     name="clock"
                                     size={10}
-                                    color="#968E82"
+                                    color="#7C8396"
                                   />
                                   <Text className="text-ink-soft dark:text-night-soft text-[10px] font-bold ml-1">
                                     {lesson.durationMinutes} min
@@ -744,14 +744,14 @@ const CourseLessons = () => {
                               <Feather
                                 name="play"
                                 size={14}
-                                color="#FF8A50"
+                                color="#3A9590"
                                 style={{ marginLeft: 2 }}
                               />
                             ) : (
                               <Feather
                                 name="chevron-right"
                                 size={20}
-                                color="#B5AEA3"
+                                color="#A9B0C2"
                               />
                             )}
                           </View>
@@ -777,7 +777,7 @@ const CourseLessons = () => {
               onPress={closeLesson}
               className="w-10 h-10 rounded-xl items-center justify-center mr-3 bg-sand dark:bg-night-raised border border-line dark:border-night-line"
             >
-              <Feather name="chevron-left" size={20} color="#FF8A50" />
+              <Feather name="chevron-left" size={20} color="#3A9590" />
             </TouchableOpacity>
             <View className="flex-1 mr-3">
               <Text
@@ -802,7 +802,7 @@ const CourseLessons = () => {
               onPress={openDrawer}
               className="w-10 h-10 rounded-xl items-center justify-center bg-sand dark:bg-night-raised border border-line dark:border-night-line"
             >
-              <Feather name="menu" size={20} color="#FF8A50" />
+              <Feather name="menu" size={20} color="#3A9590" />
             </TouchableOpacity>
           </View>
 
@@ -811,14 +811,14 @@ const CourseLessons = () => {
           {selectedLesson?.contentType === "video" ? (
             loadingVideo && !videoUrl ? (
               <View className="flex-1 items-center justify-center bg-black">
-                <ActivityIndicator size="large" color="#FF8A50" />
+                <ActivityIndicator size="large" color="#3A9590" />
                 <Text className="text-ink-soft font-bold text-sm mt-4">
                   Loading video...
                 </Text>
               </View>
             ) : gumletProcessing ? (
               <View className="flex-1 items-center justify-center bg-black px-8">
-                <Feather name="shield" size={32} color="#FF8A50" />
+                <Feather name="shield" size={32} color="#3A9590" />
                 <Text className="text-line font-bold text-sm mt-4 text-center">
                   This video is being prepared for secure playback.
                 </Text>
@@ -881,7 +881,7 @@ const CourseLessons = () => {
               )
             ) : (
               <View className="flex-1 items-center justify-center bg-black">
-                <Feather name="video-off" size={32} color="#6A6358" />
+                <Feather name="video-off" size={32} color="#4A5063" />
                 <Text className="text-ink-soft mt-3 text-sm font-medium">
                   Video not available
                 </Text>
@@ -903,7 +903,7 @@ const CourseLessons = () => {
               </ScrollView>
             ) : (
               <View className="flex-1 items-center justify-center bg-white dark:bg-night">
-                <Feather name="file-text" size={32} color="#6A6358" />
+                <Feather name="file-text" size={32} color="#4A5063" />
                 <Text className="text-ink-soft mt-3 text-sm font-medium">
                   No content available
                 </Text>
@@ -920,7 +920,7 @@ const CourseLessons = () => {
               />
             ) : (
               <View className="flex-1 items-center justify-center bg-white dark:bg-night">
-                <Feather name="file" size={32} color="#6A6358" />
+                <Feather name="file" size={32} color="#4A5063" />
                 <Text className="text-ink-soft mt-3 text-sm font-medium">
                   PDF not available
                 </Text>
@@ -946,7 +946,7 @@ const CourseLessons = () => {
                         <Feather
                           name="alert-circle"
                           size={32}
-                          color="#6A6358"
+                          color="#4A5063"
                         />
                         <Text className="text-ink-soft mt-3 text-sm">
                           No quiz questions available
@@ -992,7 +992,7 @@ const CourseLessons = () => {
                                   "border-red-500 bg-red-50 dark:bg-red-900/20";
                               } else if (isSelected && !showQuizResults) {
                                 optionStyle =
-                                  "border-primary bg-clay-tint dark:bg-night-raised";
+                                  "border-primary bg-primary-tint dark:bg-night-raised";
                               }
 
                               return (
@@ -1115,7 +1115,7 @@ const CourseLessons = () => {
               </ScrollView>
             ) : (
               <View className="flex-1 items-center justify-center bg-white dark:bg-night">
-                <Feather name="help-circle" size={32} color="#6A6358" />
+                <Feather name="help-circle" size={32} color="#4A5063" />
                 <Text className="text-ink-soft mt-3 text-sm font-medium">
                   No quiz available
                 </Text>
@@ -1134,20 +1134,20 @@ const CourseLessons = () => {
                 className={`flex-row items-center px-4 py-2.5 rounded-xl border ${
                   currentLessonIndex <= 0
                     ? "border-line dark:border-night-line"
-                    : "border-primary/30 bg-clay-tint/50 dark:bg-night-raised"
+                    : "border-primary-line bg-primary-tint dark:bg-night-raised"
                 }`}
                 style={{ opacity: currentLessonIndex <= 0 ? 0.35 : 1 }}
               >
                 <Feather
                   name="chevron-left"
                   size={16}
-                  color={currentLessonIndex <= 0 ? "#968E82" : "#FF8A50"}
+                  color={currentLessonIndex <= 0 ? "#7C8396" : "#3A9590"}
                 />
                 <Text
                   className={`font-bold text-sm ml-0.5 ${
                     currentLessonIndex <= 0
                       ? "text-line dark:text-night-soft"
-                      : "text-primary-deep dark:text-primary"
+                      : "text-primary-deep dark:text-primary-light"
                   }`}
                 >
                   Previous
@@ -1197,7 +1197,7 @@ const CourseLessons = () => {
                 className={`flex-row items-center px-4 py-2.5 rounded-xl border ${
                   currentLessonIndex >= allLessons.length - 1
                     ? "border-line dark:border-night-line"
-                    : "border-primary/30 bg-clay-tint/50 dark:bg-night-raised"
+                    : "border-primary-line bg-primary-tint dark:bg-night-raised"
                 }`}
                 style={{
                   opacity:
@@ -1208,7 +1208,7 @@ const CourseLessons = () => {
                   className={`font-bold text-sm mr-0.5 ${
                     currentLessonIndex >= allLessons.length - 1
                       ? "text-line dark:text-night-soft"
-                      : "text-primary-deep dark:text-primary"
+                      : "text-primary-deep dark:text-primary-light"
                   }`}
                 >
                   Next
@@ -1218,8 +1218,8 @@ const CourseLessons = () => {
                   size={16}
                   color={
                     currentLessonIndex >= allLessons.length - 1
-                      ? "#968E82"
-                      : "#FF8A50"
+                      ? "#7C8396"
+                      : "#3A9590"
                   }
                 />
               </TouchableOpacity>
@@ -1265,10 +1265,10 @@ const CourseLessons = () => {
                     },
                   ],
                   backgroundColor:
-                    colorScheme === "dark" ? "#1A1916" : "#ffffff",
+                    colorScheme === "dark" ? "#151925" : "#ffffff",
                   borderLeftWidth: 1,
                   borderLeftColor:
-                    colorScheme === "dark" ? "#3A3731" : "#e5e7eb",
+                    colorScheme === "dark" ? "#2F3546" : "#e5e7eb",
                   shadowColor: "#000",
                   shadowOffset: { width: -4, height: 0 },
                   shadowOpacity: 0.15,
@@ -1292,7 +1292,7 @@ const CourseLessons = () => {
                       <Feather
                         name="x"
                         size={18}
-                        color={colorScheme === "dark" ? "#968E82" : "#6A6358"}
+                        color={colorScheme === "dark" ? "#7C8396" : "#4A5063"}
                       />
                     </TouchableOpacity>
                   </View>
@@ -1340,7 +1340,7 @@ const CourseLessons = () => {
                             activeOpacity={0.6}
                             className={`flex-row items-center px-5 py-3 mx-2 rounded-xl ${
                               isCurrent
-                                ? "bg-clay-tint dark:bg-night-raised border border-primary/20"
+                                ? "bg-primary-tint dark:bg-night-raised border border-primary-line"
                                 : ""
                             }`}
                           >
@@ -1355,7 +1355,7 @@ const CourseLessons = () => {
                                 <Feather
                                   name="play-circle"
                                   size={22}
-                                  color="#FF8A50"
+                                  color="#3A9590"
                                 />
                               ) : (
                                 <Feather
@@ -1363,8 +1363,8 @@ const CourseLessons = () => {
                                   size={22}
                                   color={
                                     colorScheme === "dark"
-                                      ? "#6A6358"
-                                      : "#B5AEA3"
+                                      ? "#4A5063"
+                                      : "#A9B0C2"
                                   }
                                 />
                               )}
@@ -1373,7 +1373,7 @@ const CourseLessons = () => {
                               <Text
                                 className={`text-sm font-bold ${
                                   isCurrent
-                                    ? "text-primary-deep dark:text-primary"
+                                    ? "text-primary-deep dark:text-primary-light"
                                     : completed
                                       ? "text-ink-soft dark:text-night-soft"
                                       : "text-ink dark:text-night-soft"

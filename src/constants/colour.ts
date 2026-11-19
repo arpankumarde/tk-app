@@ -1,6 +1,6 @@
 export const Colors = {
-  primary: "#FF8A50",
-  secondary: "#FFB74D",
+  primary: "#3A9590",
+  secondary: "#86D0CA",
   background: "#FFFFFF",
   text: "#1A1A1A",
   textSecondary: "#666666",
@@ -11,8 +11,8 @@ export const Colors = {
   error: "#F44336",
   tagBlue: "#E0F7FA",
   tagBlueText: "#0097A7",
-  tagOrange: "#FFF3E0",
-  tagOrangeText: "#EF6C00",
+  tagOrange: "#DCEFEC",
+  tagOrangeText: "#1F5C63",
 };
 
 export default Colors;

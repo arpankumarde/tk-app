@@ -14,17 +14,17 @@ const TONES = {
     text: "text-ink-soft dark:text-night-soft",
     strong: "text-ink dark:text-white",
     heading: "text-ink dark:text-white",
-    marker: "text-primary-deep dark:text-primary",
+    marker: "text-primary-deep dark:text-primary-light",
     rule: "bg-line dark:bg-night-line",
-    quote: "border-orange-300 dark:border-orange-500",
+    quote: "border-line bg-sand dark:border-night-line dark:bg-night-raised",
   },
   amber: {
     text: "text-amber-900 dark:text-amber-200",
     strong: "text-amber-950 dark:text-amber-100",
     heading: "text-amber-950 dark:text-amber-100",
-    marker: "text-amber-600 dark:text-amber-400",
+    marker: "text-butter dark:text-amber-400",
     rule: "bg-amber-200 dark:bg-amber-700",
-    quote: "border-amber-400 dark:border-amber-600",
+    quote: "border-butter-blob bg-butter-tint dark:border-night-line dark:bg-butter-night",
   },
 } as const;
 
@@ -137,7 +137,7 @@ const renderInline = (text: string, strongClass: string) =>
         return (
           <Text
             key={i}
-            className="text-primary-deep dark:text-primary underline"
+            className="text-primary-deep dark:text-primary-light underline"
             onPress={() => Linking.openURL(link[2]).catch(() => {})}
           >
             {label}
@@ -195,7 +195,7 @@ const RichText = ({ content, tone = "default" }: RichTextProps) => {
         }
         if (block.kind === "quote") {
           return (
-            <View key={i} className={`border-l-4 pl-3 mb-3 ${t.quote}`}>
+            <View key={i} className={`border rounded-lg px-3 py-2 mb-3 ${t.quote}`}>
               <Text className={`text-base leading-7 italic ${t.text}`}>
                 {renderInline(block.text, t.strong)}
               </Text>

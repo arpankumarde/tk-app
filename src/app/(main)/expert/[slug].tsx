@@ -1,3 +1,6 @@
+import type { TeacherOfferings } from "@/types/live";
+import { formatRupees, liveGet } from "@/utils/liveApi";
+import { KindTint, tintColors } from "@/constants/theme";
 import type { LiveTest } from "@/app/(main)/live/index";
 import BundleCard from "@/components/BundleCard";
 import CourseCard from "@/components/CourseCard";
@@ -156,8 +159,10 @@ const ExpertDetails = () => {
   const { slug } = useLocalSearchParams();
   const router = useRouter();
   const { colorScheme } = useColorScheme();
+  const kindFg = tintColors(KindTint.teacher, colorScheme).fg;
 
   const [data, setData] = useState<Data | null>(null);
+  const [trialFrom, setTrialFrom] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TabKey>("tests");
   const [mainTab, setMainTab] = useState<"content" | "about">("content");
@@ -225,6 +230,22 @@ const ExpertDetails = () => {
   }, [data?.liveTests]);
 
   const teacherId = data?.teacher?.id;
+
+  useEffect(() => {
+    if (!slug) return;
+    let cancelled = false;
+    liveGet<TeacherOfferings>(
+      `mentorship/teacher-offerings?teacherSlug=${encodeURIComponent(String(slug))}`,
+    )
+      .then((o) => {
+        if (cancelled || !o.enabled || !o.prices) return;
+        setTrialFrom(Math.min(o.prices.trialShort, o.prices.trialFull));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
   const profileHasBundles = Array.isArray(data?.bundles);
 
   useEffect(() => {
@@ -265,7 +286,7 @@ const ExpertDetails = () => {
   if (loading) {
     return (
       <View className="flex-1 bg-paper dark:bg-night items-center justify-center">
-        <ActivityIndicator size="large" color="#FF8A50" />
+        <ActivityIndicator size="large" color="#3A9590" />
       </View>
     );
   }
@@ -278,7 +299,7 @@ const ExpertDetails = () => {
         </Text>
         <TouchableOpacity
           onPress={() => router.back()}
-          className="bg-primary-deep px-8 py-3 rounded-xl"
+          className="bg-primary-deep px-8 py-3 rounded-lg"
         >
           <Text className="text-white font-bold">Go Back</Text>
         </TouchableOpacity>
@@ -411,20 +432,20 @@ const ExpertDetails = () => {
           contentContainerStyle={{ paddingBottom: 48 }}
         >
           {/* ── Hero Card ─────────────────────────────── */}
-          <View className="mx-5 mt-4 bg-white dark:bg-night-raised rounded-[32px] overflow-hidden border border-line dark:border-night-line shadow-sm">
+          <View className="mx-5 mt-4 bg-white dark:bg-night-raised rounded-xl overflow-hidden border border-line dark:border-night-line shadow-sm">
             {/* Cover strip */}
-            <View className="h-20 bg-sage-tint dark:bg-night-line">
+            <View className="h-20 bg-mint-tint dark:bg-mint-night">
             </View>
 
             <View className="px-5 pb-6">
               {/* Avatar */}
               <View className="-mt-10 mb-4">
-                <View className="w-20 h-20 rounded-[24px] border-4 border-white dark:border-night-line overflow-hidden bg-sand dark:bg-night-line shadow-md">
+                <View className="w-20 h-20 rounded-xl border-4 border-white dark:border-night-line overflow-hidden bg-sand dark:bg-night-line shadow-md">
                   <Image
                     source={{
                       uri:
                         teacher.avatarUrl ||
-                        `https://ui-avatars.com/api/?name=${encodeURIComponent(teacher.displayName)}&size=200&background=FF8A50&color=fff`,
+                        `https://ui-avatars.com/api/?name=${encodeURIComponent(teacher.displayName)}&size=200&background=1F5C63&color=fff`,
                     }}
                     className="w-full h-full"
                     resizeMode="cover"
@@ -463,7 +484,7 @@ const ExpertDetails = () => {
               <View className="flex-row flex-wrap" style={{ gap: 12 }}>
                 {!!teacher.location && (
                   <View className="flex-row items-center">
-                    <Feather name="map-pin" size={13} color="#968E82" />
+                    <Feather name="map-pin" size={13} color="#7C8396" />
                     <Text className="ml-1 text-ink-soft dark:text-night-soft text-xs font-semibold">
                       {teacher.location}
                     </Text>
@@ -471,7 +492,7 @@ const ExpertDetails = () => {
                 )}
                 {!!teacher.responseTime && (
                   <View className="flex-row items-center">
-                    <Feather name="clock" size={13} color="#968E82" />
+                    <Feather name="clock" size={13} color="#7C8396" />
                     <Text className="ml-1 text-ink-soft dark:text-night-soft text-xs font-semibold">
                       Responds in {teacher.responseTime}
                     </Text>
@@ -480,6 +501,29 @@ const ExpertDetails = () => {
               </View>
             </View>
           </View>
+
+          {trialFrom != null && (
+            <TouchableOpacity
+              onPress={() => router.push(`/tutor/${slug}` as any)}
+              activeOpacity={0.85}
+              className="mx-5 mt-4 flex-row items-center rounded-xl border border-line dark:border-night-line bg-white dark:bg-night-raised p-4"
+            >
+              <View className="w-10 h-10 rounded-full bg-primary-tint dark:bg-primary-night items-center justify-center">
+                <Feather name="video" size={18} color="#3A9590" />
+              </View>
+              <View className="flex-1 ml-3">
+                <Text className="font-extrabold text-ink dark:text-white">
+                  1:1 live classes
+                </Text>
+                <Text className="text-sm font-bold text-mint dark:text-mint-light">
+                  Trial from {formatRupees(trialFrom)}
+                </Text>
+              </View>
+              <View className="px-4 h-10 rounded-lg items-center justify-center bg-primary-deep">
+                <Text className="text-white font-bold">Book a trial</Text>
+              </View>
+            </TouchableOpacity>
+          )}
 
           {/* ── Stats Row ─────────────────────────────── */}
           <View className="mx-5 mt-4 flex-row" style={{ gap: 10 }}>
@@ -502,10 +546,10 @@ const ExpertDetails = () => {
             ].map((stat) => (
               <View
                 key={stat.label}
-                className="flex-1 bg-white dark:bg-night-raised rounded-[20px] py-3 px-2 items-center border border-line dark:border-night-line shadow-sm"
+                className="flex-1 bg-white dark:bg-night-raised rounded-xl py-3 px-2 items-center border border-line dark:border-night-line shadow-sm"
               >
-                <View className="w-8 h-8 rounded-xl bg-clay-tint dark:bg-night-raised items-center justify-center mb-1.5">
-                  <Feather name={stat.icon} size={15} color="#FF8A50" />
+                <View className="w-8 h-8 rounded-lg bg-rose-tint dark:bg-rose-night items-center justify-center mb-1.5">
+                  <Feather name={stat.icon} size={15} color={kindFg} />
                 </View>
                 <Text className="text-lg font-extrabold text-ink dark:text-white leading-none">
                   {stat.value}
@@ -523,7 +567,7 @@ const ExpertDetails = () => {
               marginHorizontal: 20,
               marginTop: 20,
               flexDirection: "row",
-              backgroundColor: colorScheme === "dark" ? "#25231F" : "#EFE8DD",
+              backgroundColor: colorScheme === "dark" ? "#1E2331" : "#F3F4F7",
               borderRadius: 16,
               padding: 4,
             }}
@@ -543,7 +587,7 @@ const ExpertDetails = () => {
                     justifyContent: "center",
                     backgroundColor: isActive
                       ? colorScheme === "dark"
-                        ? "#3A3731"
+                        ? "#2F3546"
                         : "#ffffff"
                       : "transparent",
                     shadowColor: isActive ? "#000" : "transparent",
@@ -557,10 +601,12 @@ const ExpertDetails = () => {
                       fontSize: 14,
                       fontWeight: "900",
                       color: isActive
-                        ? "#f97316"
+                        ? colorScheme === "dark"
+                          ? "#86D0CA"
+                          : "#1F5C63"
                         : colorScheme === "dark"
-                          ? "#968E82"
-                          : "#6A6358",
+                          ? "#7C8396"
+                          : "#4A5063",
                     }}
                   >
                     {key === "content" ? "Content" : "About"}
@@ -592,7 +638,7 @@ const ExpertDetails = () => {
                   <TouchableOpacity
                     key={social.key}
                     onPress={() => Linking.openURL(social.url!)}
-                    className="w-12 h-12 rounded-2xl items-center justify-center border border-line dark:border-night-line"
+                    className="w-12 h-12 rounded-xl items-center justify-center border border-line dark:border-night-line"
                     style={{
                       backgroundColor:
                         colorScheme === "dark" ? social.darkBg : social.bg,
@@ -619,9 +665,9 @@ const ExpertDetails = () => {
                 {teacher.expertiseAreas.map((area, i) => (
                   <View
                     key={i}
-                    className="px-4 py-2 rounded-2xl bg-clay-tint dark:bg-night-raised border border-line dark:border-night-line"
+                    className="px-4 py-2 rounded-xl bg-rose-tint dark:bg-rose-night border border-line dark:border-night-line"
                   >
-                    <Text className="text-primary-deep dark:text-primary font-extrabold text-xs uppercase tracking-wider">
+                    <Text className="text-rose dark:text-rose-light font-extrabold text-xs uppercase tracking-wider">
                       {area}
                     </Text>
                   </View>
@@ -640,7 +686,7 @@ const ExpertDetails = () => {
                 {teacher.languages.map((lang, i) => (
                   <View
                     key={i}
-                    className="px-4 py-2 rounded-2xl bg-sky-tint dark:bg-night-raised border border-line dark:border-night-line"
+                    className="px-4 py-2 rounded-xl bg-sky-tint dark:bg-sky-night border border-line dark:border-night-line"
                   >
                     <Text className="text-sky dark:text-sky-light font-extrabold text-xs uppercase tracking-wider">
                       {lang}
@@ -655,8 +701,8 @@ const ExpertDetails = () => {
           {mainTab === "about" && teacher.workExperiences?.length > 0 && (
             <View className="mx-5 mt-6">
               <View className="flex-row items-center mb-4">
-                <View className="w-8 h-8 rounded-lg bg-clay-tint dark:bg-night-raised items-center justify-center mr-3">
-                  <Feather name="briefcase" size={16} color="#FF8A50" />
+                <View className="w-8 h-8 rounded-lg bg-rose-tint dark:bg-rose-night items-center justify-center mr-3">
+                  <Feather name="briefcase" size={16} color={kindFg} />
                 </View>
                 <Text className="text-xl font-extrabold text-ink dark:text-white">
                   Work Experience
@@ -692,7 +738,7 @@ const ExpertDetails = () => {
                   return (
                     <View
                       key={i}
-                      className="bg-sand dark:bg-night-raised rounded-[24px] p-5 border border-line dark:border-night-line shadow-sm"
+                      className="bg-sand dark:bg-night-raised rounded-xl p-5 border border-line dark:border-night-line shadow-sm"
                     >
                       <View className="flex-row justify-between items-start mb-2">
                         <View className="flex-1 mr-2">
@@ -704,8 +750,8 @@ const ExpertDetails = () => {
                             {!!loc && ` • ${loc}`}
                           </Text>
                         </View>
-                        <View className="px-3 py-1 rounded-full bg-white dark:bg-night-line border border-line dark:border-night-line">
-                          <Text className="text-[10px] font-extrabold text-primary-deep dark:text-primary uppercase">
+                        <View className="px-3 py-1 rounded-md bg-white dark:bg-night-line border border-line dark:border-night-line">
+                          <Text className="text-[10px] font-extrabold text-primary-deep dark:text-primary-light uppercase">
                             {start} {start && end ? "–" : ""} {end}
                           </Text>
                         </View>
@@ -735,9 +781,9 @@ const ExpertDetails = () => {
                 {teacher.awardsCertificates.map((award, i) => (
                   <View
                     key={i}
-                    className="bg-white dark:bg-night-raised rounded-[24px] p-5 border border-line dark:border-night-line shadow-sm flex-row items-start"
+                    className="bg-white dark:bg-night-raised rounded-xl p-5 border border-line dark:border-night-line shadow-sm flex-row items-start"
                   >
-                    <View className="w-10 h-10 rounded-2xl bg-amber-50 dark:bg-amber-900/20 items-center justify-center mr-4 mt-0.5 shrink-0">
+                    <View className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-900/20 items-center justify-center mr-4 mt-0.5 shrink-0">
                       <Feather name="award" size={18} color="#f59e0b" />
                     </View>
                     <View className="flex-1">
@@ -772,7 +818,7 @@ const ExpertDetails = () => {
                     <TouchableOpacity
                       key={tab.key}
                       onPress={() => setActiveTab(tab.key)}
-                      className={`px-5 py-2.5 rounded-2xl border flex-row items-center ${
+                      className={`px-5 py-2.5 rounded-xl border flex-row items-center ${
                         isActive
                           ? "bg-primary-deep border-primary"
                           : "bg-white dark:bg-night-raised border-line dark:border-night-line"
@@ -791,11 +837,11 @@ const ExpertDetails = () => {
                         className={`ml-2 px-1.5 py-0.5 rounded-lg ${
                           isActive
                             ? "bg-white/20"
-                            : "bg-clay-tint dark:bg-night-raised"
+                            : "bg-rose-tint dark:bg-rose-night"
                         }`}
                       >
                         <Text
-                          className={`text-[10px] font-extrabold ${isActive ? "text-white" : "text-primary-deep dark:text-primary"}`}
+                          className={`text-[10px] font-extrabold ${isActive ? "text-white" : "text-rose dark:text-rose-light"}`}
                         >
                           {tabCounts[tab.key]}
                         </Text>
@@ -866,7 +912,7 @@ const ExpertDetails = () => {
                 <View className="px-5">
                   {bundles === null ? (
                     <View className="py-12 items-center">
-                      <ActivityIndicator color="#FF8A50" />
+                      <ActivityIndicator color="#3A9590" />
                     </View>
                   ) : bundles.length > 0 ? (
                     bundles.map((bundle) => (
@@ -887,8 +933,8 @@ const ExpertDetails = () => {
 
 const EmptyState = ({ label }: { label: string }) => (
   <View className="items-center py-12 px-10">
-    <View className="w-16 h-16 rounded-[20px] bg-sand dark:bg-night-raised items-center justify-center mb-4">
-      <Feather name="inbox" size={28} color="#968E82" />
+    <View className="w-16 h-16 rounded-xl bg-sand dark:bg-night-raised items-center justify-center mb-4">
+      <Feather name="inbox" size={28} color="#7C8396" />
     </View>
     <Text className="text-ink-soft dark:text-night-soft font-bold text-center">
       {label}

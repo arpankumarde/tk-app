@@ -108,7 +108,7 @@ const App = () => {
             </Text>
             <TouchableOpacity
               onPress={fetchHomeData}
-              className="bg-ink dark:bg-paper px-8 py-3 rounded-xl"
+              className="bg-ink dark:bg-paper px-8 py-3 rounded-lg"
             >
               <Text className="text-white dark:text-ink font-bold">Try again</Text>
             </TouchableOpacity>
@@ -125,6 +125,7 @@ const App = () => {
 
             <HomeRail
               title="Top mock tests"
+              kind="test"
               viewAllHref="/tests"
               data={topMockTests}
               keyExtractor={(item) => `test-${item.id}`}
@@ -133,6 +134,7 @@ const App = () => {
 
             <HomeRail
               title="Save more with bundles"
+              kind="bundle"
               viewAllHref="/bundles"
               data={bundles}
               keyExtractor={(item) => `bundle-${item.id}`}
@@ -141,6 +143,7 @@ const App = () => {
 
             <HomeRail
               title="Popular courses"
+              kind="course"
               viewAllHref="/courses"
               data={popularCourses}
               keyExtractor={(item) => `course-${item.id}`}
@@ -151,6 +154,7 @@ const App = () => {
 
             <HomeRail
               title="Popular notes"
+              kind="note"
               viewAllHref="/shop"
               data={popularNotes}
               keyExtractor={(item) => `note-${item.id}`}
@@ -159,6 +163,7 @@ const App = () => {
 
             <HomeRail
               title="Popular teachers"
+              kind="teacher"
               data={popularTeachers}
               keyExtractor={(item) => `teacher-${item.id}`}
               renderItem={(item) => <TeacherRailCard teacher={item} />}

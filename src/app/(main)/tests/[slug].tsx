@@ -1,3 +1,4 @@
+import { KindTint, tintColors } from "@/constants/theme";
 import BottomTabs from "@/components/BottomTabs";
 import DetailHeader from "@/components/DetailHeader";
 import BundleCrossSell from "@/components/BundleCrossSell";
@@ -112,6 +113,7 @@ const TestDetails = () => {
   const { slug } = useLocalSearchParams();
   const router = useRouter();
   const { colorScheme } = useColorScheme();
+  const kindFg = tintColors(KindTint.test, colorScheme).fg;
   const { user, token } = useAuth();
   const { enrolledTestIds, markTestEnrolled } = useEnrollmentContext();
 
@@ -229,7 +231,7 @@ const TestDetails = () => {
   if (loading) {
     return (
       <SafeAreaView className="flex-1 bg-paper dark:bg-night items-center justify-center">
-        <ActivityIndicator size="large" color="#FF8A50" />
+        <ActivityIndicator size="large" color="#3A9590" />
       </SafeAreaView>
     );
   }
@@ -242,7 +244,7 @@ const TestDetails = () => {
         </Text>
         <TouchableOpacity
           onPress={() => router.back()}
-          className="px-6 py-3 bg-primary-deep rounded-full"
+          className="px-6 py-3 bg-primary-deep rounded-lg"
         >
           <Text className="text-white font-bold">Go Back</Text>
         </TouchableOpacity>
@@ -270,9 +272,9 @@ const TestDetails = () => {
       <DetailHeader title="Mock test" onShare={handleShare} />
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         <View className="px-6 pt-5 flex-row">
-          <View className="bg-sage-tint dark:bg-night-raised px-3 py-1.5 rounded-full flex-row items-center flex-shrink-1">
-            <Feather name="award" size={12} color={colorScheme === "dark" ? "#A9C4AF" : "#4F6F58"} />
-            <Text className="text-sage dark:text-night-soft text-xs font-bold ml-1.5 flex-shrink-1">
+          <View className="bg-mint-tint dark:bg-mint-night px-3 py-1.5 rounded-md flex-row items-center flex-shrink-1">
+            <Feather name="award" size={12} color={colorScheme === "dark" ? "#A9C4AF" : "#1E6B4F"} />
+            <Text className="text-mint dark:text-night-soft text-xs font-bold ml-1.5 flex-shrink-1">
               {test.examName || "Mock test"}
             </Text>
           </View>
@@ -303,7 +305,7 @@ const TestDetails = () => {
                 disabled={!test.teacherSlug}
                 className="flex-row items-center"
               >
-                <Text className="text-primary-deep dark:text-primary font-bold text-sm">
+                <Text className="text-primary-deep dark:text-primary-light font-bold text-sm">
                   {test.teacherName || "Expert"}
                 </Text>
                 {test.teacherIsVerified && (
@@ -319,7 +321,7 @@ const TestDetails = () => {
 
             <View className="flex-row items-center">
               <Text className="mr-3 text-line">|</Text>
-              <Ionicons name="star" size={16} color="#FF8A50" />
+              <Ionicons name="star" size={16} color="#3A9590" />
               <Text className="ml-1 text-ink dark:text-white font-extrabold text-sm">
                 {test.rating ? test.rating.toFixed(1) : "New"}
               </Text>
@@ -331,8 +333,8 @@ const TestDetails = () => {
 
           {/* Language Pill */}
           <View className="mb-6">
-            <View className="self-start px-3 py-1 bg-sky-tint dark:bg-night-raised rounded-full border border-line dark:border-night-line flex-row items-center">
-              <Feather name="globe" size={12} color="#3F6577" />
+            <View className="self-start px-3 py-1 bg-sky-tint dark:bg-sky-night rounded-md border border-line dark:border-night-line flex-row items-center">
+              <Feather name="globe" size={12} color="#2E598A" />
               <Text className="text-sky dark:text-sky-light text-[10px] font-extrabold tracking-widest ml-1.5 uppercase">
                 {test.language?.trim() || "English"}
               </Text>
@@ -342,7 +344,7 @@ const TestDetails = () => {
 
         {/* Thumbnail */}
         <View className="px-6 mb-8">
-          <View className="aspect-video w-full rounded-3xl overflow-hidden bg-sand dark:bg-night-raised relative shadow-2xl">
+          <View className="aspect-video w-full rounded-xl overflow-hidden bg-sand dark:bg-night-raised relative shadow-2xl">
             <Image
               source={{
                 uri: test.thumbnailUrl || Placeholder.TEST,
@@ -355,7 +357,7 @@ const TestDetails = () => {
 
         {/* Package Stats Card */}
         <View className="px-6 mb-8">
-          <View className="bg-sand dark:bg-night-raised rounded-xl p-5 border border-line dark:border-night-line">
+          <View className="bg-sand dark:bg-night-raised rounded-lg p-5 border border-line dark:border-night-line">
             <Text className="text-ink dark:text-white font-extrabold text-lg mb-5">
               This package includes
             </Text>
@@ -363,7 +365,7 @@ const TestDetails = () => {
             <View className="flex-row flex-wrap">
               <View className="w-1/2 flex-row items-center mb-4">
                 <View className="w-8 h-8 rounded-lg bg-white dark:bg-night/50 items-center justify-center mr-3">
-                  <Feather name="layers" size={16} color="#FF8A50" />
+                  <Feather name="layers" size={16} color="#3A9590" />
                 </View>
                 <View>
                   <Text className="text-ink dark:text-white font-extrabold text-sm">
@@ -393,7 +395,7 @@ const TestDetails = () => {
 
               <View className="w-1/2 flex-row items-center mb-4">
                 <View className="w-8 h-8 rounded-lg bg-white dark:bg-night/50 items-center justify-center mr-3">
-                  <Feather name="file-text" size={16} color="#FF8A50" />
+                  <Feather name="file-text" size={16} color="#3A9590" />
                 </View>
                 <View>
                   <Text className="text-ink dark:text-white font-extrabold text-sm">
@@ -407,7 +409,7 @@ const TestDetails = () => {
 
               <View className="w-1/2 flex-row items-center mb-4">
                 <View className="w-8 h-8 rounded-lg bg-white dark:bg-night/50 items-center justify-center mr-3">
-                  <Feather name="clock" size={16} color="#FF8A50" />
+                  <Feather name="clock" size={16} color="#3A9590" />
                 </View>
                 <View>
                   <Text className="text-ink dark:text-white font-extrabold text-sm">
@@ -421,7 +423,7 @@ const TestDetails = () => {
 
               <View className="w-1/2 flex-row items-center">
                 <View className="w-8 h-8 rounded-lg bg-white dark:bg-night/50 items-center justify-center mr-3">
-                  <Feather name="globe" size={16} color="#FF8A50" />
+                  <Feather name="globe" size={16} color="#3A9590" />
                 </View>
                 <View>
                   <Text className="text-ink dark:text-white font-extrabold text-sm">
@@ -446,7 +448,7 @@ const TestDetails = () => {
               {items.length} tests • {totalQuestions} questions
             </Text>
 
-            <View className="bg-sand dark:bg-night-raised border border-line dark:border-night-line rounded-xl overflow-hidden">
+            <View className="bg-sand dark:bg-night-raised border border-line dark:border-night-line rounded-lg overflow-hidden">
               {items.map((item, idx) => {
                 const isScheduled = isScheduledAhead(item.scheduledDate, now);
                 const opensLabel =
@@ -464,7 +466,7 @@ const TestDetails = () => {
                     >
                       <View className="flex-1 mr-3">
                         <View className="flex-row items-center mb-1.5">
-                          <View className="w-1 h-3 bg-orange-400 rounded-full mr-2" />
+                          <View className="w-1 h-3 bg-mint rounded-full mr-2" />
                           <Text className="text-ink-soft text-[10px] font-extrabold uppercase tracking-widest">
                             Test {idx + 1}
                           </Text>
@@ -485,7 +487,7 @@ const TestDetails = () => {
                               <Feather
                                 name="file-text"
                                 size={11}
-                                color="#968E82"
+                                color="#7C8396"
                               />
                               <Text className="text-ink-soft text-[10px] font-bold ml-1.5 mr-4">
                                 {item.totalQuestions} Qs
@@ -494,7 +496,7 @@ const TestDetails = () => {
                           )}
                           {(!isScheduled || item.durationMinutes > 0) && (
                             <>
-                              <Feather name="clock" size={11} color="#968E82" />
+                              <Feather name="clock" size={11} color="#7C8396" />
                               <Text className="text-ink-soft text-[10px] font-bold ml-1.5 mr-4">
                                 {item.durationMinutes} min
                               </Text>
@@ -505,9 +507,9 @@ const TestDetails = () => {
                               <Feather
                                 name="calendar"
                                 size={11}
-                                color="#FF8A50"
+                                color="#3A9590"
                               />
-                              <Text className="text-primary-deep dark:text-primary text-[10px] font-bold ml-1.5">
+                              <Text className="text-primary-deep dark:text-primary-light text-[10px] font-bold ml-1.5">
                                 {opensLabel}
                               </Text>
                             </>
@@ -521,7 +523,7 @@ const TestDetails = () => {
                             : "chevron-down"
                         }
                         size={18}
-                        color="#FF8A50"
+                        color="#3A9590"
                       />
                     </TouchableOpacity>
 
@@ -534,11 +536,11 @@ const TestDetails = () => {
                               key={subject.id}
                               className="flex-row items-center py-2"
                             >
-                              <View className="w-6 h-6 rounded-full bg-clay-tint dark:bg-night-raised items-center justify-center mr-3">
+                              <View className="w-6 h-6 rounded-full bg-mint-tint dark:bg-mint-night items-center justify-center mr-3">
                                 <Feather
                                   name="book-open"
                                   size={12}
-                                  color="#FF8A50"
+                                  color={kindFg}
                                 />
                               </View>
                               <Text className="text-ink-soft dark:text-night-soft text-xs font-bold flex-1">
@@ -553,12 +555,12 @@ const TestDetails = () => {
                           ))}
 
                           {item.isFree && opensLabel && (
-                            <View className="mt-4 bg-sand dark:bg-night-line h-11 rounded-2xl flex-row items-center justify-center">
+                            <View className="mt-4 bg-sand dark:bg-night-line h-11 rounded-xl flex-row items-center justify-center">
                               <Feather
                                 name="calendar"
                                 size={16}
                                 color={
-                                  colorScheme === "dark" ? "#E3DACB" : "#6A6358"
+                                  colorScheme === "dark" ? "#E3E5EB" : "#4A5063"
                                 }
                               />
                               <Text className="text-ink-soft dark:text-night-soft font-extrabold text-sm ml-2">
@@ -583,7 +585,7 @@ const TestDetails = () => {
                                   },
                                 });
                               }}
-                              className="mt-4 bg-emerald-500 h-11 rounded-2xl flex-row items-center justify-center shadow-lg shadow-emerald-500/20"
+                              className="mt-4 bg-mint h-11 rounded-xl flex-row items-center justify-center shadow-lg "
                             >
                               <Feather name="play" size={16} color="white" />
                               <Text className="text-white font-extrabold text-sm ml-2">
@@ -608,7 +610,7 @@ const TestDetails = () => {
             </Text>
             {test.whatYouLearn.map((point, id) => (
               <View key={id} className="flex-row items-center mb-4">
-                <View className="w-6 h-6 bg-emerald-100 dark:bg-emerald-900/30 rounded-full items-center justify-center mr-4">
+                <View className="w-6 h-6 bg-mint-tint dark:bg-mint-night rounded-full items-center justify-center mr-4">
                   <Feather name="check" size={14} color="#10b981" />
                 </View>
                 <Text className="text-ink-soft dark:text-night-soft text-sm font-medium flex-1">
@@ -652,7 +654,7 @@ const TestDetails = () => {
 
             {test.disclaimer ? (
               <View
-                className={`${test.longDescription ? "mt-6" : ""} rounded-2xl overflow-hidden border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/5`}
+                className={`${test.longDescription ? "mt-6" : ""} rounded-xl overflow-hidden border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/5`}
               >
                 <View className="flex-row items-center px-4 py-3 bg-amber-100/60 dark:bg-amber-500/10 border-b border-amber-200 dark:border-amber-500/20">
                   <View className="w-8 h-8 rounded-full bg-amber-500 items-center justify-center mr-3">
@@ -689,7 +691,7 @@ const TestDetails = () => {
           <Text className="text-2xl font-extrabold text-ink dark:text-white mb-4">
             About the Author
           </Text>
-          <View className="bg-sand dark:bg-night-raised border border-line dark:border-night-line rounded-xl p-5">
+          <View className="bg-sand dark:bg-night-raised border border-line dark:border-night-line rounded-lg p-5">
             <TouchableOpacity
               onPress={() => router.push(`/expert/${test.teacherSlug}` as any)}
               className="flex-row items-center"
@@ -698,9 +700,9 @@ const TestDetails = () => {
                 source={{
                   uri:
                     test.teacherAvatarUrl ||
-                    `https://ui-avatars.com/api/?name=${encodeURIComponent(test.teacherName)}&background=FF8A50&color=fff`,
+                    `https://ui-avatars.com/api/?name=${encodeURIComponent(test.teacherName)}&background=1F5C63&color=fff`,
                 }}
-                className="w-14 h-14 rounded-2xl"
+                className="w-14 h-14 rounded-xl"
               />
               <View className="ml-4 flex-1">
                 <View className="flex-row items-center">
@@ -722,7 +724,7 @@ const TestDetails = () => {
                   </Text>
                 )}
               </View>
-              <Feather name="chevron-right" size={20} color="#FF8A50" />
+              <Feather name="chevron-right" size={20} color="#3A9590" />
             </TouchableOpacity>
 
             {test.teacherBio && (
@@ -743,9 +745,9 @@ const TestDetails = () => {
           </Text>
           <View className="flex-row items-center mt-1">
             {actualPrice === 0 ? (
-              <Text className="text-2xl font-extrabold text-green-500">Free</Text>
+              <Text className="text-2xl font-extrabold text-mint dark:text-mint-light">Free</Text>
             ) : (
-              <Text className="text-2xl font-extrabold text-ink dark:text-white">
+              <Text className="text-2xl font-extrabold text-mint dark:text-mint-light">
                 ₹{formatInr(actualPrice)}
               </Text>
             )}
@@ -789,7 +791,7 @@ const TestDetails = () => {
                 }
           }
           disabled={addingToCart || (isFree && enrolling)}
-          className={`${isFree ? "bg-emerald-500 shadow-emerald-500/30" : "bg-primary-deep shadow-orange-500/30"} h-14 w-44 rounded-xl items-center justify-center shadow-lg disabled:opacity-60`}
+          className={`${isFree ? "bg-mint " : "bg-primary-deep"} h-14 w-44 rounded-lg items-center justify-center shadow-lg disabled:opacity-60`}
         >
           {addingToCart || (isFree && enrolling) ? (
             <ActivityIndicator color="white" />
@@ -816,7 +818,7 @@ const TestDetails = () => {
         }
       >
         <View className="flex-1 bg-black/50 items-center justify-center px-6">
-          <View className="bg-white dark:bg-night-raised rounded-3xl p-8 w-full max-w-sm items-center shadow-2xl">
+          <View className="bg-white dark:bg-night-raised rounded-xl p-8 w-full max-w-sm items-center shadow-2xl">
             {enrollResult.success ? (
               <>
                 <View className="w-16 h-16 rounded-full bg-green-100 dark:bg-green-900/30 items-center justify-center mb-5">
@@ -832,7 +834,7 @@ const TestDetails = () => {
                   Your test series is now available in your dashboard.
                 </Text>
                 <TouchableOpacity
-                  className="bg-green-500 w-full h-14 rounded-2xl items-center justify-center mb-3"
+                  className="bg-green-500 w-full h-14 rounded-xl items-center justify-center mb-3"
                   onPress={() => {
                     setEnrollResult((prev) => ({
                       ...prev,
@@ -846,7 +848,7 @@ const TestDetails = () => {
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  className="w-full h-12 rounded-2xl items-center justify-center"
+                  className="w-full h-12 rounded-xl items-center justify-center"
                   onPress={() =>
                     setEnrollResult((prev) => ({
                       ...prev,
@@ -871,7 +873,7 @@ const TestDetails = () => {
                   {enrollResult.message}
                 </Text>
                 <TouchableOpacity
-                  className="bg-primary-deep w-full h-14 rounded-2xl items-center justify-center"
+                  className="bg-primary-deep w-full h-14 rounded-xl items-center justify-center"
                   onPress={() =>
                     setEnrollResult((prev) => ({
                       ...prev,

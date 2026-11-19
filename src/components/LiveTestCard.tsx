@@ -47,7 +47,7 @@ const LiveTestCard = ({
     <TouchableOpacity
       onPress={() => router.push(`/live/${test.slug}` as any)}
       activeOpacity={0.9}
-      className="bg-white dark:bg-night-raised rounded-2xl overflow-hidden mb-6 shadow-xl dark:shadow-none border border-line dark:border-night-line"
+      className="bg-white dark:bg-night-raised rounded-xl overflow-hidden mb-6 border border-line dark:border-night-line"
     >
       <View>
         {/* Thumbnail with floating badges */}
@@ -63,14 +63,14 @@ const LiveTestCard = ({
           {/* Floating Status Badge */}
           <View className="absolute top-4 left-4">
             {isLive ? (
-              <View className="bg-red-500 px-3 py-1 rounded-full flex-row items-center border border-red-400 shadow-lg">
+              <View className="bg-red-500 px-3 py-1 rounded-md flex-row items-center border border-red-400 shadow-lg">
                 <BlinkingDot />
                 <Text className="text-white font-extrabold text-[10px] uppercase tracking-wider">
                   LIVE
                 </Text>
               </View>
             ) : isEnded ? (
-              <View className="bg-ink px-3 py-1 rounded-full flex-row items-center border border-ink-soft shadow-lg">
+              <View className="bg-ink px-3 py-1 rounded-md flex-row items-center border border-ink-soft shadow-lg">
                 <Feather
                   name="check-circle"
                   size={10}
@@ -82,7 +82,7 @@ const LiveTestCard = ({
                 </Text>
               </View>
             ) : (
-              <View className="bg-sky px-3 py-1 rounded-full flex-row items-center border border-sky shadow-lg">
+              <View className="bg-sky px-3 py-1 rounded-md flex-row items-center border border-sky shadow-lg">
                 <Feather
                   name="clock"
                   size={10}
@@ -101,15 +101,15 @@ const LiveTestCard = ({
         <View className="p-4">
           {/* Pills Row at Top of Content */}
           <View className="flex-row items-center mb-3">
-            <View className="bg-clay-tint dark:bg-night-raised px-3 py-1.5 rounded-full border border-line/50 dark:border-night-line">
+            <View className="bg-peach-tint dark:bg-peach-night px-3 py-1.5 rounded-md border border-line/50 dark:border-night-line">
               <Text
-                className="text-primary-deep dark:text-primary text-[10px] font-extrabold uppercase tracking-widest"
+                className="text-primary-deep dark:text-primary-light text-[10px] font-extrabold uppercase tracking-widest"
                 numberOfLines={1}
               >
                 {test.examSlug?.replace(/-/g, " ").toUpperCase() || "MOCK TEST"}
               </Text>
             </View>
-            <View className="ml-2.5 bg-sky-tint dark:bg-night-raised px-3 py-1.5 rounded-full border border-line dark:border-night-line">
+            <View className="ml-2.5 bg-sky-tint dark:bg-sky-night px-3 py-1.5 rounded-md border border-line dark:border-night-line">
               <Text className="text-sky dark:text-sky-light font-extrabold text-[10px] uppercase tracking-widest">
                 {test.language?.toUpperCase() || "ENGLISH"}
               </Text>
@@ -142,9 +142,9 @@ const LiveTestCard = ({
               )}
             </View>
 
-            <View className="flex-row items-center bg-clay-tint dark:bg-night-line/40 px-2.5 py-1 rounded-lg border border-line dark:border-night-line/60">
-              <Feather name="star" size={12} color="#F97316" />
-              <Text className="ml-1 text-primary-deep dark:text-primary font-extrabold text-xs">
+            <View className="flex-row items-center bg-peach-tint dark:bg-peach-night px-2.5 py-1 rounded-lg border border-line dark:border-night-line/60">
+              <Feather name="star" size={12} color="#C08A1E" />
+              <Text className="ml-1 text-primary-deep dark:text-primary-light font-extrabold text-xs">
                 {test.rating || "5.0"}
               </Text>
               {test.reviewsCount !== undefined && (
@@ -161,7 +161,7 @@ const LiveTestCard = ({
               <Feather
                 name="file-text"
                 size={14}
-                color="#F97316"
+                color={colorScheme === "dark" ? "#F7A982" : "#B23A1C"}
                 style={{ top: -1 }}
               />
               <Text className="ml-2 text-xs font-bold text-ink-soft dark:text-night-soft flex-1">
@@ -172,7 +172,7 @@ const LiveTestCard = ({
               <Feather
                 name="clock"
                 size={14}
-                color="#F97316"
+                color={colorScheme === "dark" ? "#F7A982" : "#B23A1C"}
                 style={{ top: -1 }}
               />
               <Text className="ml-2 text-xs font-bold text-ink-soft dark:text-night-soft flex-1">
@@ -183,7 +183,7 @@ const LiveTestCard = ({
               <Feather
                 name="book-open"
                 size={14}
-                color="#F97316"
+                color={colorScheme === "dark" ? "#F7A982" : "#B23A1C"}
                 style={{ top: -1 }}
               />
               <Text className="ml-2 text-xs font-bold text-ink-soft dark:text-night-soft flex-1">
@@ -194,37 +194,37 @@ const LiveTestCard = ({
 
           {/* Countdown Highlighter */}
           {timeLeft && (
-            <View className="bg-clay-tint dark:bg-night-raised px-4 py-3.5 rounded-xl border border-line dark:border-night-line flex-row items-center justify-between">
+            <View className="bg-peach-tint dark:bg-peach-night px-4 py-3.5 rounded-lg border border-line dark:border-night-line flex-row items-center justify-between">
               <View className="flex-row items-center">
                 <Feather
                   name="clock"
                   size={14}
-                  color="#F97316"
+                  color={colorScheme === "dark" ? "#F7A982" : "#B23A1C"}
                   style={{ marginRight: 6 }}
                 />
-                <Text className="text-orange-600 dark:text-orange-400 font-bold text-sm">
+                <Text className="text-peach dark:text-peach-light font-bold text-sm">
                   {countdownLabel}:
                 </Text>
               </View>
-              <Text className="text-orange-500 dark:text-orange-300 font-extrabold text-sm">
+              <Text className="text-peach dark:text-peach-light font-extrabold text-sm">
                 {timeLeft}
               </Text>
             </View>
           )}
 
           <View
-            className={`h-12 rounded-xl flex-row items-center justify-center ${timeLeft ? "mt-3" : ""} ${
+            className={`h-12 rounded-lg flex-row items-center justify-center ${timeLeft ? "mt-3" : ""} ${
               test.hasAttempted
                 ? "bg-ink-soft dark:bg-night-line"
                 : test.isEnrolled && isLive
-                  ? "bg-emerald-500"
+                  ? "bg-mint"
                   : isEnded ||
                       (!test.isEnrolled && test.enrolledCount >= test.maxSeats)
                     ? "bg-line dark:bg-night-line"
                     : test.isEnrolled
-                      ? "bg-emerald-500"
+                      ? "bg-mint"
                       : test.price === 0
-                        ? "bg-emerald-500"
+                        ? "bg-mint"
                         : "bg-primary-deep"
             }`}
           >

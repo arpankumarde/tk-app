@@ -19,7 +19,7 @@ interface TeacherItem {
 const TeacherRailCard = ({ teacher }: { teacher: TeacherItem }) => {
   const avatarUri =
     teacher.avatarUrl ||
-    `https://ui-avatars.com/api/?name=${encodeURIComponent(teacher.displayName)}&background=FF8A50&color=fff`;
+    `https://ui-avatars.com/api/?name=${encodeURIComponent(teacher.displayName)}&background=1F5C63&color=fff`;
 
   const contentCount =
     (teacher.courseCount || 0) +
@@ -30,7 +30,7 @@ const TeacherRailCard = ({ teacher }: { teacher: TeacherItem }) => {
     <TouchableOpacity
       onPress={() => router.push(`/expert/${teacher.slug}` as any)}
       activeOpacity={0.9}
-      className="w-[144px] items-center bg-white dark:bg-night-raised rounded-3xl border border-line dark:border-night-line px-4 py-5"
+      className="w-[144px] items-center bg-white dark:bg-night-raised rounded-xl border border-line dark:border-night-line px-4 py-5"
     >
       <View className="w-16 h-16 rounded-full overflow-hidden border-2 border-line dark:border-night-line mb-3">
         <Image
@@ -65,7 +65,7 @@ const TeacherRailCard = ({ teacher }: { teacher: TeacherItem }) => {
       </Text>
 
       <View className="flex-row items-center border-t border-line dark:border-night-line pt-3 w-full justify-center">
-        <Feather name="users" size={11} color="#9A8A93" />
+        <Feather name="users" size={11} color="#7C8396" />
         <Text className="ml-1.5 text-ink-soft dark:text-night-soft text-[11px] font-bold">
           {teacher.studentCount ?? 0} students
         </Text>

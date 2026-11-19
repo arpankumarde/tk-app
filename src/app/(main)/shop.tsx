@@ -155,7 +155,7 @@ function FilterSidebarContent({
 
       {/* Sheet with Manual Slide */}
       <Animated.View
-        className="absolute bottom-0 w-full bg-white dark:bg-night rounded-t-[40px] shadow-2xl overflow-hidden"
+        className="absolute bottom-0 w-full bg-white dark:bg-night rounded-t-2xl shadow-2xl overflow-hidden"
         style={[{ height: sheetHeight }, animatedStyle]}
       >
         <SafeAreaView
@@ -175,7 +175,7 @@ function FilterSidebarContent({
               </Text>
               <TouchableOpacity
                 onPress={clearAll}
-                className="ml-4 px-3 py-1 bg-sand dark:bg-night-raised rounded-full"
+                className="ml-4 px-3 py-1 bg-sand dark:bg-night-raised rounded-md"
               >
                 <Text className="text-xs font-bold text-ink-soft dark:text-night-soft">
                   Clear All
@@ -186,7 +186,7 @@ function FilterSidebarContent({
               <Feather
                 name="x"
                 size={24}
-                color={isDark ? "#9A8A93" : "#6E5D66"}
+                color={isDark ? "#7C8396" : "#5C6377"}
               />
             </TouchableOpacity>
           </View>
@@ -200,13 +200,13 @@ function FilterSidebarContent({
               <Text className="text-base font-bold text-ink dark:text-white mb-3">
                 Search
               </Text>
-              <View className="flex-row items-center bg-sand dark:bg-night-raised/50 rounded-2xl border border-line dark:border-night-line px-4 py-1">
-                <Feather name="search" size={18} color="#9A8A93" />
+              <View className="flex-row items-center bg-sand dark:bg-night-raised/50 rounded-xl border border-line dark:border-night-line px-4 py-1">
+                <Feather name="search" size={18} color="#7C8396" />
                 <TextInput
                   value={search}
                   onChangeText={setSearch}
                   placeholder="Search products..."
-                  placeholderTextColor={isDark ? "#6E5D66" : "#9A8A93"}
+                  placeholderTextColor={isDark ? "#5C6377" : "#7C8396"}
                   className="flex-1 ml-3 h-12 text-ink dark:text-white"
                 />
               </View>
@@ -224,16 +224,16 @@ function FilterSidebarContent({
                     <TouchableOpacity
                       key={cat}
                       onPress={() => setSelectedCats([cat])}
-                      className={`px-4 py-2 rounded-xl border ${
+                      className={`px-4 py-2 rounded-lg border ${
                         isActive
-                          ? "bg-clay-tint border-primary"
+                          ? "bg-butter-tint border-primary"
                           : "bg-sand dark:bg-night-raised/50 border-line dark:border-night-line"
                       }`}
                     >
                       <Text
                         className={`text-sm font-bold ${
                           isActive
-                            ? "text-primary-deep dark:text-primary"
+                            ? "text-primary-deep dark:text-primary-light"
                             : "text-ink-soft dark:text-night-soft"
                         }`}
                       >
@@ -255,18 +255,18 @@ function FilterSidebarContent({
                   value={minPrice}
                   onChangeText={setMinPrice}
                   placeholder="Min"
-                  placeholderTextColor="#9A8A93"
+                  placeholderTextColor="#7C8396"
                   keyboardType="numeric"
-                  className="flex-1 bg-sand dark:bg-night-raised/50 rounded-2xl border border-line dark:border-night-line px-4 py-4 text-ink dark:text-white font-bold"
+                  className="flex-1 bg-sand dark:bg-night-raised/50 rounded-xl border border-line dark:border-night-line px-4 py-4 text-ink dark:text-white font-bold"
                 />
                 <Text className="text-ink-soft mx-3 font-bold">-</Text>
                 <TextInput
                   value={maxPrice}
                   onChangeText={setMaxPrice}
                   placeholder="Max"
-                  placeholderTextColor="#9A8A93"
+                  placeholderTextColor="#7C8396"
                   keyboardType="numeric"
-                  className="flex-1 bg-sand dark:bg-night-raised/50 rounded-2xl border border-line dark:border-night-line px-4 py-4 text-ink dark:text-white font-bold"
+                  className="flex-1 bg-sand dark:bg-night-raised/50 rounded-xl border border-line dark:border-night-line px-4 py-4 text-ink dark:text-white font-bold"
                 />
               </View>
             </View>
@@ -278,12 +278,12 @@ function FilterSidebarContent({
               </Text>
               <TouchableOpacity
                 onPress={() => setShowLanguageModal(true)}
-                className="flex-row items-center justify-between bg-sand dark:bg-night-raised/50 rounded-2xl border border-line dark:border-night-line px-5 py-4"
+                className="flex-row items-center justify-between bg-sand dark:bg-night-raised/50 rounded-xl border border-line dark:border-night-line px-5 py-4"
               >
                 <Text className="text-ink dark:text-white font-medium">
                   {lang}
                 </Text>
-                <Feather name="chevron-down" size={18} color="#9A8A93" />
+                <Feather name="chevron-down" size={18} color="#7C8396" />
               </TouchableOpacity>
             </View>
           </ScrollView>
@@ -291,7 +291,7 @@ function FilterSidebarContent({
           <View className="p-6 border-t border-line dark:border-night-line">
             <TouchableOpacity
               onPress={handleApply}
-              className="bg-primary-deep h-14 rounded-2xl items-center justify-center shadow-lg shadow-orange-500/30"
+              className="bg-primary-deep h-14 rounded-xl items-center justify-center shadow-lg"
             >
               <Text className="text-white text-lg font-extrabold">
                 Apply Filters
@@ -311,7 +311,7 @@ function FilterSidebarContent({
           onPress={() => setShowLanguageModal(false)}
           className="flex-1 bg-black/20 justify-center items-center px-10"
         >
-          <View className="bg-white dark:bg-night rounded-3xl w-full max-w-[300px] overflow-hidden shadow-2xl border border-line dark:border-night-line">
+          <View className="bg-white dark:bg-night rounded-xl w-full max-w-[300px] overflow-hidden shadow-2xl border border-line dark:border-night-line">
             <View className="p-5 border-b border-line dark:border-night-line">
               <Text className="text-lg font-extrabold text-ink dark:text-white">
                 Select Language
@@ -328,16 +328,16 @@ function FilterSidebarContent({
                     setLang(l);
                     setShowLanguageModal(false);
                   }}
-                  className={`px-6 py-4 border-b border-line dark:border-night-line/30 ${lang === l ? "bg-clay-tint dark:bg-night-raised" : ""}`}
+                  className={`px-6 py-4 border-b border-line dark:border-night-line/30 ${lang === l ? "bg-butter-tint dark:bg-butter-night" : ""}`}
                 >
                   <View className="flex-row items-center justify-between">
                     <Text
-                      className={`text-base ${lang === l ? "text-primary-deep dark:text-primary font-bold" : "text-ink-soft dark:text-night-soft"}`}
+                      className={`text-base ${lang === l ? "text-butter dark:text-butter-light font-bold" : "text-ink-soft dark:text-night-soft"}`}
                     >
                       {l}
                     </Text>
                     {lang === l && (
-                      <Feather name="check" size={16} color="#FF8A50" />
+                      <Feather name="check" size={16} color="#3A9590" />
                     )}
                   </View>
                 </TouchableOpacity>
@@ -506,15 +506,15 @@ const ShopScreen = () => {
         <View className="px-6 mb-8 flex-row items-center">
           <TouchableOpacity
             onPress={() => setShowFilterSidebar(true)}
-            className="flex-row items-center border border-line dark:border-night-line bg-white dark:bg-night-raised px-4 py-2.5 rounded-xl mr-3 shadow-sm"
+            className="flex-row items-center border border-line dark:border-night-line bg-white dark:bg-night-raised px-4 py-2.5 rounded-lg mr-3 shadow-sm"
           >
-            <Feather name="filter" size={16} color="#FF8A50" />
-            <Text className="ml-2 text-primary-deep dark:text-primary font-bold text-sm">Filters</Text>
+            <Feather name="filter" size={16} color="#3A9590" />
+            <Text className="ml-2 text-primary-deep dark:text-primary-light font-bold text-sm">Filters</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             onPress={() => setShowSortModal(true)}
-            className="flex-row items-center border border-line dark:border-night-line bg-white dark:bg-night-raised px-4 py-2.5 rounded-xl flex-1 shadow-sm justify-between"
+            className="flex-row items-center border border-line dark:border-night-line bg-white dark:bg-night-raised px-4 py-2.5 rounded-lg flex-1 shadow-sm justify-between"
           >
             <Text
               className="text-ink-soft dark:text-night-soft font-bold text-sm"
@@ -525,13 +525,13 @@ const ShopScreen = () => {
             <Feather
               name="chevron-down"
               size={16}
-              color={colorScheme === "dark" ? "#9A8A93" : "#6E5D66"}
+              color={colorScheme === "dark" ? "#7C8396" : "#5C6377"}
             />
           </TouchableOpacity>
         </View>
 
         {error && (
-          <View className="mx-6 mb-4 p-4 bg-red-50 dark:bg-red-900/10 border border-red-100 dark:border-red-900/30 rounded-xl">
+          <View className="mx-6 mb-4 p-4 bg-red-50 dark:bg-red-900/10 border border-red-100 dark:border-red-900/30 rounded-lg">
             <Text className="text-red-600 dark:text-red-400 text-center font-medium">
               Error: {error}
             </Text>
@@ -539,7 +539,7 @@ const ShopScreen = () => {
               onPress={() => fetchProducts(currentPage)}
               className="mt-2"
             >
-              <Text className="text-primary-deep dark:text-primary text-center font-bold underline">
+              <Text className="text-primary-deep dark:text-primary-light text-center font-bold underline">
                 Retry
               </Text>
             </TouchableOpacity>
@@ -559,7 +559,7 @@ const ShopScreen = () => {
         {/* Product List */}
         {loading ? (
           <View className="flex-1 items-center justify-center py-10">
-            <ActivityIndicator size="large" color="#FF8A50" />
+            <ActivityIndicator size="large" color="#3A9590" />
           </View>
         ) : (
           <View className="pb-10 px-6">
@@ -573,7 +573,7 @@ const ShopScreen = () => {
                   <Feather
                     name="shopping-bag"
                     size={40}
-                    color={colorScheme === "dark" ? "#3A3731" : "#B5AEA3"}
+                    color={colorScheme === "dark" ? "#2F3546" : "#A9B0C2"}
                   />
                 </View>
                 <Text className="w-full text-xl font-bold text-ink dark:text-white mb-2 text-center">
@@ -585,9 +585,9 @@ const ShopScreen = () => {
                 </Text>
                 <TouchableOpacity
                   onPress={() => fetchProducts(currentPage)}
-                  className="mt-6 px-6 py-2 bg-clay-tint dark:bg-night-raised rounded-full"
+                  className="mt-6 px-6 py-2 bg-butter-tint dark:bg-butter-night rounded-lg"
                 >
-                  <Text className="text-primary-deep dark:text-primary font-bold">Refresh</Text>
+                  <Text className="text-butter dark:text-butter-light font-bold">Refresh</Text>
                 </TouchableOpacity>
               </View>
             )}
@@ -612,7 +612,7 @@ const ShopScreen = () => {
                       className={`font-bold ${
                         currentPage <= 1
                           ? "text-ink-soft dark:text-ink-soft"
-                          : "text-primary-deep dark:text-primary"
+                          : "text-primary-deep dark:text-primary-light"
                       }`}
                     >
                       Prev
@@ -655,7 +655,7 @@ const ShopScreen = () => {
                       className={`font-bold ${
                         currentPage >= totalPages
                           ? "text-ink-soft dark:text-ink-soft"
-                          : "text-primary-deep dark:text-primary"
+                          : "text-primary-deep dark:text-primary-light"
                       }`}
                     >
                       Next
@@ -678,7 +678,7 @@ const ShopScreen = () => {
             onPress={() => setShowSortModal(false)}
             className="absolute inset-0 bg-black/20"
           />
-          <View className="bg-white dark:bg-night-raised rounded-3xl w-full max-w-[280px] p-2 shadow-2xl border border-line dark:border-night-line">
+          <View className="bg-white dark:bg-night-raised rounded-xl w-full max-w-[280px] p-2 shadow-2xl border border-line dark:border-night-line">
             <View className="p-4 border-b border-line dark:border-night-line">
               <Text className="text-base font-extrabold text-ink dark:text-white">
                 Sort by
@@ -692,23 +692,23 @@ const ShopScreen = () => {
                   setSort(option.value);
                   setShowSortModal(false);
                 }}
-                className={`flex-row items-center justify-between px-4 py-3.5 rounded-2xl ${
+                className={`flex-row items-center justify-between px-4 py-3.5 rounded-xl ${
                   sort === option.value
-                    ? "bg-clay-tint dark:bg-night-raised"
+                    ? "bg-butter-tint dark:bg-butter-night"
                     : ""
                 }`}
               >
                 <Text
                   className={`text-sm font-bold ${
                     sort === option.value
-                      ? "text-primary-deep dark:text-primary"
+                      ? "text-primary-deep dark:text-primary-light"
                       : "text-ink-soft dark:text-night-soft"
                   }`}
                 >
                   {option.label}
                 </Text>
                 {sort === option.value && (
-                  <Feather name="check" size={14} color="#FF8A50" />
+                  <Feather name="check" size={14} color="#3A9590" />
                 )}
               </TouchableOpacity>
             ))}

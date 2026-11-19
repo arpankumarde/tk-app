@@ -67,7 +67,7 @@ const EnrolledCourseCard = ({ course }: EnrolledCourseCardProps) => {
       <Feather
         name="chevron-right"
         size={20}
-        color="#B5AEA3"
+        color="#A9B0C2"
         className="ml-2"
       />
     </TouchableOpacity>

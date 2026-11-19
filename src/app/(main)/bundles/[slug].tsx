@@ -1,3 +1,4 @@
+import { KindTint, tintColors } from "@/constants/theme";
 import { isPaymentAppUrl, openPaymentApp } from "@/utils/upiIntent";
 import { HIDE_WEBVIEW_UA_JS } from "@/utils/paymentWebView";
 import BottomTabs from "@/components/BottomTabs";
@@ -49,8 +50,8 @@ const ITEM_META: Record<
   BundleItemType,
   { label: string; icon: "book-open" | "file-text" | "file"; color: string }
 > = {
-  course: { label: "Course", icon: "book-open", color: "#FF8A50" },
-  test: { label: "Mock Test", icon: "file-text", color: "#3F6577" },
+  course: { label: "Course", icon: "book-open", color: "#3A9590" },
+  test: { label: "Mock Test", icon: "file-text", color: "#2E598A" },
   digital_product: { label: "Notes", icon: "file", color: "#10B981" },
 };
 
@@ -84,6 +85,7 @@ const BundleDetailsScreen = () => {
   const slugStr = Array.isArray(slug) ? slug[0] : (slug as string);
   const router = useRouter();
   const { colorScheme } = useColorScheme();
+  const kindFg = tintColors(KindTint.bundle, colorScheme).fg;
   const { token, user, setAuth } = useAuth();
   const buildShareUrl = useBuildShareUrl();
   // Payment verification is shared with the cart flow — same PayU transaction
@@ -274,7 +276,7 @@ const BundleDetailsScreen = () => {
     Alert.alert(
       "Bundle Added",
       access.lockedCount > 0
-        ? `You're enrolled in this bundle. ${access.lockedCount} of its items haven't unlocked yet — they usually appear within a few minutes. Contact support if they don't.`
+        ? `You're enrolled in this bundle. ${access.lockedCount} of its items haven't unlocked yet - they usually appear within a few minutes. Contact support if they don't.`
         : "You now have access to everything in this bundle.",
       [
         { text: "Continue Browsing", style: "cancel" },
@@ -372,7 +374,7 @@ const BundleDetailsScreen = () => {
   if (loading) {
     return (
       <View className="flex-1 bg-paper dark:bg-night items-center justify-center">
-        <ActivityIndicator size="large" color="#FF8A50" />
+        <ActivityIndicator size="large" color="#3A9590" />
       </View>
     );
   }
@@ -380,7 +382,7 @@ const BundleDetailsScreen = () => {
   if (error || !bundle) {
     return (
       <View className="flex-1 bg-paper dark:bg-night items-center justify-center px-10">
-        <Feather name="package" size={44} color="#B5AEA3" />
+        <Feather name="package" size={44} color="#A9B0C2" />
         <Text className="w-full text-xl font-bold text-ink dark:text-white mt-4 mb-2 text-center">
           Bundle not available
         </Text>
@@ -390,13 +392,13 @@ const BundleDetailsScreen = () => {
         <View className="flex-row">
           <TouchableOpacity
             onPress={fetchBundle}
-            className="border border-line dark:border-night-line px-6 py-3 rounded-xl mr-3"
+            className="border border-line dark:border-night-line px-6 py-3 rounded-lg mr-3"
           >
-            <Text className="text-primary-deep dark:text-primary font-bold">Retry</Text>
+            <Text className="text-primary-deep dark:text-primary-light font-bold">Retry</Text>
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => router.push("/bundles" as any)}
-            className="bg-primary-deep px-6 py-3 rounded-xl"
+            className="bg-primary-deep px-6 py-3 rounded-lg"
           >
             <Text className="text-white font-bold">Browse Bundles</Text>
           </TouchableOpacity>
@@ -449,14 +451,14 @@ const BundleDetailsScreen = () => {
 
           {/* Thumbnail */}
           <View className="px-6 mb-5">
-            <View className="aspect-video w-full rounded-3xl overflow-hidden bg-sand dark:bg-night-raised relative shadow-2xl">
+            <View className="aspect-video w-full rounded-xl overflow-hidden bg-sand dark:bg-night-raised relative shadow-2xl">
               <Image
                 source={{ uri: bundle.thumbnailUrl || Placeholder.BUNDLE }}
                 className="w-full h-full"
                 resizeMode="cover"
               />
               {discountPercent > 0 && savings > 0 && (
-                <View className="absolute top-3 right-3 px-3 py-1.5 bg-emerald-500 rounded-full shadow-sm">
+                <View className="absolute top-3 right-3 px-3 py-1.5 bg-mint rounded-md shadow-sm">
                   <Text className="text-white text-[10px] font-extrabold">
                     {discountPercent}% OFF
                   </Text>
@@ -472,7 +474,7 @@ const BundleDetailsScreen = () => {
                 Created by{" "}
               </Text>
               <View className="flex-row items-center">
-                <Text className="text-primary-deep dark:text-primary font-bold text-sm">
+                <Text className="text-primary-deep dark:text-primary-light font-bold text-sm">
                   {bundle.teacher?.displayName || "Testkart Expert"}
                 </Text>
                 <MaterialIcons
@@ -485,9 +487,9 @@ const BundleDetailsScreen = () => {
             </View>
 
             {/* Item Count Pill */}
-            <View className="self-start px-3 py-1 bg-clay-tint dark:bg-night-raised rounded-full border border-line dark:border-night-line flex-row items-center">
-              <Feather name="layers" size={12} color="#FF8A50" />
-              <Text className="text-primary-deep dark:text-primary text-[10px] font-extrabold tracking-widest ml-1.5 uppercase">
+            <View className="self-start px-3 py-1 bg-sky-tint dark:bg-sky-night rounded-md border border-line dark:border-night-line flex-row items-center">
+              <Feather name="layers" size={12} color={kindFg} />
+              <Text className="text-sky dark:text-sky-light text-[10px] font-extrabold tracking-widest ml-1.5 uppercase">
                 {items.length} {items.length === 1 ? "Item" : "Items"} Included
               </Text>
             </View>
@@ -495,16 +497,16 @@ const BundleDetailsScreen = () => {
 
           <View className="px-6">
             {bundle.isEnrolled && (
-              <View className="flex-row items-center rounded-2xl border border-green-200 dark:border-green-800/40 bg-green-50 dark:bg-green-900/15 px-4 py-3 mb-5">
+              <View className="flex-row items-center rounded-xl border border-green-200 dark:border-green-800/40 bg-green-50 dark:bg-green-900/15 px-4 py-3 mb-5">
                 <Feather name="check-circle" size={18} color="#16a34a" />
                 <Text className="ml-2.5 flex-1 text-green-700 dark:text-green-400 font-bold text-sm">
-                  You own this bundle — everything inside is unlocked.
+                  You own this bundle - everything inside is unlocked.
                 </Text>
               </View>
             )}
 
             {/* Value summary */}
-            <View className="bg-white dark:bg-night-raised rounded-[28px] border border-line dark:border-night-line p-5 mb-6">
+            <View className="bg-white dark:bg-night-raised rounded-xl border border-line dark:border-night-line p-5 mb-6">
               <View className="flex-row items-end justify-between mb-3">
                 <View>
                   <Text className="text-ink-soft dark:text-night-soft text-xs font-extrabold uppercase tracking-wider mb-1">
@@ -512,7 +514,7 @@ const BundleDetailsScreen = () => {
                   </Text>
                   <View className="flex-row items-baseline">
                     <Text
-                      className={`text-3xl font-extrabold ${isFree ? "text-emerald-700 dark:text-emerald-400" : "text-primary-deep dark:text-primary"}`}
+                      className={`text-3xl font-extrabold text-mint dark:text-mint-light`}
                     >
                       {isFree ? "FREE" : `₹${formatInr(bundle.price)}`}
                     </Text>
@@ -524,8 +526,8 @@ const BundleDetailsScreen = () => {
                   </View>
                 </View>
                 {savings > 0 && (
-                  <View className="rounded-xl bg-emerald-50 dark:bg-emerald-900/20 px-3 py-2">
-                    <Text className="text-emerald-600 dark:text-emerald-400 font-extrabold text-sm">
+                  <View className="rounded-lg bg-mint-tint dark:bg-mint-night px-3 py-2">
+                    <Text className="text-mint dark:text-mint-light font-extrabold text-sm">
                       Save ₹{formatInr(savings)}
                     </Text>
                   </View>
@@ -561,7 +563,7 @@ const BundleDetailsScreen = () => {
               {!bundle.isEnrolled && !isFree && (
                 <View className="mt-2">
                   {promo?.valid ? (
-                    <View className="rounded-xl bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 px-4 py-3 flex-row items-center justify-between">
+                    <View className="rounded-lg bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 px-4 py-3 flex-row items-center justify-between">
                       <View className="flex-row items-center flex-1 mr-2">
                         <Feather
                           name="check-circle"
@@ -574,7 +576,7 @@ const BundleDetailsScreen = () => {
                         >
                           {promoCode.trim().toUpperCase()}
                         </Text>
-                        <Text className="ml-2 text-sm text-green-600 dark:text-green-400 font-bold">
+                        <Text className="ml-2 text-sm text-mint dark:text-mint-light font-bold">
                           -₹{formatInr(promo.discountAmount)}
                         </Text>
                       </View>
@@ -582,7 +584,7 @@ const BundleDetailsScreen = () => {
                         onPress={clearPromo}
                         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                       >
-                        <Feather name="x" size={18} color="#6A6358" />
+                        <Feather name="x" size={18} color="#4A5063" />
                       </TouchableOpacity>
                     </View>
                   ) : (
@@ -592,15 +594,15 @@ const BundleDetailsScreen = () => {
                         onPress={() => setPromoExpanded(!promoExpanded)}
                       >
                         <View className="flex-row items-center">
-                          <Feather name="tag" size={16} color="#FF8A50" />
-                          <Text className="ml-2 text-primary-deep dark:text-primary font-extrabold text-sm">
+                          <Feather name="tag" size={16} color="#3A9590" />
+                          <Text className="ml-2 text-primary-deep dark:text-primary-light font-extrabold text-sm">
                             Have a Promo Code?
                           </Text>
                         </View>
                         <Feather
                           name={promoExpanded ? "chevron-up" : "chevron-down"}
                           size={18}
-                          color="#FF8A50"
+                          color="#3A9590"
                         />
                       </TouchableOpacity>
 
@@ -608,17 +610,17 @@ const BundleDetailsScreen = () => {
                         <View className="mt-3">
                           <View className="flex-row items-center">
                             <TextInput
-                              className="flex-1 h-12 border border-line dark:border-night-line rounded-xl px-4 text-ink dark:text-white bg-sand dark:bg-night-line font-bold"
+                              className="flex-1 h-12 border border-line dark:border-night-line rounded-lg px-4 text-ink dark:text-white bg-sand dark:bg-night-line font-bold"
                               placeholder="Enter Promo Code"
                               placeholderTextColor={
-                                colorScheme === "dark" ? "#6A6358" : "#9ca3af"
+                                colorScheme === "dark" ? "#4A5063" : "#9ca3af"
                               }
                               value={promoCode}
                               onChangeText={setPromoCode}
                               autoCapitalize="characters"
                             />
                             <TouchableOpacity
-                              className="ml-3 bg-primary-deep h-12 px-6 rounded-xl items-center justify-center"
+                              className="ml-3 bg-primary-deep h-12 px-6 rounded-lg items-center justify-center"
                               onPress={handleApplyPromo}
                               disabled={validatingPromo}
                             >
@@ -663,7 +665,7 @@ const BundleDetailsScreen = () => {
               What&apos;s Included
             </Text>
             <Text className="text-ink-soft dark:text-night-soft text-sm font-medium mb-4">
-              {items.length} {items.length === 1 ? "item" : "items"} — bought
+              {items.length} {items.length === 1 ? "item" : "items"} - bought
               separately they&apos;d cost ₹{formatInr(bundle.originalPrice)}
             </Text>
 
@@ -679,10 +681,10 @@ const BundleDetailsScreen = () => {
                     activeOpacity={route ? 0.7 : 1}
                     disabled={!route}
                     onPress={() => route && router.push(route as any)}
-                    className="flex-row items-center bg-white dark:bg-night-raised border border-line dark:border-night-line rounded-2xl p-4 mb-3"
+                    className="flex-row items-center bg-white dark:bg-night-raised border border-line dark:border-night-line rounded-xl p-4 mb-3"
                   >
                     <View
-                      className="w-11 h-11 rounded-xl items-center justify-center mr-3"
+                      className="w-11 h-11 rounded-lg items-center justify-center mr-3"
                       style={{ backgroundColor: `${meta.color}1A` }}
                     >
                       <Feather name={meta.icon} size={18} color={meta.color} />
@@ -708,7 +710,7 @@ const BundleDetailsScreen = () => {
                         <Feather
                           name="chevron-right"
                           size={16}
-                          color="#B5AEA3"
+                          color="#A9B0C2"
                         />
                       )}
                     </View>
@@ -729,7 +731,7 @@ const BundleDetailsScreen = () => {
 
             {/* Disclaimer */}
             {bundle.disclaimer ? (
-              <View className="mb-6 rounded-2xl overflow-hidden border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/5">
+              <View className="mb-6 rounded-xl overflow-hidden border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/5">
                 <View className="flex-row items-center px-4 py-3 bg-amber-100/60 dark:bg-amber-500/10 border-b border-amber-200 dark:border-amber-500/20">
                   <View className="w-8 h-8 rounded-full bg-amber-500 items-center justify-center mr-3">
                     <Feather name="alert-triangle" size={16} color="white" />
@@ -760,7 +762,7 @@ const BundleDetailsScreen = () => {
             {promo?.valid || tcoinsUsed > 0 ? "Payable" : "Bundle Price"}
           </Text>
           <View className="flex-row items-baseline mt-1">
-            <Text className="text-2xl font-extrabold text-ink dark:text-white">
+            <Text className="text-2xl font-extrabold text-mint dark:text-mint-light">
               {isFree ? "FREE" : `₹${formatInr(payable)}`}
             </Text>
             {!isFree && payable < bundle.price && (
@@ -775,9 +777,9 @@ const BundleDetailsScreen = () => {
           disabled={busy}
           className={`${
             bundle.isEnrolled
-              ? "bg-emerald-500 shadow-emerald-500/30"
-              : "bg-primary-deep shadow-orange-500/30"
-          } h-14 w-44 rounded-xl items-center justify-center shadow-lg disabled:opacity-60`}
+              ? "bg-mint "
+              : "bg-primary-deep"
+          } h-14 w-44 rounded-lg items-center justify-center shadow-lg disabled:opacity-60`}
         >
           {busy ? (
             <ActivityIndicator color="white" />
@@ -811,7 +813,7 @@ const BundleDetailsScreen = () => {
                 <Feather
                   name="x"
                   size={24}
-                  color={colorScheme === "dark" ? "#fff" : "#25231F"}
+                  color={colorScheme === "dark" ? "#fff" : "#1E2331"}
                 />
               </TouchableOpacity>
               <Text className="ml-4 text-base font-extrabold text-ink dark:text-white">
@@ -884,7 +886,7 @@ const BundleDetailsScreen = () => {
               startInLoadingState
               renderLoading={() => (
                 <View className="flex-1 items-center justify-center">
-                  <ActivityIndicator size="large" color="#FF8A50" />
+                  <ActivityIndicator size="large" color="#3A9590" />
                 </View>
               )}
             />
@@ -895,8 +897,8 @@ const BundleDetailsScreen = () => {
       {/* Verifying overlay */}
       {verifying && (
         <View className="absolute inset-0 bg-black/50 items-center justify-center px-10">
-          <View className="bg-white dark:bg-night-raised rounded-3xl px-8 py-10 items-center w-full max-w-sm">
-            <ActivityIndicator size="large" color="#FF8A50" />
+          <View className="bg-white dark:bg-night-raised rounded-xl px-8 py-10 items-center w-full max-w-sm">
+            <ActivityIndicator size="large" color="#3A9590" />
             <Text className="text-ink dark:text-white font-extrabold text-base mt-5 text-center">
               Verifying payment
             </Text>

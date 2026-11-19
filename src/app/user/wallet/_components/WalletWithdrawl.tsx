@@ -250,7 +250,7 @@ export default function WalletWithdrawl({
 
       {loading && withdrawals.length === 0 ? (
         <View className="py-10 items-center">
-          <ActivityIndicator color="#FF8A50" />
+          <ActivityIndicator color="#3A9590" />
         </View>
       ) : withdrawals.length > 0 ? (
         <View className="bg-white dark:bg-night rounded-3xl px-5 border border-line dark:border-night-line">
@@ -260,7 +260,7 @@ export default function WalletWithdrawl({
         </View>
       ) : (
         <View className="bg-white dark:bg-night p-8 rounded-3xl border border-line dark:border-night-line border-dashed items-center">
-          <Feather name="download" size={32} color="#B5AEA3" />
+          <Feather name="download" size={32} color="#A9B0C2" />
           <Text className="text-ink dark:text-night-soft font-extrabold text-base mt-3">
             No withdrawals yet
           </Text>
@@ -287,7 +287,7 @@ export default function WalletWithdrawl({
         >
           <View
             style={{
-              backgroundColor: colorScheme === "dark" ? "#1A1916" : "#FFFFFF",
+              backgroundColor: colorScheme === "dark" ? "#151925" : "#FFFFFF",
               borderRadius: 24,
               padding: 24,
             }}
@@ -303,7 +303,7 @@ export default function WalletWithdrawl({
                 <Feather
                   name="x"
                   size={22}
-                  color={colorScheme === "dark" ? "#968E82" : "#6A6358"}
+                  color={colorScheme === "dark" ? "#7C8396" : "#4A5063"}
                 />
               </TouchableOpacity>
             </View>
@@ -311,7 +311,7 @@ export default function WalletWithdrawl({
             <Text className="text-ink-soft dark:text-night-soft text-xs font-bold uppercase tracking-widest mb-2">
               Available Balance
             </Text>
-            <Text className="text-primary-deep dark:text-primary text-2xl font-extrabold mb-5">
+            <Text className="text-primary-deep dark:text-primary-light text-2xl font-extrabold mb-5">
               {formatCurrency(availableBalance)}
             </Text>
 
@@ -324,18 +324,18 @@ export default function WalletWithdrawl({
               keyboardType="numeric"
               placeholder="Enter amount"
               placeholderTextColor={
-                colorScheme === "dark" ? "#6A6358" : "#968E82"
+                colorScheme === "dark" ? "#4A5063" : "#7C8396"
               }
               editable={!submitting}
               style={{
                 borderWidth: 1,
-                borderColor: colorScheme === "dark" ? "#3A3731" : "#E3DACB",
+                borderColor: colorScheme === "dark" ? "#2F3546" : "#E3E5EB",
                 borderRadius: 12,
                 paddingHorizontal: 14,
                 paddingVertical: 12,
                 fontSize: 16,
                 fontWeight: "700",
-                color: colorScheme === "dark" ? "#EFE8DD" : "#25231F",
+                color: colorScheme === "dark" ? "#F3F4F7" : "#1E2331",
                 marginBottom: 16,
               }}
             />
@@ -348,18 +348,18 @@ export default function WalletWithdrawl({
               onChangeText={setNotes}
               placeholder="Add a note"
               placeholderTextColor={
-                colorScheme === "dark" ? "#6A6358" : "#968E82"
+                colorScheme === "dark" ? "#4A5063" : "#7C8396"
               }
               editable={!submitting}
               multiline
               style={{
                 borderWidth: 1,
-                borderColor: colorScheme === "dark" ? "#3A3731" : "#E3DACB",
+                borderColor: colorScheme === "dark" ? "#2F3546" : "#E3E5EB",
                 borderRadius: 12,
                 paddingHorizontal: 14,
                 paddingVertical: 12,
                 fontSize: 14,
-                color: colorScheme === "dark" ? "#EFE8DD" : "#25231F",
+                color: colorScheme === "dark" ? "#F3F4F7" : "#1E2331",
                 minHeight: 70,
                 textAlignVertical: "top",
                 marginBottom: 20,
@@ -371,7 +371,7 @@ export default function WalletWithdrawl({
               disabled={submitting}
               activeOpacity={0.8}
               style={{
-                backgroundColor: "#FF8A50",
+                backgroundColor: "#1F5C63",
                 borderRadius: 16,
                 paddingVertical: 14,
                 alignItems: "center",

@@ -42,7 +42,7 @@ const BottomTabs = () => {
       key: "cart",
       label: "Cart",
       icon: "shopping-bag",
-      href: loggedIn ? "/user/cart" : "/login",
+      href: loggedIn ? "/user/cart" : "/login?returnTo=%2Fuser%2Fcart",
     },
     ...(loggedIn
       ? [
@@ -91,14 +91,14 @@ const BottomTabs = () => {
             className="flex-1 items-center"
           >
             <View
-              className={`w-14 h-8 rounded-full items-center justify-center ${
-                isActive ? "bg-sand dark:bg-night-line" : ""
+              className={`w-14 h-8 rounded-lg items-center justify-center ${
+                isActive ? "bg-peach-tint dark:bg-peach-night" : ""
               }`}
             >
               {showAvatar ? (
                 <View
                   className={`w-6 h-6 rounded-full overflow-hidden border ${
-                    isActive ? "border-ink dark:border-white" : "border-line dark:border-night-line"
+                    isActive ? "border-primary-deep dark:border-primary" : "border-line dark:border-night-line"
                   }`}
                 >
                   <Image
@@ -111,7 +111,7 @@ const BottomTabs = () => {
                 <Feather
                   name={tab.icon}
                   size={21}
-                  color={isActive ? c.ink : c.inkSoft}
+                  color={isActive ? c.accentText : c.inkSoft}
                 />
               )}
               {tab.key === "cart" && itemCount > 0 && (

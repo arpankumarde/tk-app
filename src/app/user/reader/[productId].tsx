@@ -57,7 +57,7 @@ export default function ProductReaderScreen() {
     if (!source) {
       return (
         <View className="flex-1 items-center justify-center px-10">
-          <ActivityIndicator size="large" color="#FF8A50" />
+          <ActivityIndicator size="large" color="#3A9590" />
           <Text className="mt-4 text-sm font-extrabold text-ink dark:text-white">
             Preparing your file...
           </Text>

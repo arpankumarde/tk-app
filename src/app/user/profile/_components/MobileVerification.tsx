@@ -197,7 +197,7 @@ export default function MobileVerification() {
                   </TouchableOpacity>
                 )}
                 <TouchableOpacity onPress={() => openModal("")}>
-                  <Text className="text-primary-deep dark:text-primary font-bold text-xs">
+                  <Text className="text-primary-deep dark:text-primary-light font-bold text-xs">
                     Change Number
                   </Text>
                 </TouchableOpacity>
@@ -240,7 +240,7 @@ export default function MobileVerification() {
                 <Feather
                   name="x"
                   size={18}
-                  color={colorScheme === "dark" ? "#968E82" : "#6A6358"}
+                  color={colorScheme === "dark" ? "#7C8396" : "#4A5063"}
                 />
               </TouchableOpacity>
             </View>
@@ -255,7 +255,7 @@ export default function MobileVerification() {
                   onChangeText={setMobileNumber}
                   placeholder="10-digit mobile number"
                   placeholderTextColor={
-                    colorScheme === "dark" ? "#6A6358" : "#968E82"
+                    colorScheme === "dark" ? "#4A5063" : "#7C8396"
                   }
                   keyboardType="phone-pad"
                   maxLength={13}
@@ -296,7 +296,7 @@ export default function MobileVerification() {
                   onChangeText={(t) => setOtp(t.replace(/[^0-9]/g, ""))}
                   placeholder="• • • •"
                   placeholderTextColor={
-                    colorScheme === "dark" ? "#6A6358" : "#968E82"
+                    colorScheme === "dark" ? "#4A5063" : "#7C8396"
                   }
                   keyboardType="number-pad"
                   maxLength={4}
@@ -325,7 +325,7 @@ export default function MobileVerification() {
                       className={`font-bold text-xs ${
                         cooldown > 0
                           ? "text-ink-soft dark:text-night-soft"
-                          : "text-primary-deep dark:text-primary"
+                          : "text-primary-deep dark:text-primary-light"
                       }`}
                     >
                       {cooldown > 0

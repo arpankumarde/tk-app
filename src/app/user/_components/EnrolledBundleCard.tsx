@@ -62,9 +62,9 @@ const EnrolledBundleCard = ({ bundle, expanded }: EnrolledBundleCardProps) => {
           </Text>
 
           <View className="flex-row items-center flex-wrap">
-            <View className="flex-row items-center rounded-lg bg-clay-tint dark:bg-night-raised px-2 py-0.5 mr-2">
-              <Feather name="layers" size={11} color="#FF8A50" />
-              <Text className="ml-1 text-primary-deep dark:text-primary text-[10px] font-extrabold">
+            <View className="flex-row items-center rounded-lg bg-primary-tint dark:bg-night-raised px-2 py-0.5 mr-2">
+              <Feather name="layers" size={11} color="#3A9590" />
+              <Text className="ml-1 text-primary-deep dark:text-primary-light text-[10px] font-extrabold">
                 {itemCount} {itemCount === 1 ? "item" : "items"}
               </Text>
             </View>
@@ -76,7 +76,7 @@ const EnrolledBundleCard = ({ bundle, expanded }: EnrolledBundleCardProps) => {
           </View>
         </View>
 
-        <Feather name="chevron-right" size={20} color="#B5AEA3" />
+        <Feather name="chevron-right" size={20} color="#A9B0C2" />
       </TouchableOpacity>
 
       {expanded && itemCount > 0 && (
@@ -94,8 +94,8 @@ const EnrolledBundleCard = ({ bundle, expanded }: EnrolledBundleCardProps) => {
               }
               className="flex-row items-center py-2.5"
             >
-              <View className="w-8 h-8 rounded-lg bg-clay-tint dark:bg-night-raised items-center justify-center mr-3">
-                <Feather name="book-open" size={14} color="#FF8A50" />
+              <View className="w-8 h-8 rounded-lg bg-primary-tint dark:bg-night-raised items-center justify-center mr-3">
+                <Feather name="book-open" size={14} color="#3A9590" />
               </View>
               <View className="flex-1 mr-2">
                 <Text
@@ -122,7 +122,7 @@ const EnrolledBundleCard = ({ bundle, expanded }: EnrolledBundleCardProps) => {
                   </Text>
                 </View>
               </View>
-              <Feather name="chevron-right" size={16} color="#B5AEA3" />
+              <Feather name="chevron-right" size={16} color="#A9B0C2" />
             </TouchableOpacity>
           ))}
 
@@ -138,7 +138,7 @@ const EnrolledBundleCard = ({ bundle, expanded }: EnrolledBundleCardProps) => {
               className="flex-row items-center py-2.5"
             >
               <View className="w-8 h-8 rounded-lg bg-sky-tint dark:bg-night-raised items-center justify-center mr-3">
-                <Feather name="file-text" size={14} color="#3F6577" />
+                <Feather name="file-text" size={14} color="#2E598A" />
               </View>
               <Text
                 className="flex-1 text-ink dark:text-night-soft font-bold text-sm mr-2"
@@ -153,7 +153,7 @@ const EnrolledBundleCard = ({ bundle, expanded }: EnrolledBundleCardProps) => {
                   </Text>
                 </View>
               ) : null}
-              <Feather name="chevron-right" size={16} color="#B5AEA3" />
+              <Feather name="chevron-right" size={16} color="#A9B0C2" />
             </TouchableOpacity>
           ))}
 
@@ -179,7 +179,7 @@ const EnrolledBundleCard = ({ bundle, expanded }: EnrolledBundleCardProps) => {
                   </Text>
                 </View>
               ) : null}
-              <Feather name="chevron-right" size={16} color="#B5AEA3" />
+              <Feather name="chevron-right" size={16} color="#A9B0C2" />
             </TouchableOpacity>
           ))}
         </View>

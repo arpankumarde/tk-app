@@ -88,7 +88,7 @@ export default function WalletTransaction({
   if (transactions.length === 0) {
     return (
       <View className="bg-white dark:bg-night p-8 rounded-3xl border border-line dark:border-night-line border-dashed items-center">
-        <Feather name="inbox" size={32} color="#B5AEA3" />
+        <Feather name="inbox" size={32} color="#A9B0C2" />
         <Text className="text-ink-soft font-bold mt-2">
           No transactions yet
         </Text>
@@ -105,7 +105,7 @@ export default function WalletTransaction({
       </View>
       {loadingMore && (
         <View className="py-4 items-center">
-          <ActivityIndicator color="#FF8A50" />
+          <ActivityIndicator color="#3A9590" />
         </View>
       )}
       {!hasMore && !loadingMore && (

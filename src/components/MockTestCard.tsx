@@ -61,18 +61,18 @@ const MockTestCard = ({ test }: MockTestCardProps) => {
     <TouchableOpacity
       onPress={handlePress}
       activeOpacity={0.9}
-      className="bg-white dark:bg-night-raised rounded-3xl overflow-hidden mx-4 mb-8 shadow-xl dark:shadow-none border border-line dark:border-night-line"
+      className="bg-white dark:bg-night-raised rounded-xl overflow-hidden mx-4 mb-8 border border-line dark:border-night-line"
     >
       {/* Post Header: teacher avatar + name */}
       <View className="flex-row items-center px-5 pt-4 pb-3">
-        <View className="w-9 h-9 rounded-full bg-clay-tint dark:bg-night-line items-center justify-center overflow-hidden mr-3">
+        <View className="w-9 h-9 rounded-full bg-mint-tint dark:bg-mint-night items-center justify-center overflow-hidden mr-3">
           {test.teacherAvatarUrl ? (
             <Image
               source={{ uri: test.teacherAvatarUrl }}
               className="w-full h-full"
             />
           ) : (
-            <Text className="text-primary-deep dark:text-primary text-xs font-extrabold">
+            <Text className="text-mint dark:text-mint-light text-xs font-extrabold">
               {teacherInitials}
             </Text>
           )}
@@ -112,7 +112,7 @@ const MockTestCard = ({ test }: MockTestCardProps) => {
         />
 
         {discountPercent !== null && (
-          <View className="absolute top-3 right-3 px-3 py-1.5 bg-emerald-500 rounded-full shadow-sm">
+          <View className="absolute top-3 right-3 px-3 py-1.5 bg-mint rounded-md shadow-sm">
             <Text className="text-white text-[10px] font-extrabold">
               {discountPercent}% OFF
             </Text>
@@ -126,7 +126,7 @@ const MockTestCard = ({ test }: MockTestCardProps) => {
           {hasRatings && (
             <View className="flex-row items-center">
               <Feather name="star" size={13} color="#F59E0B" />
-              <Text className="ml-1 text-amber-600 dark:text-amber-500 text-xs font-extrabold">
+              <Text className="ml-1 text-butter dark:text-butter-light text-xs font-extrabold">
                 {ratingDisplay} ({test.reviewsCount})
               </Text>
             </View>
@@ -134,7 +134,7 @@ const MockTestCard = ({ test }: MockTestCardProps) => {
         </View>
 
         <Text
-          className={`${isFree ? "text-emerald-700 dark:text-emerald-400" : "text-primary-deep dark:text-primary"} text-lg font-extrabold`}
+          className={`text-mint dark:text-mint-light text-lg font-extrabold`}
         >
           {isFree ? "FREE" : `₹${formatInr(actualPrice)}`}
         </Text>

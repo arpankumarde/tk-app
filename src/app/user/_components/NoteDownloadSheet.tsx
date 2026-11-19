@@ -124,7 +124,7 @@ export default function NoteDownloadSheet({
               <Feather
                 name="x"
                 size={18}
-                color={colorScheme === "dark" ? "#fff" : "#2D2A24"}
+                color={colorScheme === "dark" ? "#fff" : "#21283B"}
               />
             </TouchableOpacity>
           </View>
@@ -136,7 +136,7 @@ export default function NoteDownloadSheet({
                   <Text className="text-sm font-extrabold text-ink dark:text-white">
                     Saving to your device...
                   </Text>
-                  <Text className="text-sm font-extrabold text-[#903209] dark:text-orange-300">
+                  <Text className="text-sm font-extrabold text-butter dark:text-butter-light">
                     {percent}%
                   </Text>
                 </View>

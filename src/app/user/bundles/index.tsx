@@ -56,7 +56,7 @@ export default function MyBundlesScreen() {
                 {error}
               </Text>
               <TouchableOpacity onPress={refetch} className="mt-2">
-                <Text className="text-primary-deep dark:text-primary text-center font-bold underline">
+                <Text className="text-primary-deep dark:text-primary-light text-center font-bold underline">
                   Retry
                 </Text>
               </TouchableOpacity>
@@ -65,7 +65,7 @@ export default function MyBundlesScreen() {
 
           {loading ? (
             <View className="py-20 items-center justify-center">
-              <ActivityIndicator color="#FF8A50" size="large" />
+              <ActivityIndicator color="#3A9590" size="large" />
             </View>
           ) : bundles.length > 0 ? (
             bundles.map((bundle) => (
@@ -73,7 +73,7 @@ export default function MyBundlesScreen() {
             ))
           ) : (
             <View className="bg-white dark:bg-night p-12 rounded-3xl border border-line dark:border-night-line border-dashed items-center">
-              <Feather name="package" size={40} color="#B5AEA3" />
+              <Feather name="package" size={40} color="#A9B0C2" />
               <Text className="text-ink dark:text-white font-bold mt-3 text-base">
                 No bundles yet
               </Text>

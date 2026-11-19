@@ -33,7 +33,7 @@ export default function ReaderHeader({
         <Feather
           name={icon}
           size={18}
-          color={colorScheme === "dark" ? "#fff" : "#2D2A24"}
+          color={colorScheme === "dark" ? "#fff" : "#21283B"}
         />
       </TouchableOpacity>
       <View className="ml-3 flex-1">
@@ -45,7 +45,7 @@ export default function ReaderHeader({
         </Text>
         {subtitle && (
           <Text
-            className="text-xs font-bold text-[#903209] dark:text-orange-300"
+            className="text-xs font-bold text-butter dark:text-butter-light"
             numberOfLines={1}
           >
             {subtitle}
@@ -59,7 +59,7 @@ export default function ReaderHeader({
           accessibilityLabel={action.label}
           className="ml-3 h-9 w-9 items-center justify-center rounded-full border-2 border-primary bg-white dark:bg-night"
         >
-          <Feather name={action.icon} size={16} color="#FF8A50" />
+          <Feather name={action.icon} size={16} color="#3A9590" />
         </TouchableOpacity>
       )}
     </View>

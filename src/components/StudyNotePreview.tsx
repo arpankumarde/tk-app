@@ -96,9 +96,9 @@ export default function StudyNotePreview({
                 onPress={() => setFileIndex(index)}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
-                className={`px-4 py-2 rounded-full border mr-2 ${
+                className={`px-4 py-2 rounded-lg border mr-2 ${
                   selected
-                    ? "bg-[#903209] border-[#903209]"
+                    ? "bg-butter border-butter"
                     : "bg-white dark:bg-night-raised border-line dark:border-night-line"
                 }`}
               >

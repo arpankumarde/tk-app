@@ -111,7 +111,7 @@ export default function WalletScreen() {
       >
         {loading && !balance ? (
           <View className="py-20 items-center justify-center">
-            <ActivityIndicator color="#FF8A50" size="large" />
+            <ActivityIndicator color="#3A9590" size="large" />
           </View>
         ) : (
           <>
@@ -129,7 +129,7 @@ export default function WalletScreen() {
                   </Text>
                   {tcoins?.enabled && (
                     <View className="flex-row items-center rounded-full bg-wheat-tint px-3 py-1.5">
-                      <Feather name="disc" size={13} color="#8A6A22" />
+                      <Feather name="disc" size={13} color="#8F4E0E" />
                       <Text className="ml-1.5 text-xs font-bold text-wheat">
                         {tcoins.balance.toLocaleString("en-IN")} T-coins
                       </Text>

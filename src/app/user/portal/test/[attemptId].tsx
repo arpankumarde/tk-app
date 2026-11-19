@@ -148,8 +148,8 @@ const shouldUseWebView = (html: string) => {
 // Height measurement is done via onLoadEnd + injectJavaScript (see HtmlContent).
 // KaTeX is loaded from CDN to render inline-math, block-math and legacy mathematics nodes.
 const getHtmlDocument = (html: string, isDark: boolean) => {
-  const textColor = isDark ? "#E3DACB" : "#25231F";
-  const mutedColor = isDark ? "#968E82" : "#6A6358";
+  const textColor = isDark ? "#E3E5EB" : "#1E2331";
+  const mutedColor = isDark ? "#7C8396" : "#4A5063";
   const cleanedHtml = sanitizeHtml(html);
 
   return `<!DOCTYPE html>
@@ -1412,7 +1412,7 @@ const TestAttemptScreen = () => {
   if (loading) {
     return (
       <View className="flex-1 bg-paper dark:bg-night items-center justify-center">
-        <ActivityIndicator size="large" color="#FF8A50" />
+        <ActivityIndicator size="large" color="#3A9590" />
       </View>
     );
   }
@@ -1478,7 +1478,7 @@ const TestAttemptScreen = () => {
                 <Feather
                   name="clock"
                   size={18}
-                  color={colorScheme === "dark" ? "#E3DACB" : "#3A3731"}
+                  color={colorScheme === "dark" ? "#E3E5EB" : "#2F3546"}
                 />
                 <View className="ml-2 flex-row items-center">
                   {subjectWiseTiming && (
@@ -1517,7 +1517,7 @@ const TestAttemptScreen = () => {
                     <Feather
                       name="pause"
                       size={20}
-                      color={colorScheme === "dark" ? "#E3DACB" : "#3A3731"}
+                      color={colorScheme === "dark" ? "#E3E5EB" : "#2F3546"}
                     />
                   </TouchableOpacity>
                 )}
@@ -1525,7 +1525,7 @@ const TestAttemptScreen = () => {
                 {calculatorEnabled && (
                   <TouchableOpacity
                     onPress={() => setIsCalculatorVisible(true)}
-                    className="h-12 w-12 bg-orange-500 rounded-full items-center justify-center shadow-lg shadow-orange-500/30"
+                    className="h-12 w-12 bg-primary-deep rounded-full items-center justify-center shadow-lg"
                   >
                     <Ionicons name="calculator" size={24} color="white" />
                   </TouchableOpacity>
@@ -1580,7 +1580,7 @@ const TestAttemptScreen = () => {
               <Feather
                 name={isSubjectFilterCollapsed ? "chevron-down" : "chevron-up"}
                 size={18}
-                color={colorScheme === "dark" ? "#968E82" : "#6A6358"}
+                color={colorScheme === "dark" ? "#7C8396" : "#4A5063"}
               />
             </TouchableOpacity>
 
@@ -1614,9 +1614,9 @@ const TestAttemptScreen = () => {
                       disabled={isLocked}
                       className={`px-5 py-3 rounded-2xl border-2 flex-row items-center ${
                         isActive
-                          ? "bg-primary/10 border-primary"
+                          ? "bg-primary-tint dark:bg-primary-night border-primary"
                           : isCompleted
-                            ? "bg-emerald-50 dark:bg-emerald-900/10 border-emerald-100 dark:border-emerald-900/20"
+                            ? "bg-mint-tint dark:bg-mint-night border-mint-blob dark:border-night-line"
                             : isLocked
                               ? "bg-sand dark:bg-night-raised border-line dark:border-night-line opacity-50"
                               : "bg-white dark:bg-night-raised border-line dark:border-night-line"
@@ -1630,7 +1630,7 @@ const TestAttemptScreen = () => {
                       <Text
                         className={`text-sm font-extrabold ${
                           isActive
-                            ? "text-primary-deep dark:text-primary"
+                            ? "text-primary-deep dark:text-primary-light"
                             : isCompleted
                               ? "text-emerald-600 dark:text-emerald-400"
                               : "text-ink-soft dark:text-night-soft"
@@ -1659,7 +1659,7 @@ const TestAttemptScreen = () => {
                   isQuestionNavigatorCollapsed ? "chevron-down" : "chevron-up"
                 }
                 size={18}
-                color={colorScheme === "dark" ? "#968E82" : "#6A6358"}
+                color={colorScheme === "dark" ? "#7C8396" : "#4A5063"}
               />
             </TouchableOpacity>
 
@@ -1696,7 +1696,7 @@ const TestAttemptScreen = () => {
                         onPress={() => handleQuestionJump(item.sIdx, item.qIdx)}
                         className={`w-12 h-12 rounded-xl border items-center justify-center ${
                           isCurrent
-                            ? "border-primary bg-clay-tint dark:bg-night-raised"
+                            ? "border-primary bg-primary-tint dark:bg-night-raised"
                             : isAnswered
                               ? "border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-900/20"
                               : "border-line dark:border-night-line bg-sand dark:bg-night-raised"
@@ -1705,7 +1705,7 @@ const TestAttemptScreen = () => {
                         <Text
                           className={`font-extrabold text-base ${
                             isCurrent
-                              ? "text-primary-deep dark:text-primary"
+                              ? "text-primary-deep dark:text-primary-light"
                               : isAnswered
                                 ? "text-green-700 dark:text-green-300"
                                 : "text-ink-soft dark:text-night-soft"
@@ -1728,10 +1728,10 @@ const TestAttemptScreen = () => {
                 style={{ gap: 12 }}
               >
                 <View className="flex-row items-center">
-                  <Text className="text-primary-deep dark:text-primary text-sm font-extrabold tracking-wider">
+                  <Text className="text-primary-deep dark:text-primary-light text-sm font-extrabold tracking-wider">
                     QUESTION
                   </Text>
-                  <Text className="text-primary-deep dark:text-primary text-sm font-extrabold tracking-wider ml-1">
+                  <Text className="text-primary-deep dark:text-primary-light text-sm font-extrabold tracking-wider ml-1">
                     {currentGlobalIndex + 1}
                   </Text>
                 </View>
@@ -1763,7 +1763,7 @@ const TestAttemptScreen = () => {
             <View className="mb-4">
               {attemptLimitInfo && (
                 <View className="flex-row items-center bg-sky-tint dark:bg-night-raised border border-line dark:border-night-line p-4 rounded-2xl mb-4">
-                  <Feather name="info" size={16} color="#3F6577" />
+                  <Feather name="info" size={16} color="#2E598A" />
                   <Text className="ml-2 text-sky dark:text-sky-light text-xs font-bold leading-5 flex-1">
                     You can attempt {attemptLimitInfo.limit} out of{" "}
                     {attemptLimitInfo.total} questions in{" "}
@@ -1774,9 +1774,9 @@ const TestAttemptScreen = () => {
               )}
 
               {showAttemptLimitWarning && activeAttemptLimit && (
-                <View className="flex-row items-center bg-clay-tint dark:bg-night-raised border border-line dark:border-night-line p-4 rounded-2xl mb-4">
-                  <Feather name="lock" size={16} color="#f97316" />
-                  <Text className="ml-2 text-orange-700 dark:text-orange-300 text-xs font-bold leading-5 flex-1">
+                <View className="flex-row items-center bg-primary-tint dark:bg-night-raised border border-line dark:border-night-line p-4 rounded-2xl mb-4">
+                  <Feather name="lock" size={16} color={isDark ? "#EFCB6E" : "#8F4E0E"} />
+                  <Text className="ml-2 text-butter dark:text-butter-light text-xs font-bold leading-5 flex-1">
                     You have reached the maximum attempts for this{" "}
                     {activeAttemptLimit.scope} ({activeAttemptLimit.answered}/
                     {activeAttemptLimit.limit}). Clear another answer to attempt
@@ -1794,10 +1794,10 @@ const TestAttemptScreen = () => {
                     {isCurrentQuestionAnswered ? (
                       <TouchableOpacity
                         onPress={() => handleClearResponse(currentQuestion.id)}
-                        className="flex-row items-center bg-clay-tint dark:bg-night-raised px-2.5 py-1 rounded-md border border-line dark:border-night-line"
+                        className="flex-row items-center bg-primary-tint dark:bg-night-raised px-2.5 py-1 rounded-md border border-line dark:border-night-line"
                       >
-                        <Feather name="rotate-ccw" size={12} color="#FF8A50" />
-                        <Text className="ml-1.5 text-primary-deep dark:text-primary font-extrabold text-[10px] uppercase tracking-wider">
+                        <Feather name="rotate-ccw" size={12} color="#3A9590" />
+                        <Text className="ml-1.5 text-primary-deep dark:text-primary-light font-extrabold text-[10px] uppercase tracking-wider">
                           Clear
                         </Text>
                       </TouchableOpacity>
@@ -1809,7 +1809,7 @@ const TestAttemptScreen = () => {
                         <Feather
                           name="skip-forward"
                           size={12}
-                          color={isDark ? "#968E82" : "#6A6358"}
+                          color={isDark ? "#7C8396" : "#4A5063"}
                         />
                         <Text className="ml-1.5 text-ink-soft dark:text-night-soft font-extrabold text-[10px] uppercase tracking-wider">
                           Skip
@@ -1830,7 +1830,7 @@ const TestAttemptScreen = () => {
                         ? "bg-sand dark:bg-night-raised border-line dark:border-night-line opacity-50"
                         : "bg-white dark:bg-night-raised border-line dark:border-night-line"
                     } text-ink dark:text-white`}
-                    placeholderTextColor={isDark ? "#968E82" : "#6A6358"}
+                    placeholderTextColor={isDark ? "#7C8396" : "#4A5063"}
                   />
                 </>
               ) : (
@@ -1844,10 +1844,10 @@ const TestAttemptScreen = () => {
                     {isCurrentQuestionAnswered ? (
                       <TouchableOpacity
                         onPress={() => handleClearResponse(currentQuestion.id)}
-                        className="flex-row items-center bg-clay-tint dark:bg-night-raised px-2.5 py-1 rounded-md border border-line dark:border-night-line"
+                        className="flex-row items-center bg-primary-tint dark:bg-night-raised px-2.5 py-1 rounded-md border border-line dark:border-night-line"
                       >
-                        <Feather name="rotate-ccw" size={12} color="#FF8A50" />
-                        <Text className="ml-1.5 text-primary-deep dark:text-primary font-extrabold text-[10px] uppercase tracking-wider">
+                        <Feather name="rotate-ccw" size={12} color="#3A9590" />
+                        <Text className="ml-1.5 text-primary-deep dark:text-primary-light font-extrabold text-[10px] uppercase tracking-wider">
                           Clear
                         </Text>
                       </TouchableOpacity>
@@ -1859,7 +1859,7 @@ const TestAttemptScreen = () => {
                         <Feather
                           name="skip-forward"
                           size={12}
-                          color={isDark ? "#968E82" : "#6A6358"}
+                          color={isDark ? "#7C8396" : "#4A5063"}
                         />
                         <Text className="ml-1.5 text-ink-soft dark:text-night-soft font-extrabold text-[10px] uppercase tracking-wider">
                           Skip
@@ -1892,7 +1892,7 @@ const TestAttemptScreen = () => {
                         disabled={showAttemptLimitWarning}
                         className={`rounded-2xl border px-4 py-4 mb-3 flex-row items-center ${
                           isSelected
-                            ? "bg-clay-tint dark:bg-night-raised border-orange-300 dark:border-orange-700"
+                            ? "bg-primary-tint dark:bg-night-raised border-primary-line dark:border-primary"
                             : showAttemptLimitWarning
                               ? "bg-sand dark:bg-night-raised border-line dark:border-night-line opacity-50"
                               : "bg-white dark:bg-night-raised border-line dark:border-night-line"
@@ -1922,7 +1922,7 @@ const TestAttemptScreen = () => {
                           <Text
                             className={`text-base leading-6 font-extrabold mr-2 ${
                               isSelected
-                                ? "text-primary-deep dark:text-primary"
+                                ? "text-primary-deep dark:text-primary-light"
                                 : "text-ink dark:text-night-soft"
                             }`}
                           >
@@ -1933,7 +1933,7 @@ const TestAttemptScreen = () => {
                               option,
                               `text-base font-semibold ${
                                 isSelected
-                                  ? "text-primary-deep dark:text-primary"
+                                  ? "text-primary-deep dark:text-primary-light"
                                   : "text-ink dark:text-night-soft"
                               }`,
                               `opt-${currentQuestion.id}-${optionIndex}`,
@@ -2017,7 +2017,7 @@ const TestAttemptScreen = () => {
               className={`flex-1 py-3.5 rounded-2xl shadow-sm items-center justify-center ${
                 questionWiseTiming && !isCurrentQuestionAnswered
                   ? "bg-line dark:bg-night-line shadow-none"
-                  : "bg-primary-deep shadow-primary/20"
+                  : "bg-primary-deep"
               }`}
             >
               <Text
@@ -2077,7 +2077,7 @@ const TestAttemptScreen = () => {
                   <Feather
                     name="x"
                     size={16}
-                    color={colorScheme === "dark" ? "#968E82" : "#6A6358"}
+                    color={colorScheme === "dark" ? "#7C8396" : "#4A5063"}
                   />
                 </TouchableOpacity>
               </View>

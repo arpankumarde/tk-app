@@ -5,9 +5,10 @@ import TurnstileGate, {
 } from "@/components/TurnstileGate";
 import { themeColors } from "@/constants/theme";
 import { useAuth } from "@/context/AuthContext";
+import { safeReturnPath } from "@/utils/returnPath";
 import { useGoogleAuth } from "@/hooks/useGoogleAuth";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { Link, router } from "expo-router";
+import { Link, router, useLocalSearchParams } from "expo-router";
 import { useColorScheme } from "nativewind";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -36,6 +37,10 @@ const Login = () => {
   const isDark = colorScheme === "dark";
   const { signInWithGoogle } = useGoogleAuth();
   const { user, setAuth } = useAuth();
+  const { returnTo: returnToParam } = useLocalSearchParams<{
+    returnTo?: string;
+  }>();
+  const returnTo = safeReturnPath(returnToParam) ?? undefined;
   const [loading, setLoading] = useState(false);
   const [authMethod, setAuthMethod] = useState<AuthMethod>("mobile");
   const [mobileNumber, setMobileNumber] = useState("");
@@ -53,9 +58,9 @@ const Login = () => {
 
   useEffect(() => {
     if (user) {
-      router.replace("/user");
+      router.replace((returnTo ?? "/user") as any);
     }
-  }, [user]);
+  }, [user, returnTo]);
 
   const handleGoogleSignIn = async () => {
     setLoading(true);
@@ -213,7 +218,7 @@ const Login = () => {
     >
       <StatusBar
         barStyle={isDark ? "light-content" : "dark-content"}
-        backgroundColor={isDark ? "#202D33" : "#DDE8EC"}
+        backgroundColor={isDark ? "#202D33" : "#DDEFF6"}
       />
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -359,7 +364,7 @@ const Login = () => {
                   disabled={otpLoading || awaitingTurnstile}
                   className="mt-2 self-end"
                 >
-                  <Text className="text-primary-deep dark:text-primary font-bold text-sm">
+                  <Text className="text-primary-deep dark:text-primary-light font-bold text-sm">
                     Resend code
                   </Text>
                 </TouchableOpacity>
@@ -397,9 +402,16 @@ const Login = () => {
               <Text className="text-ink-soft dark:text-night-soft text-[15px]">
                 New to Testkart?{" "}
               </Text>
-              <Link href="/signup" asChild>
+              <Link
+                href={
+                  (returnTo
+                    ? { pathname: "/signup", params: { returnTo } }
+                    : "/signup") as any
+                }
+                asChild
+              >
                 <TouchableOpacity>
-                  <Text className="text-primary-deep dark:text-primary font-bold text-[15px]">
+                  <Text className="text-primary-deep dark:text-primary-light font-bold text-[15px]">
                     Create an account
                   </Text>
                 </TouchableOpacity>

@@ -151,7 +151,7 @@ const LiveResultsScreen = () => {
   if (loading) {
     return (
       <View className="flex-1 bg-paper dark:bg-night items-center justify-center">
-        <ActivityIndicator size="large" color="#FF8A50" />
+        <ActivityIndicator size="large" color="#3A9590" />
       </View>
     );
   }
@@ -166,7 +166,7 @@ const LiveResultsScreen = () => {
           <Feather
             name="chevron-left"
             size={22}
-            color={colorScheme === "dark" ? "#E3DACB" : "#25231F"}
+            color={colorScheme === "dark" ? "#E3E5EB" : "#1E2331"}
           />
         </TouchableOpacity>
         <View className="flex-1 items-center justify-center">
@@ -199,7 +199,7 @@ const LiveResultsScreen = () => {
               onPress={() => router.replace("/user")}
               className="w-10 h-10 bg-sand dark:bg-night-raised rounded-full items-center justify-center mr-3"
             >
-              <Feather name="chevron-left" size={24} color="#FF8A50" />
+              <Feather name="chevron-left" size={24} color="#3A9590" />
             </TouchableOpacity>
             <Text className="text-ink dark:text-white text-2xl font-extrabold leading-tight">
               Test Results
@@ -211,7 +211,7 @@ const LiveResultsScreen = () => {
             <Text className="text-ink-soft dark:text-night-soft font-extrabold text-base mb-1">
               Your Score
             </Text>
-            <Text className="text-primary-deep dark:text-primary text-5xl font-extrabold tracking-tight">
+            <Text className="text-primary-deep dark:text-primary-light text-5xl font-extrabold tracking-tight">
               {Number(resultData.score).toFixed(2)}%
             </Text>
             <Text className="text-ink-soft dark:text-night-soft font-semibold text-lg mt-1">
@@ -258,7 +258,7 @@ const LiveResultsScreen = () => {
             <View className="flex-row" style={{ gap: 10 }}>
               <View className="flex-1 bg-paper dark:bg-night border border-line dark:border-night-line rounded-2xl p-3">
                 <View className="flex-row items-center mb-1">
-                  <Feather name="minus-circle" size={18} color="#6A6358" />
+                  <Feather name="minus-circle" size={18} color="#4A5063" />
                   <Text className="ml-2 text-ink-soft dark:text-night-soft font-extrabold text-xs uppercase">
                     Not Attempted
                   </Text>
@@ -270,7 +270,7 @@ const LiveResultsScreen = () => {
 
               <View className="flex-1 bg-paper dark:bg-night border border-line dark:border-night-line rounded-2xl p-3">
                 <View className="flex-row items-center mb-1">
-                  <Feather name="clock" size={18} color="#3F6577" />
+                  <Feather name="clock" size={18} color="#2E598A" />
                   <Text className="ml-2 text-ink-soft dark:text-night-soft font-extrabold text-xs uppercase">
                     Time Taken
                   </Text>

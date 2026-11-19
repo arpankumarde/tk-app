@@ -1,4 +1,5 @@
-import { themeColors, tintColors, type TintName } from "@/constants/theme";
+import Blob from "@/components/Blob";
+import { KindTint, themeColors, tintColors, type TintName } from "@/constants/theme";
 import { setThemePreference } from "@/utils/themePreference";
 import Feather, { type FeatherIconName } from "@react-native-vector-icons/feather";
 import { router, usePathname, type Href } from "expo-router";
@@ -21,11 +22,11 @@ type Category = {
 
 const CATEGORIES: Category[] = [
   { label: "All", icon: "grid", href: "/", tint: "sand" },
-  { label: "Notes", icon: "book-open", href: "/shop", tint: "wheat" },
-  { label: "Mock tests", icon: "clipboard", href: "/tests", tint: "sage" },
-  { label: "Live tests", icon: "radio", href: "/live", tint: "clay" },
-  { label: "Courses", icon: "play-circle", href: "/courses", tint: "sky" },
-  { label: "Bundles", icon: "package", href: "/bundles", tint: "stone" },
+  { label: "Notes", icon: "book-open", href: "/shop", tint: KindTint.note },
+  { label: "Mock tests", icon: "clipboard", href: "/tests", tint: KindTint.test },
+  { label: "Live tests", icon: "radio", href: "/live", tint: KindTint.live },
+  { label: "Courses", icon: "play-circle", href: "/courses", tint: KindTint.course },
+  { label: "Bundles", icon: "package", href: "/bundles", tint: KindTint.bundle },
 ];
 
 const isCategoryRoot = (path: string) =>
@@ -60,7 +61,7 @@ const StoreHeader = () => {
         <Pressable
           onPress={() => router.push("/search")}
           accessibilityRole="search"
-          className="flex-1 h-12 flex-row items-center rounded-2xl px-4 bg-white dark:bg-night-raised border border-line dark:border-night-line"
+          className="flex-1 h-12 flex-row items-center rounded-xl px-4 bg-white dark:bg-night-raised border border-line dark:border-night-line"
         >
           <Feather name="search" size={18} color={c.inkSoft} />
           <Text
@@ -73,7 +74,7 @@ const StoreHeader = () => {
         <TouchableOpacity
           onPress={() => setThemePreference(isDark ? "light" : "dark")}
           accessibilityLabel={isDark ? "Use light theme" : "Use dark theme"}
-          className="ml-2 w-12 h-12 rounded-2xl items-center justify-center bg-sand dark:bg-night-raised"
+          className="ml-2 w-12 h-12 rounded-xl items-center justify-center bg-sand dark:bg-night-raised"
         >
           <Feather name={isDark ? "sun" : "moon"} size={19} color={c.ink} />
         </TouchableOpacity>
@@ -84,8 +85,9 @@ const StoreHeader = () => {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 14 }}
       >
-        {CATEGORIES.map((cat) => {
+        {CATEGORIES.map((cat, i) => {
           const active = pathname === cat.href;
+          const tint = tintColors(cat.tint, colorScheme);
           return (
             <TouchableOpacity
               key={cat.href}
@@ -95,28 +97,17 @@ const StoreHeader = () => {
               activeOpacity={0.8}
               className="items-center px-2 pb-3"
             >
-              <View
-                className={`w-12 h-12 rounded-2xl items-center justify-center ${
-                  active ? "bg-ink dark:bg-paper" : ""
-                }`}
-                style={
-                  active
-                    ? undefined
-                    : { backgroundColor: tintColors(cat.tint, colorScheme).bg }
-                }
+              <Blob
+                size={52}
+                variant={i}
+                color={active ? tint.fg : tint.blob}
               >
                 <Feather
                   name={cat.icon}
                   size={20}
-                  color={
-                    active
-                      ? isDark
-                        ? "#2D2A24"
-                        : "#FFFFFF"
-                      : tintColors(cat.tint, colorScheme).fg
-                  }
+                  color={active ? (isDark ? "#151925" : "#FFFFFF") : tint.fg}
                 />
-              </View>
+              </Blob>
               <Text
                 className={`mt-1.5 text-xs ${
                   active

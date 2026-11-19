@@ -44,7 +44,7 @@ const buildNumber =
     ? Constants.expoConfig?.android?.versionCode
     : Constants.expoConfig?.ios?.buildNumber) ??
   Application.nativeBuildVersion ??
-  "—";
+  "-";
 
 const FOREST = "#26352D";
 const FOREST_SOFT = "#B9C8BD";
@@ -336,6 +336,12 @@ export default function ProfileScreen() {
             Purchases
           </Text>
           <View className="rounded-3xl border border-line dark:border-night-line bg-white dark:bg-night-raised overflow-hidden">
+            <MenuRow
+              icon="video"
+              label="Live classes"
+              detail="1:1 classes and live courses"
+              onPress={() => router.push("/user/live-teaching" as any)}
+            />
             <MenuRow
               icon="shopping-bag"
               label="Orders"

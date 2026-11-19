@@ -264,20 +264,20 @@ const LiveTests = () => {
         <View className="h-4" />
         {/* Filter Card Container */}
         <View className="px-6">
-          <View className="bg-white dark:bg-night-raised rounded-3xl p-4 shadow-sm border border-line dark:border-night-line">
+          <View className="bg-white dark:bg-night-raised rounded-xl p-4 shadow-sm border border-line dark:border-night-line">
             {/* Search Input */}
-            <View className="flex-row items-center bg-sand dark:bg-night/50 border border-line dark:border-night-line rounded-2xl px-4 h-12 mb-3">
+            <View className="flex-row items-center bg-sand dark:bg-night/50 border border-line dark:border-night-line rounded-xl px-4 h-12 mb-3">
               <Feather
                 name="search"
                 size={18}
-                color={colorScheme === "dark" ? "#6E5D66" : "#9A8A93"}
+                color={colorScheme === "dark" ? "#5C6377" : "#7C8396"}
               />
               <TextInput
                 value={searchQuery}
                 onChangeText={setSearchQuery}
                 placeholder="Search tests..."
                 placeholderTextColor={
-                  colorScheme === "dark" ? "#6E5D66" : "#9A8A93"
+                  colorScheme === "dark" ? "#5C6377" : "#7C8396"
                 }
                 className="flex-1 ml-3 text-ink dark:text-white text-sm font-semibold"
               />
@@ -287,13 +287,13 @@ const LiveTests = () => {
               {/* Exam Selector */}
               <TouchableOpacity
                 onPress={() => setShowExamModal(true)}
-                className="flex-[1.8] flex-row items-center justify-between bg-sand dark:bg-night/50 border border-line dark:border-night-line rounded-2xl px-4 h-12"
+                className="flex-[1.8] flex-row items-center justify-between bg-sand dark:bg-night/50 border border-line dark:border-night-line rounded-xl px-4 h-12"
               >
                 <View className="flex-row items-center flex-1 mr-2">
                   <Feather
                     name="grid"
                     size={14}
-                    color="#FF8A50"
+                    color="#3A9590"
                     style={{ marginRight: 8 }}
                   />
                   <Text
@@ -305,19 +305,19 @@ const LiveTests = () => {
                       : "Category"}
                   </Text>
                 </View>
-                <Feather name="chevron-down" size={14} color="#FF8A50" />
+                <Feather name="chevron-down" size={14} color="#3A9590" />
               </TouchableOpacity>
 
               {/* Status Filter */}
               <TouchableOpacity
                 onPress={() => setShowStatusModal(true)}
-                className="flex-1 flex-row items-center justify-between bg-sand dark:bg-night/50 border border-line dark:border-night-line rounded-2xl px-4 h-12"
+                className="flex-1 flex-row items-center justify-between bg-sand dark:bg-night/50 border border-line dark:border-night-line rounded-xl px-4 h-12"
               >
                 <View className="flex-row items-center flex-1 mr-2">
                   <Feather
                     name="filter"
                     size={14}
-                    color="#FF8A50"
+                    color="#3A9590"
                     style={{ marginRight: 8 }}
                   />
                   <Text
@@ -327,7 +327,7 @@ const LiveTests = () => {
                     {statusFilter}
                   </Text>
                 </View>
-                <Feather name="chevron-down" size={14} color="#FF8A50" />
+                <Feather name="chevron-down" size={14} color="#3A9590" />
               </TouchableOpacity>
             </View>
           </View>
@@ -337,7 +337,7 @@ const LiveTests = () => {
         <View className="px-6 py-8">
           {loading || loadingTests ? (
             <View className="items-center justify-center py-20">
-              <ActivityIndicator size="large" color="#FF8A50" />
+              <ActivityIndicator size="large" color="#3A9590" />
               <Text className="mt-4 text-ink-soft dark:text-night-soft font-bold">
                 Finding best tests for you...
               </Text>
@@ -353,7 +353,7 @@ const LiveTests = () => {
                   setError(null);
                   setReloadKey((key) => key + 1);
                 }}
-                className="bg-primary-deep px-8 py-3 rounded-2xl"
+                className="bg-primary-deep px-8 py-3 rounded-xl"
               >
                 <Text className="text-white font-bold">Retry</Text>
               </TouchableOpacity>
@@ -374,7 +374,7 @@ const LiveTests = () => {
                 <Feather
                   name="search"
                   size={48}
-                  color={colorScheme === "dark" ? "#6A6358" : "#B5AEA3"}
+                  color={colorScheme === "dark" ? "#4A5063" : "#A9B0C2"}
                 />
               </View>
               <Text className="w-full text-2xl font-extrabold text-ink dark:text-white mb-3 text-center">
@@ -443,7 +443,7 @@ const LiveTests = () => {
                   padding: 20,
                   borderBottomWidth: 1,
                   borderBottomColor:
-                    colorScheme === "dark" ? "#3A3731" : "#EFE8DD",
+                    colorScheme === "dark" ? "#2F3546" : "#F3F4F7",
                   flexDirection: "row",
                   justifyContent: "space-between",
                   alignItems: "center",
@@ -454,16 +454,16 @@ const LiveTests = () => {
                     fontSize: 16,
                     fontWeight: "bold",
                     color: !selectedExam
-                      ? "#FF8A50"
+                      ? "#3A9590"
                       : colorScheme === "dark"
-                        ? "#B5AEA3"
-                        : "#3A3731",
+                        ? "#A9B0C2"
+                        : "#2F3546",
                   }}
                 >
                   All Exams
                 </Text>
                 {!selectedExam && (
-                  <Feather name="check" size={20} color="#FF8A50" />
+                  <Feather name="check" size={20} color="#3A9590" />
                 )}
               </TouchableOpacity>
 
@@ -481,7 +481,7 @@ const LiveTests = () => {
                         padding: 20,
                         borderBottomWidth: 1,
                         borderBottomColor:
-                          colorScheme === "dark" ? "#3A3731" : "#EFE8DD",
+                          colorScheme === "dark" ? "#2F3546" : "#F3F4F7",
                         flexDirection: "row",
                         justifyContent: "space-between",
                         alignItems: "center",
@@ -494,17 +494,17 @@ const LiveTests = () => {
                             fontWeight: "bold",
                             color:
                               selectedExam?.id === exam.id
-                                ? "#FF8A50"
+                                ? "#3A9590"
                                 : colorScheme === "dark"
-                                  ? "#B5AEA3"
-                                  : "#3A3731",
+                                  ? "#A9B0C2"
+                                  : "#2F3546",
                           }}
                         >
                           {exam.fullName || exam.examName}
                         </Text>
                       </View>
                       {selectedExam?.id === exam.id && (
-                        <Feather name="check" size={20} color="#FF8A50" />
+                        <Feather name="check" size={20} color="#3A9590" />
                       )}
                     </TouchableOpacity>
                   ))}
@@ -563,15 +563,15 @@ const LiveTests = () => {
                     padding: 20,
                     borderBottomWidth: 1,
                     borderBottomColor:
-                      colorScheme === "dark" ? "#3A3731" : "#EFE8DD",
+                      colorScheme === "dark" ? "#2F3546" : "#F3F4F7",
                     flexDirection: "row",
                     justifyContent: "space-between",
                     alignItems: "center",
                     backgroundColor:
                       statusFilter === status
                         ? colorScheme === "dark"
-                          ? "#3A3731"
-                          : "#F8F5EF"
+                          ? "#2F3546"
+                          : "#FFFFFF"
                         : "transparent",
                   }}
                 >
@@ -581,16 +581,16 @@ const LiveTests = () => {
                       fontWeight: "bold",
                       color:
                         statusFilter === status
-                          ? "#FF8A50"
+                          ? "#3A9590"
                           : colorScheme === "dark"
-                            ? "#B5AEA3"
-                            : "#3A3731",
+                            ? "#A9B0C2"
+                            : "#2F3546",
                     }}
                   >
                     {status}
                   </Text>
                   {statusFilter === status && (
-                    <Feather name="check" size={20} color="#FF8A50" />
+                    <Feather name="check" size={20} color="#3A9590" />
                   )}
                 </TouchableOpacity>
               ))}

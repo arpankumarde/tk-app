@@ -198,7 +198,7 @@ const EnrolledTestDetails = () => {
   if (loading) {
     return (
       <View className="flex-1 bg-paper dark:bg-night items-center justify-center">
-        <ActivityIndicator size="large" color="#FF8A50" />
+        <ActivityIndicator size="large" color="#3A9590" />
       </View>
     );
   }
@@ -259,8 +259,8 @@ const EnrolledTestDetails = () => {
         {/* Compact Header Section */}
         <View className="px-6 pt-4 mb-6">
           <View className="flex-row items-center mb-4">
-            <View className="flex-shrink bg-clay-tint dark:bg-night-raised px-3 py-1.5 rounded-full">
-              <Text className="text-primary-deep dark:text-primary font-extrabold text-[10px] uppercase tracking-wider leading-4">
+            <View className="flex-shrink bg-primary-tint dark:bg-night-raised px-3 py-1.5 rounded-full">
+              <Text className="text-primary-deep dark:text-primary-light font-extrabold text-[10px] uppercase tracking-wider leading-4">
                 {test.examName || "Mock Test"}
               </Text>
             </View>
@@ -296,9 +296,9 @@ const EnrolledTestDetails = () => {
                   onPress={() => setIsReviewModalVisible(true)}
                   className="mt-2 flex-row items-center self-start"
                 >
-                  <View className="bg-orange-500/10 dark:bg-night-raised px-3 py-1.5 rounded-full flex-row items-center border border-orange-500/20">
-                    <Feather name="star" size={12} color="#FF8A50" />
-                    <Text className="text-primary-deep dark:text-primary font-extrabold ml-1.5 text-[10px] uppercase tracking-wider">
+                  <View className="bg-primary-tint dark:bg-primary-night px-3 py-1.5 rounded-full flex-row items-center border border-primary-line dark:border-night-line">
+                    <Feather name="star" size={12} color="#3A9590" />
+                    <Text className="text-primary-deep dark:text-primary-light font-extrabold ml-1.5 text-[10px] uppercase tracking-wider">
                       Write Review
                     </Text>
                   </View>
@@ -326,7 +326,7 @@ const EnrolledTestDetails = () => {
                 <Ionicons
                   name="list"
                   size={12}
-                  color="#968E82"
+                  color="#7C8396"
                   className="mr-1"
                 />
                 <Text className="text-ink dark:text-white font-extrabold text-base">
@@ -360,7 +360,7 @@ const EnrolledTestDetails = () => {
                 <Ionicons
                   name="stats-chart"
                   size={12}
-                  color="#FF8A50"
+                  color="#3A9590"
                   className="mr-1"
                 />
                 <Text className="text-ink dark:text-white font-extrabold text-base">
@@ -431,9 +431,9 @@ const EnrolledTestDetails = () => {
                             <Feather
                               name="calendar"
                               size={11}
-                              color="#FF8A50"
+                              color="#3A9590"
                             />
-                            <Text className="text-primary-deep dark:text-primary font-bold text-[10px] uppercase ml-1">
+                            <Text className="text-primary-deep dark:text-primary-light font-bold text-[10px] uppercase ml-1">
                               {opensLabel}
                             </Text>
                           </View>
@@ -442,17 +442,17 @@ const EnrolledTestDetails = () => {
                       {(item.attemptsCount || 0) > 0 && (
                         <Text className="text-ink-soft dark:text-night-soft font-bold text-xs mt-1">
                           Best Score:{" "}
-                          <Text className="text-primary-deep dark:text-primary">
+                          <Text className="text-primary-deep dark:text-primary-light">
                             {formatScore(item.bestScore)}
                           </Text>
                         </Text>
                       )}
                     </View>
                     <View
-                      className={`px-3 py-1 rounded-xl ${item.isCompleted ? "bg-green-50 dark:bg-green-900/20" : status === "Scheduled" ? "bg-sand dark:bg-night-raised" : "bg-clay-tint dark:bg-night-raised"}`}
+                      className={`px-3 py-1 rounded-xl ${item.isCompleted ? "bg-green-50 dark:bg-green-900/20" : status === "Scheduled" ? "bg-sand dark:bg-night-raised" : "bg-primary-tint dark:bg-night-raised"}`}
                     >
                       <Text
-                        className={`font-extrabold text-[9px] uppercase tracking-wider ${item.isCompleted ? "text-green-600 dark:text-green-400" : status === "Scheduled" ? "text-ink-soft dark:text-night-soft" : "text-primary-deep dark:text-primary"}`}
+                        className={`font-extrabold text-[9px] uppercase tracking-wider ${item.isCompleted ? "text-green-600 dark:text-green-400" : status === "Scheduled" ? "text-ink-soft dark:text-night-soft" : "text-primary-deep dark:text-primary-light"}`}
                       >
                         {status}
                       </Text>
@@ -461,7 +461,7 @@ const EnrolledTestDetails = () => {
 
                   <View className="flex-row items-center justify-between pt-3 border-t border-line dark:border-night-line">
                     <View className="flex-row items-center">
-                      <Feather name="repeat" size={14} color="#968E82" />
+                      <Feather name="repeat" size={14} color="#7C8396" />
                       <Text className="text-ink-soft font-bold text-xs ml-1.5">
                         {item.attemptsCount || 0} Attempts
                       </Text>
@@ -547,7 +547,7 @@ const EnrolledTestDetails = () => {
             })
           ) : (
             <View className="items-center justify-center py-16 bg-sand dark:bg-night rounded-[32px] border border-dashed border-line dark:border-night-line">
-              <Feather name="file-text" size={32} color="#B5AEA3" />
+              <Feather name="file-text" size={32} color="#A9B0C2" />
               <Text className="text-ink-soft font-bold mt-3 text-center px-10 text-xs">
                 No tests available in this package currently
               </Text>
@@ -566,11 +566,11 @@ const EnrolledTestDetails = () => {
         <View className="flex-1 bg-black/60 items-center justify-center px-6">
           <View className="bg-white dark:bg-night w-full max-w-sm rounded-[44px] p-8 border border-line dark:border-night-line shadow-2xl relative overflow-hidden">
             {/* Design Element */}
-            <View className="absolute top-0 right-0 w-24 h-24 bg-clay-tint dark:bg-night-raised rounded-bl-full opacity-60" />
+            <View className="absolute top-0 right-0 w-24 h-24 bg-primary-tint dark:bg-night-raised rounded-bl-full opacity-60" />
 
             <View className="items-center mb-4 mt-2">
-              <View className="w-14 h-14 bg-orange-500/10 dark:bg-night-raised rounded-full items-center justify-center mb-5">
-                <Feather name="star" size={28} color="#FF8A50" />
+              <View className="w-14 h-14 bg-primary-tint dark:bg-primary-night rounded-full items-center justify-center mb-5">
+                <Feather name="star" size={28} color="#3A9590" />
               </View>
               <Text className="w-full text-xl font-extrabold text-ink dark:text-white text-center">
                 Rate this Package
@@ -591,7 +591,7 @@ const EnrolledTestDetails = () => {
                   <Ionicons
                     name={s <= rating ? "star" : "star-outline"}
                     size={36}
-                    color="#FF8A50"
+                    color="#3A9590"
                   />
                 </TouchableOpacity>
               ))}
@@ -605,7 +605,7 @@ const EnrolledTestDetails = () => {
               <TextInput
                 placeholder="Tell us what you liked or how we can improve..."
                 placeholderTextColor={
-                  colorScheme === "dark" ? "#6A6358" : "#968E82"
+                  colorScheme === "dark" ? "#4A5063" : "#7C8396"
                 }
                 multiline
                 numberOfLines={4}
@@ -630,7 +630,7 @@ const EnrolledTestDetails = () => {
               <TouchableOpacity
                 onPress={handleReviewSubmit}
                 disabled={submittingReview || rating === 0}
-                className={`flex-[2] h-12 items-center justify-center rounded-2xl shadow-lg ${rating === 0 ? "bg-line dark:bg-night-raised shadow-none" : "bg-primary-deep shadow-primary/30"}`}
+                className={`flex-[2] h-12 items-center justify-center rounded-2xl shadow-lg ${rating === 0 ? "bg-line dark:bg-night-raised shadow-none" : "bg-primary-deep"}`}
               >
                 {submittingReview ? (
                   <ActivityIndicator color="white" size="small" />

@@ -58,7 +58,7 @@ export const buildReaderHtml = (options: {
   .page { position: relative; width: 100%; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,0.18); overflow: hidden; }
   .page canvas, .page img { display: block; width: 100%; height: auto; }
   .failed { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; text-align: center; color: #334155; background: #fff; }
-  .failed button { font: inherit; font-weight: 700; color: #903209; background: #fff; border: 1px solid #fdba74; border-radius: 10px; padding: 8px 18px; }
+  .failed button { font: inherit; font-weight: 700; color: #1F5C63; background: #fff; border: 1px solid #A9D3CE; border-radius: 10px; padding: 8px 18px; }
   #boot, #end { padding: 24px 20px 32px; text-align: center; color: ${muted}; }
 </style>
 </head>

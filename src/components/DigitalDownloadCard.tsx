@@ -106,18 +106,18 @@ const DigitalDownloadCard = ({
       <TouchableOpacity
         onPress={() => router.push(`/shop?slug=${product.slug}` as any)}
         activeOpacity={0.9}
-        className="bg-white dark:bg-night-raised rounded-[32px] mx-5 mb-5 overflow-hidden shadow-xl dark:shadow-none border border-line dark:border-night-line"
+        className="bg-white dark:bg-night-raised rounded-xl mx-5 mb-5 overflow-hidden border border-line dark:border-night-line"
       >
         <View className="p-4">
           {/* Category Badge */}
-          <View className="absolute top-6 left-6 z-10 px-4 py-1.5 bg-white/90 dark:bg-night rounded-full border border-line dark:border-night-line shadow-sm">
-            <Text className="text-primary-deep dark:text-primary text-[10px] font-extrabold uppercase tracking-widest">
+          <View className="absolute top-6 left-6 z-10 px-4 py-1.5 bg-white/90 dark:bg-night rounded-md border border-line dark:border-night-line shadow-sm">
+            <Text className="text-primary-deep dark:text-primary-light text-[10px] font-extrabold uppercase tracking-widest">
               {displayCategory}
             </Text>
           </View>
 
           {/* Image / Thumbnail Container */}
-          <View className="w-full aspect-video bg-sand dark:bg-night rounded-[24px] overflow-hidden mb-5">
+          <View className="w-full aspect-video bg-sand dark:bg-night rounded-xl overflow-hidden mb-5">
             <Image
               source={{ uri: displayImage }}
               className="w-full h-full"
@@ -179,7 +179,7 @@ const DigitalDownloadCard = ({
                   }
                 }}
                 disabled={addingToCart || enrolling}
-                className={`${isFree ? "bg-emerald-500 shadow-emerald-500/30" : "bg-primary-deep shadow-orange-500/30"} flex-row items-center justify-center px-6 py-3.5 rounded-xl shadow-lg w-48 mr-4`}
+                className={`${isFree ? "bg-mint " : "bg-primary-deep"} flex-row items-center justify-center px-6 py-3.5 rounded-lg shadow-lg w-48 mr-4`}
               >
                 {addingToCart || enrolling ? (
                   <ActivityIndicator size="small" color="white" />
@@ -208,7 +208,7 @@ const DigitalDownloadCard = ({
               </TouchableOpacity>
 
               <Text
-                className={`${isFree ? "text-emerald-700 dark:text-emerald-400" : "text-ink dark:text-white"} text-2xl font-extrabold`}
+                className={`text-mint dark:text-mint-light text-2xl font-extrabold`}
               >
                 {isFree ? "Free" : `₹${product.price}`}
               </Text>
@@ -227,7 +227,7 @@ const DigitalDownloadCard = ({
         }
       >
         <View className="flex-1 bg-black/50 items-center justify-center px-6">
-          <View className="bg-white dark:bg-night-raised rounded-3xl p-8 w-full max-w-[340px] items-center shadow-2xl">
+          <View className="bg-white dark:bg-night-raised rounded-xl p-8 w-full max-w-[340px] items-center shadow-2xl">
             {enrollResult.success ? (
               <>
                 <View className="w-16 h-16 rounded-full bg-green-100 dark:bg-green-900/30 items-center justify-center mb-5">
@@ -246,7 +246,7 @@ const DigitalDownloadCard = ({
                   anytime from your dashboard.
                 </Text>
                 <TouchableOpacity
-                  className="bg-green-500 w-full h-14 rounded-2xl items-center justify-center mb-3"
+                  className="bg-green-500 w-full h-14 rounded-xl items-center justify-center mb-3"
                   onPress={() => {
                     setEnrollResult((prev) => ({ ...prev, visible: false }));
                     router.push("/user");
@@ -257,7 +257,7 @@ const DigitalDownloadCard = ({
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  className="w-full h-12 rounded-2xl items-center justify-center"
+                  className="w-full h-12 rounded-xl items-center justify-center"
                   onPress={() =>
                     setEnrollResult((prev) => ({ ...prev, visible: false }))
                   }
@@ -279,7 +279,7 @@ const DigitalDownloadCard = ({
                   {enrollResult.message}
                 </Text>
                 <TouchableOpacity
-                  className="bg-primary-deep w-full h-14 rounded-2xl items-center justify-center"
+                  className="bg-primary-deep w-full h-14 rounded-xl items-center justify-center"
                   onPress={() =>
                     setEnrollResult((prev) => ({ ...prev, visible: false }))
                   }

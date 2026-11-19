@@ -35,7 +35,7 @@ const buildNumber =
     ? Constants.expoConfig?.android?.versionCode
     : Constants.expoConfig?.ios?.buildNumber) ??
   Application.nativeBuildVersion ??
-  "—";
+  "-";
 
 type LinkRow = {
   icon: string;
@@ -88,7 +88,7 @@ export default function AboutScreen() {
       >
         {/* App identity */}
         <View className="items-center px-6 pt-6 pb-2">
-          <View className="w-24 h-24 rounded-3xl overflow-hidden border border-line dark:border-night-line">
+          <View className="w-24 h-24 rounded-xl overflow-hidden border border-line dark:border-night-line">
             <Image
               source={require("@/assets/images/icon.png")}
               className="w-full h-full"
@@ -105,7 +105,7 @@ export default function AboutScreen() {
 
         {/* About description */}
         <View className="px-6 pt-6">
-          <View className="bg-white dark:bg-night rounded-2xl border border-line dark:border-night-line p-5">
+          <View className="bg-white dark:bg-night rounded-xl border border-line dark:border-night-line p-5">
             <Text className="text-lg font-extrabold text-ink dark:text-white mb-3">
               About Testkart
             </Text>
@@ -120,7 +120,7 @@ export default function AboutScreen() {
 
         {/* Links */}
         <View className="px-6 pt-6">
-          <View className="bg-white dark:bg-night rounded-2xl border border-line dark:border-night-line overflow-hidden shadow-sm">
+          <View className="bg-white dark:bg-night rounded-xl border border-line dark:border-night-line overflow-hidden shadow-sm">
             {links.map((link, index) => (
               <TouchableOpacity
                 key={link.label}
@@ -131,13 +131,13 @@ export default function AboutScreen() {
                     : ""
                 }`}
               >
-                <View className="w-11 h-11 rounded-2xl bg-clay-tint dark:bg-night-raised items-center justify-center mr-4">
-                  <Feather name={link.icon as any} size={20} color="#FF8A50" />
+                <View className="w-11 h-11 rounded-xl bg-peach-tint dark:bg-peach-night items-center justify-center mr-4">
+                  <Feather name={link.icon as any} size={20} color="#3A9590" />
                 </View>
                 <Text className="flex-1 text-ink dark:text-night-soft font-bold text-base">
                   {link.label}
                 </Text>
-                <Feather name="chevron-right" size={20} color="#B5AEA3" />
+                <Feather name="chevron-right" size={20} color="#A9B0C2" />
               </TouchableOpacity>
             ))}
           </View>

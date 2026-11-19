@@ -89,7 +89,7 @@ export default function OrderDetailsScreen() {
   if (loading) {
     return (
       <SafeAreaView className="flex-1 bg-paper dark:bg-night items-center justify-center">
-        <ActivityIndicator color="#FF8A50" size="large" />
+        <ActivityIndicator color="#3A9590" size="large" />
       </SafeAreaView>
     );
   }
@@ -108,7 +108,7 @@ export default function OrderDetailsScreen() {
             <Feather
               name="chevron-left"
               size={22}
-              color={colorScheme === "dark" ? "#fff" : "#25231F"}
+              color={colorScheme === "dark" ? "#fff" : "#1E2331"}
             />
           </TouchableOpacity>
           <Text className="text-xl font-extrabold text-ink dark:text-white">
@@ -116,7 +116,7 @@ export default function OrderDetailsScreen() {
           </Text>
         </View>
         <View className="flex-1 items-center justify-center px-6">
-          <Feather name="alert-circle" size={48} color="#B5AEA3" />
+          <Feather name="alert-circle" size={48} color="#A9B0C2" />
           <Text className="text-ink dark:text-white font-bold mt-3 text-base text-center">
             {error || "Order not found"}
           </Text>
@@ -142,7 +142,7 @@ export default function OrderDetailsScreen() {
           <Feather
             name="chevron-left"
             size={22}
-            color={colorScheme === "dark" ? "#fff" : "#25231F"}
+            color={colorScheme === "dark" ? "#fff" : "#1E2331"}
           />
         </TouchableOpacity>
         <View className="flex-1">
@@ -187,7 +187,7 @@ export default function OrderDetailsScreen() {
                   />
                 ) : (
                   <View className="w-24 aspect-video rounded-xl bg-sand dark:bg-night-raised mr-3 items-center justify-center">
-                    <Feather name="package" size={20} color="#968E82" />
+                    <Feather name="package" size={20} color="#7C8396" />
                   </View>
                 )}
 
@@ -243,7 +243,7 @@ export default function OrderDetailsScreen() {
                 <Feather
                   name="rotate-ccw"
                   size={16}
-                  color={colorScheme === "dark" ? "#B5AEA3" : "#3A3731"}
+                  color={colorScheme === "dark" ? "#A9B0C2" : "#2F3546"}
                   style={{ marginTop: 2 }}
                 />
                 <View className="flex-1 ml-2">
@@ -278,7 +278,7 @@ export default function OrderDetailsScreen() {
               <Text className="text-ink dark:text-white font-extrabold text-base">
                 Total
               </Text>
-              <Text className="text-primary-deep dark:text-primary font-extrabold text-xl">
+              <Text className="text-primary-deep dark:text-primary-light font-extrabold text-xl">
                 ₹{order.totalAmount}
               </Text>
             </View>

@@ -17,7 +17,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   icon: "./assets/images/icon.png",
   scheme: "testkart",
   userInterfaceStyle: "automatic",
-  ios: {},
+  ios: {
+    infoPlist: {
+      NSCameraUsageDescription:
+        "Testkart uses the camera so your teacher can see you in live classes.",
+      NSMicrophoneUsageDescription:
+        "Testkart uses the microphone so you can talk to your teacher in live classes.",
+    },
+  },
   android: {
     package: "com.testkart.mocktest.courses.studynotes",
     versionCode: 77,
@@ -28,6 +35,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: "./assets/images/android-icon-monochrome.png",
     },
     predictiveBackGestureEnabled: false,
+    permissions: [
+      "android.permission.CAMERA",
+      "android.permission.RECORD_AUDIO",
+      "android.permission.MODIFY_AUDIO_SETTINGS",
+    ],
     blockedPermissions: [
       "android.permission.READ_MEDIA_IMAGES",
       "android.permission.READ_MEDIA_VIDEO",
