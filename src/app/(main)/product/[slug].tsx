@@ -1,28 +1,32 @@
 import { KindTint, tintColors } from "@/constants/theme";
+import BottomTabs from "@/components/BottomTabs";
 import BundleCrossSell from "@/components/BundleCrossSell";
 import DetailHeader from "@/components/DetailHeader";
-import ProductCard from "@/components/ProductCard";
 import ReaderHeader from "@/components/ReaderHeader";
-import StudyNotePreview, {
-  type StudyNoteFileSummary,
-} from "@/components/StudyNotePreview";
+import StudyNotePreview, { type StudyNoteFileSummary } from "@/components/StudyNotePreview";
+import DetailHero from "@/components/detail/DetailHero";
+import DetailSection from "@/components/detail/DetailSection";
+import DisclaimerNote from "@/components/detail/DisclaimerNote";
+import ExpandableRichText from "@/components/detail/ExpandableRichText";
+import GlanceGrid from "@/components/detail/GlanceGrid";
+import HowItWorks from "@/components/detail/HowItWorks";
+import PriceBar from "@/components/detail/PriceBar";
+import RelatedRail, { type RelatedItem } from "@/components/detail/RelatedRail";
+import ReviewsSection, { type ReviewItem } from "@/components/detail/ReviewsSection";
+import TeacherCard from "@/components/detail/TeacherCard";
 import { useAuth } from "@/context/AuthContext";
 import { useAddToCart } from "@/hooks/useAddToCart";
 import { useBuildShareUrl } from "@/hooks/useBuildShareUrl";
 import { useSecureModal } from "@/hooks/useSecureModal";
 import Feather from "@react-native-vector-icons/feather";
-import Ionicons from "@react-native-vector-icons/ionicons";
-import MaterialIcons from "@react-native-vector-icons/material-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useColorScheme } from "nativewind";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Image,
   Modal,
   ScrollView,
   Share,
-  StatusBar,
   Text,
   TouchableOpacity,
   View,
@@ -31,6 +35,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { clientHeaders } from "@/utils/clientHeaders";
 
 const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
+const FILES_PREVIEW = 4;
+
+type NoteFile = StudyNoteFileSummary & { previewPages?: number | null };
 
 interface Product {
   category: string;
@@ -38,11 +45,12 @@ interface Product {
   fileSizeBytes: number;
   id: number;
   language: string;
+  languages?: string[];
+  examName?: string | null;
   pageCount: number;
   previewPages: number | null;
   price: number;
   discountPrice?: number | null;
-  publishedAt: string;
   rating: number | null;
   reviewsCount: number;
   shortDescription: string;
@@ -53,22 +61,23 @@ interface Product {
   teacherName: string;
   teacherSlug: string;
   teacherId?: number;
-  teacherIsVerified: boolean;
   teacherVerified: boolean;
   teacherAcademyName: string | null;
-  thumbnailUrl: string;
+  thumbnailUrl: string | null;
   title: string;
   totalPurchases: number;
   disclaimer: string | null;
   fileCount?: number;
-  files?: StudyNoteFileSummary[];
+  files?: NoteFile[];
+  isPurchased?: boolean;
 }
 
-interface Review {
+interface ApiReview {
   id: number;
   reviewerName: string;
   rating: number;
   reviewText: string | null;
+  teacherReply: string | null;
   createdAt: string;
   userId: number;
 }
@@ -81,16 +90,24 @@ interface FreeEnrollResponse {
   };
 }
 
+const formatFileSize = (bytes: number | null | undefined) => {
+  if (!bytes) return "";
+  const mb = bytes / (1024 * 1024);
+  if (mb >= 1) return `${mb.toFixed(mb >= 10 ? 0 : 1)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+};
+
 const ProductDetails = () => {
   const { slug } = useLocalSearchParams();
   const router = useRouter();
   const { colorScheme } = useColorScheme();
-  const kindFg = tintColors(KindTint.note, colorScheme).fg;
+  const kind = tintColors(KindTint.note, colorScheme);
 
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
-  const [relatedProducts, setRelatedProducts] = useState<any[]>([]);
-  const [reviews, setReviews] = useState<Review[]>([]);
+  const [related, setRelated] = useState<RelatedItem[]>([]);
+  const [reviews, setReviews] = useState<ReviewItem[]>([]);
+  const [showAllFiles, setShowAllFiles] = useState(false);
   const preview = useSecureModal("study-note-preview");
   const [enrolling, setEnrolling] = useState(false);
   const [enrollResult, setEnrollResult] = useState<{
@@ -99,43 +116,77 @@ const ProductDetails = () => {
     orderId?: number;
     message?: string;
   }>({ visible: false, success: false });
-  const { token } = useAuth();
+  const { user, token } = useAuth();
   const { addToCart, adding: addingToCart } = useAddToCart();
   const buildShareUrl = useBuildShareUrl();
+  const scrollRef = useRef<ScrollView>(null);
+  const reviewsY = useRef(0);
 
-  useEffect(() => {
-    const fetchProductDetails = async () => {
+  const loadRelated = useCallback(async (productId: number) => {
+    try {
+      const res = await fetch(`${BASE_URL}/_api/shop/related?productId=${productId}&limit=6`);
+      const data = await res.json();
+      const list: any[] = (data.json || data).products || [];
+      setRelated(
+        list.map((p) => ({
+          id: p.id,
+          title: p.title,
+          href: `/product/${p.slug}`,
+          imageUrl: p.thumbnailUrl,
+          price: Number(p.price),
+          discountPrice: p.discountPrice == null ? null : Number(p.discountPrice),
+          rating: p.rating,
+          ratingsCount: p.ratingsCount,
+          teacherName: p.teacherName,
+          meta: p.pageCount ? `${p.pageCount} pages` : null,
+        })),
+      );
+    } catch {
+      setRelated([]);
+    }
+  }, []);
+
+  const fetchProductDetails = useCallback(
+    async (quiet = false) => {
       try {
-        setLoading(true);
-        const response = await fetch(
-          `${BASE_URL}/_api/shop/details?slug=${slug}`,
-        );
+        if (!quiet) setLoading(true);
+        const response = await fetch(`${BASE_URL}/_api/shop/details?slug=${slug}`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
         const data = await response.json();
         const payload = data.json || data;
-        // console.log("Fetched product details:", payload.product);
         setProduct(payload.product);
-        setReviews(payload.reviews || []);
-
-        if (payload.product?.id) {
-          const relatedResponse = await fetch(
-            `${BASE_URL}/_api/shop/related?productId=${payload.product.id}&limit=4`,
-          );
-          const relatedData = await relatedResponse.json();
-          const relatedPayload = relatedData.json || relatedData;
-          setRelatedProducts(relatedPayload.products || []);
-        }
+        setReviews(
+          ((payload.reviews || []) as ApiReview[]).map((r) => ({
+            id: r.id,
+            rating: Number(r.rating),
+            reviewText: r.reviewText,
+            reviewerName: r.reviewerName,
+            createdAt: r.createdAt,
+            teacherReply: r.teacherReply,
+            userId: r.userId,
+          })),
+        );
+        if (!quiet && payload.product?.id) loadRelated(payload.product.id);
       } catch (error: any) {
         console.error("Error fetching product details:", error);
       } finally {
         setLoading(false);
       }
-    };
+    },
+    [slug, token, loadRelated],
+  );
 
+  useEffect(() => {
     if (slug) fetchProductDetails();
-  }, [slug]);
+  }, [slug, fetchProductDetails]);
 
   const handleEnrollFree = async () => {
-    if (!product || !token) return;
+    if (!product) return;
+    if (!token) {
+      router.push("/login");
+      return;
+    }
     try {
       setEnrolling(true);
       const response = await fetch(`${BASE_URL}/_api/shop/enroll-free`, {
@@ -147,23 +198,15 @@ const ProductDetails = () => {
         },
         body: JSON.stringify({ json: { digitalProductId: product.id } }),
       });
-      console.log({ json: { digitalProductId: product.id } });
       const data: FreeEnrollResponse = await response.json();
-      console.log(data);
       if (data.json.orderId) {
-        setEnrollResult({
-          visible: true,
-          success: true,
-          orderId: data.json.orderId,
-        });
+        setProduct((prev) => (prev ? { ...prev, isPurchased: true } : prev));
+        setEnrollResult({ visible: true, success: true, orderId: data.json.orderId });
       } else {
         setEnrollResult({
           visible: true,
           success: false,
-          message:
-            data.json.message ||
-            data.json.error ||
-            "Failed to enroll. Please try again.",
+          message: data.json.message || data.json.error || "Failed to enroll. Please try again.",
         });
       }
     } catch (error: any) {
@@ -199,13 +242,8 @@ const ProductDetails = () => {
   if (!product) {
     return (
       <View className="flex-1 bg-paper dark:bg-night items-center justify-center px-10">
-        <Text className="text-xl font-bold text-ink dark:text-white mb-4">
-          Product not found
-        </Text>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          className="bg-primary-deep px-8 py-3 rounded-lg"
-        >
+        <Text className="text-xl font-bold text-ink dark:text-white mb-4">Product not found</Text>
+        <TouchableOpacity onPress={() => router.back()} className="bg-primary-deep px-8 py-3 rounded-lg">
           <Text className="text-white font-bold">Go Back</Text>
         </TouchableOpacity>
       </View>
@@ -213,776 +251,327 @@ const ProductDetails = () => {
   }
 
   const hasPreview = (product.previewPages ?? 0) > 0;
+  const price = Number(product.price) || 0;
   const salePrice =
-    typeof product.discountPrice === "number" &&
-    product.discountPrice < product.price
+    typeof product.discountPrice === "number" && product.discountPrice < price
       ? product.discountPrice
-      : product.price;
+      : price;
+  const isFree = salePrice === 0;
+  const owned = !!product.isPurchased;
+  const files = product.files ?? [];
+  const visibleFiles = showAllFiles ? files : files.slice(0, FILES_PREVIEW);
+  const languageLabel =
+    product.languages && product.languages.length > 0
+      ? product.languages.join(", ")
+      : product.language || "";
 
-  const formatFileSize = (bytes: number) => {
-    if (!bytes) return "0 KB";
-    const mb = bytes / (1024 * 1024);
-    if (mb >= 1) return `${mb.toFixed(2)} MB`;
-    return `${(bytes / 1024).toFixed(2)} KB`;
-  };
-
-  const renderInlineMarkdown = (text: string): React.ReactNode[] => {
-    const parts = text.split(/(\*\*[^*]+\*\*)/g);
-    return parts.map((part, i) => {
-      if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
-        return (
-          <Text key={i} className="font-extrabold text-ink dark:text-white">
-            {part.slice(2, -2)}
-          </Text>
-        );
-      }
-      return part;
-    });
-  };
-
-  const renderRichDescription = (raw: string) => {
-    const cleaned = raw
-      .replace(/<[^>]*>?/gm, "")
-      .replace(/&amp;/g, "&")
-      .replace(/&lt;/g, "<")
-      .replace(/&gt;/g, ">")
-      .replace(/&nbsp;/g, " ")
-      .replace(/&#39;/g, "'")
-      .replace(/&quot;/g, '"')
-      .replace(/\r\n/g, "\n")
-      // Collapse 3+ asterisks (e.g., ****) down to **
-      .replace(/\*{3,}/g, "**")
-      // Drop empty bold pairs
-      .replace(/\*\*\s*\*\*/g, "")
-      // Put --- on its own line
-      .replace(/-{3,}/g, "\n---\n")
-      // Put ### on its own line
-      .replace(/###\s*/g, "\n### ")
-      // Break before "- " bullets that follow a word and lead with an emoji marker
-      .replace(/(\S)\s*-\s+(?=[☀-➿\u{1F300}-\u{1FAFF}])/gu, "$1\n- ")
-      // Break before "**Section** — " style headings inline with previous text
-      .replace(/(\S)\s*(?=\*\*[A-Z][^*\n]+\*\*\s*[—–-])/g, "$1\n")
-      .replace(/\n{2,}/g, "\n");
-
-    const lines = cleaned
-      .split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean);
-
-    return lines.map((line, idx) => {
-      // Strip orphan ** that have no matching pair on this line
-      const pairs: string[] = [];
-      let processed = line.replace(/\*\*[^*]+\*\*/g, (m) => {
-        pairs.push(m);
-        return `\0${pairs.length - 1}\x01`;
-      });
-      processed = processed.replace(/\*+/g, "");
-      processed = processed.replace(/\0(\d+)\x01/g, (_, i) => pairs[Number(i)]);
-      processed = processed.trim();
-      if (!processed) return null;
-
-      if (/^-{3,}$/.test(processed)) {
-        return (
-          <View key={idx} className="h-px bg-line dark:bg-night-line my-2" />
-        );
-      }
-      if (processed.startsWith("### ")) {
-        return (
-          <Text
-            key={idx}
-            className="text-lg font-extrabold text-ink dark:text-white mt-3 mb-2"
-          >
-            {renderInlineMarkdown(processed.slice(4))}
-          </Text>
-        );
-      }
-      if (/^[-•*]\s+/.test(processed)) {
-        const content = processed.replace(/^[-•*]\s+/, "");
-        return (
-          <View key={idx} className="flex-row mb-2">
-            <Text className="text-primary-deep dark:text-primary-light text-base mr-2.5 leading-7">•</Text>
-            <Text className="flex-1 text-ink-soft dark:text-night-soft text-base leading-7">
-              {renderInlineMarkdown(content)}
-            </Text>
-          </View>
-        );
-      }
-      return (
-        <Text
-          key={idx}
-          className="text-ink-soft dark:text-night-soft text-base leading-7 mb-2"
-        >
-          {renderInlineMarkdown(processed)}
-        </Text>
-      );
-    });
-  };
-
-  const decodeEntities = (text: string) =>
-    text
-      .replace(/&amp;/g, "&")
-      .replace(/&lt;/g, "<")
-      .replace(/&gt;/g, ">")
-      .replace(/&nbsp;/g, " ")
-      .replace(/&#39;/g, "'")
-      .replace(/&quot;/g, '"')
-      .trim();
-
-  const renderInlineHtml = (segment: string, keyPrefix: string) => {
-    const nodes: React.ReactNode[] = [];
-    const regex = /<(strong|b|em|i)>([\s\S]*?)<\/\1>/gi;
-    let lastIndex = 0;
-    let idx = 0;
-    let m: RegExpExecArray | null;
-    while ((m = regex.exec(segment))) {
-      if (m.index > lastIndex) {
-        const plain = decodeEntities(
-          segment.slice(lastIndex, m.index).replace(/<[^>]*>/g, ""),
-        );
-        if (plain) nodes.push(plain);
-      }
-      const tag = m[1].toLowerCase();
-      const inner = decodeEntities(m[2].replace(/<[^>]*>/g, ""));
-      if (inner) {
-        nodes.push(
-          tag === "em" || tag === "i" ? (
-            <Text key={`${keyPrefix}-${idx++}`} className="italic">
-              {inner}
-            </Text>
-          ) : (
-            <Text
-              key={`${keyPrefix}-${idx++}`}
-              className="font-extrabold text-ink dark:text-white"
-            >
-              {inner}
-            </Text>
-          ),
-        );
-      }
-      lastIndex = regex.lastIndex;
-    }
-    if (lastIndex < segment.length) {
-      const plain = decodeEntities(
-        segment.slice(lastIndex).replace(/<[^>]*>/g, ""),
-      );
-      if (plain) nodes.push(plain);
-    }
-    return nodes;
-  };
-
-  const renderHtmlDescription = (html: string) => {
-    const cleaned = html.replace(/\r?\n/g, " ").trim();
-    if (!cleaned) return null;
-
-    const blockRegex =
-      /<(h2|h3|h4|p)[^>]*>([\s\S]*?)<\/\1>|<(ul|ol)[^>]*>([\s\S]*?)<\/\3>/gi;
-    const blocks: { type: string; content: string }[] = [];
-    let m: RegExpExecArray | null;
-    while ((m = blockRegex.exec(cleaned))) {
-      if (m[1]) {
-        blocks.push({ type: m[1].toLowerCase(), content: m[2] });
-      } else if (m[3]) {
-        blocks.push({ type: m[3].toLowerCase(), content: m[4] });
-      }
-    }
-    if (blocks.length === 0) {
-      blocks.push({ type: "p", content: cleaned });
-    }
-
-    return blocks.map((block, i) => {
-      if (block.type === "h2" || block.type === "h3" || block.type === "h4") {
-        const sizeClass =
-          block.type === "h2"
-            ? "text-xl mt-1"
-            : block.type === "h3"
-              ? "text-lg mt-4"
-              : "text-base mt-3";
-        return (
-          <Text
-            key={i}
-            className={`${sizeClass} font-extrabold text-ink dark:text-white mb-2`}
-          >
-            {renderInlineHtml(block.content, `b${i}`)}
-          </Text>
-        );
-      }
-
-      if (block.type === "ul" || block.type === "ol") {
-        const items = [
-          ...block.content.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi),
-        ].map((li) => li[1].replace(/<\/?p>/gi, "").trim());
-        return (
-          <View key={i} className="mb-2">
-            {items.map((item, j) => (
-              <View key={j} className="flex-row mb-2">
-                <Text className="text-primary-deep dark:text-primary-light text-base mr-2.5 leading-7">
-                  •
-                </Text>
-                <Text className="flex-1 text-ink-soft dark:text-night-soft text-base leading-7">
-                  {renderInlineHtml(item, `b${i}-${j}`)}
-                </Text>
-              </View>
-            ))}
-          </View>
-        );
-      }
-
-      return (
-        <Text
-          key={i}
-          className="text-ink-soft dark:text-night-soft text-base leading-7 mb-3"
-        >
-          {renderInlineHtml(block.content, `b${i}`)}
-        </Text>
-      );
-    });
-  };
+  const ctaLabel = owned ? "Read now" : isFree ? (token ? "Get it free" : "Login to get it") : "Add to cart";
+  const onCta = owned
+    ? () => router.push("/user/products")
+    : isFree
+      ? handleEnrollFree
+      : async () => {
+          const result = await addToCart(product.id, "digitalProduct");
+          if (result.success) {
+            router.push("/user/cart");
+          } else {
+            setEnrollResult({ visible: true, success: false, message: result.message });
+          }
+        };
 
   return (
-    <View className="flex-1 bg-paper dark:bg-night">
-      <StatusBar
-        barStyle={colorScheme === "dark" ? "light-content" : "dark-content"}
-      />
-      <SafeAreaView edges={["top", "left", "right"]} className="flex-1">
-        <DetailHeader title="Study notes" onShare={handleShare} />
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 40 }}
-        >
-          <View className="px-6 pt-4">
-            {/* Category Badge */}
-            <View className="self-start bg-butter-tint dark:bg-butter-night px-4 py-1.5 rounded-md">
-              <Text className="text-butter dark:text-butter-light font-extrabold text-xs uppercase tracking-wider">
-                {product.category || "Notes"}
-              </Text>
-            </View>
-          </View>
+    <SafeAreaView edges={["top"]} className="flex-1 bg-paper dark:bg-night">
+      <DetailHeader title="Study notes" onShare={handleShare} />
+      <ScrollView ref={scrollRef} className="flex-1" showsVerticalScrollIndicator={false}>
+        <DetailHero
+          tint={KindTint.note}
+          kindLabel={product.category || "Study notes"}
+          chips={[
+            product.examName ? { icon: "award", label: product.examName } : null,
+            languageLabel ? { icon: "globe", label: languageLabel } : null,
+          ]}
+          title={product.title}
+          summary={product.shortDescription}
+          imageUrl={product.thumbnailUrl}
+          rating={product.rating}
+          reviewsCount={product.reviewsCount}
+          learners={product.totalPurchases}
+          learnersLabel="students got this"
+          teacherName={product.teacherName}
+          teacherSlug={product.teacherSlug}
+          teacherVerified={product.teacherVerified}
+          onRatingPress={() =>
+            scrollRef.current?.scrollTo({ y: reviewsY.current - 12, animated: true })
+          }
+        />
 
-          <View className="px-6 py-6">
-            {/* Title Section */}
-            <Text className="text-3xl font-extrabold text-ink dark:text-white leading-tight mb-4">
-              {product.title}
+        {owned ? (
+          <View className="mx-5 mt-3 rounded-xl bg-butter-tint dark:bg-butter-night px-4 py-3 flex-row items-center">
+            <Feather name="check-circle" size={18} color={kind.fg} />
+            <Text className="ml-2 flex-1 text-sm font-bold" style={{ color: kind.fg }}>
+              You own these notes. Open them from My study notes.
             </Text>
-
-            {/* Description */}
-            {product.shortDescription || product.description ? (
-              <View className="mb-4">
-                {renderRichDescription(
-                  product.shortDescription || product.description || "",
-                )}
-              </View>
-            ) : (
-              <Text className="text-ink-soft dark:text-night-soft text-base leading-7 mb-4">
-                No description available for this product.
+          </View>
+        ) : hasPreview ? (
+          <TouchableOpacity
+            onPress={preview.open}
+            className="mx-5 mt-3 rounded-xl border border-butter-blob dark:border-night-line bg-butter-tint dark:bg-butter-night px-4 py-3 flex-row items-center"
+          >
+            <Feather name="eye" size={20} color={kind.fg} />
+            <View className="ml-3 flex-1">
+              <Text className="text-sm font-extrabold" style={{ color: kind.fg }}>
+                Read {product.previewPages} free preview pages
               </Text>
-            )}
-
-            <View className="h-[1px] bg-sand dark:bg-night-raised mb-4" />
-
-            {/* About the Author Card */}
-            <View className="mb-8">
-              <Text className="text-2xl font-extrabold text-ink dark:text-white mb-4">
-                About the Author
+              <Text className="text-xs text-ink dark:text-night-soft mt-0.5">
+                See the quality before you buy
               </Text>
-              <View className="bg-sand dark:bg-night-raised border border-line dark:border-night-line rounded-lg p-5">
-                <TouchableOpacity
-                  onPress={() =>
-                    router.push(`/expert/${product.teacherSlug}` as any)
-                  }
-                  className="flex-row items-center"
-                >
-                  <Image
-                    source={{
-                      uri:
-                        product?.teacherAvatar ||
-                        `https://ui-avatars.com/api/?name=${encodeURIComponent(product.teacherName)}&background=1F5C63&color=fff`,
-                    }}
-                    className="w-14 h-14 rounded-xl"
-                  />
-                  <View className="ml-4 flex-1">
-                    <View className="flex-row items-center">
-                      <Text className="text-ink dark:text-white font-extrabold text-base">
-                        {product.teacherName || "Author"}
-                      </Text>
-                      {(product.teacherIsVerified ||
-                        product.teacherVerified) && (
-                        <MaterialIcons
-                          name="verified"
-                          size={15}
-                          color="#22C55E"
-                          style={{ marginLeft: 4 }}
-                        />
-                      )}
-                    </View>
-                    {product.teacherAcademyName && (
-                      <Text className="text-ink-soft text-xs font-medium mt-0.5">
-                        {product.teacherAcademyName}
-                      </Text>
-                    )}
-                  </View>
-                  <Feather name="chevron-right" size={20} color="#3A9590" />
-                </TouchableOpacity>
-
-                {product.teacherBio && (
-                  <Text className="text-ink-soft dark:text-night-soft text-sm font-medium leading-6 mt-4 pt-4 border-t border-line dark:border-night-line/50 px-1">
-                    {product.teacherBio}
-                  </Text>
-                )}
-              </View>
             </View>
+            <Feather name="chevron-right" size={18} color={kind.fg} />
+          </TouchableOpacity>
+        ) : null}
 
-            {/* Detailed Bottom Section (Dynamic Data) */}
-            <View className="bg-white dark:bg-night-raised p-5 rounded-xl border border-line dark:border-night-line mb-8">
-              <View className="flex-row items-center justify-between mb-4">
-                <Text className="text-ink-soft dark:text-night-soft text-base font-bold uppercase tracking-wider">
-                  Price
-                </Text>
-                <View className="flex-row items-baseline">
-                  {salePrice < product.price && (
-                    <Text className="mr-2 text-lg font-bold text-ink-soft dark:text-night-soft line-through">
-                      ₹ {product.price}
-                    </Text>
-                  )}
-                  <Text className="text-3xl font-extrabold text-mint dark:text-mint-light">
-                    {salePrice === 0 ? (
-                      <Text className="text-mint dark:text-mint-light">FREE</Text>
-                    ) : (
-                      `₹ ${salePrice}`
-                    )}
-                  </Text>
-                </View>
-              </View>
+        <View className="px-5 mt-6 mb-9">
+          <GlanceGrid
+            tint={KindTint.note}
+            items={[
+              { icon: "file-text", value: product.pageCount ? String(product.pageCount) : "", label: "Pages" },
+              {
+                icon: "layers",
+                value: (product.fileCount ?? 0) > 1 ? String(product.fileCount) : "",
+                label: "Files",
+              },
+              { icon: "hard-drive", value: formatFileSize(product.fileSizeBytes), label: "Total size" },
+              { icon: "eye", value: hasPreview ? String(product.previewPages) : "", label: "Preview pages" },
+            ]}
+          />
+        </View>
 
-              <View className="h-[1px] bg-sand dark:bg-night-line/50 mb-5" />
-
-              {product.price === 0 ? (
-                <TouchableOpacity
-                  className="bg-mint h-14 rounded-lg flex-row items-center justify-center shadow-md mb-3"
-                  onPress={handleEnrollFree}
-                  disabled={enrolling}
+        {files.length > 1 && (
+          <DetailSection title="What is inside" subtitle={`${files.length} files in this pack`}>
+            <View className="rounded-2xl border border-line dark:border-night-line overflow-hidden">
+              {visibleFiles.map((file, idx) => (
+                <View
+                  key={file.id}
+                  className={`bg-paper dark:bg-night-raised px-4 py-3 flex-row items-center ${idx !== visibleFiles.length - 1 ? "border-b border-line dark:border-night-line" : ""}`}
                 >
-                  {enrolling ? (
-                    <ActivityIndicator size="small" color="white" />
-                  ) : (
-                    <>
-                      <Feather name="book-open" size={18} color="white" />
-                      <Text className="text-white text-lg font-extrabold ml-2.5">
-                        Get Free
-                      </Text>
-                    </>
-                  )}
-                </TouchableOpacity>
-              ) : (
+                  <View
+                    className="w-8 h-8 rounded-lg items-center justify-center mr-3"
+                    style={{ backgroundColor: kind.bg }}
+                  >
+                    <Feather name="file-text" size={15} color={kind.fg} />
+                  </View>
+                  <View className="flex-1">
+                    <Text className="text-sm font-bold text-ink dark:text-white">{file.title}</Text>
+                    <Text className="text-xs text-ink-soft dark:text-night-soft mt-0.5">
+                      {[
+                        file.pageCount ? `${file.pageCount} pages` : null,
+                        formatFileSize(file.fileSizeBytes) || null,
+                        file.previewPages ? `${file.previewPages} free pages` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+            {files.length > FILES_PREVIEW && (
+              <TouchableOpacity
+                onPress={() => setShowAllFiles((v) => !v)}
+                className="mt-3 h-11 rounded-xl border border-line dark:border-night-line items-center justify-center"
+              >
+                <Text className="text-sm font-bold text-ink dark:text-white">
+                  {showAllFiles ? "Show fewer files" : `Show all ${files.length} files`}
+                </Text>
+              </TouchableOpacity>
+            )}
+          </DetailSection>
+        )}
+
+        {product.description ? (
+          <DetailSection title="About these notes">
+            <ExpandableRichText content={product.description} />
+          </DetailSection>
+        ) : null}
+
+        {product.tags?.length > 0 && (
+          <DetailSection title="Topics covered">
+            <View className="flex-row flex-wrap -m-1">
+              {product.tags.map((tag) => (
                 <TouchableOpacity
-                  className="bg-primary-deep h-14 rounded-lg flex-row items-center justify-center shadow-md mb-3 disabled:opacity-60"
-                  disabled={addingToCart}
-                  onPress={async () => {
-                    if (!product) return;
-                    const result = await addToCart(
-                      product.id,
-                      "digitalProduct",
-                    );
-                    if (result.success) {
-                      router.push("/user/cart");
-                    } else {
-                      setEnrollResult({
-                        visible: true,
-                        success: false,
-                        message: result.message,
-                      });
-                    }
+                  key={tag}
+                  onPress={() =>
+                    router.push({ pathname: "/search", params: { q: tag } } as any)
+                  }
+                  className="m-1 px-3 py-1.5 rounded-full border border-line dark:border-night-line bg-paper dark:bg-night-raised"
+                >
+                  <Text className="text-sm text-ink dark:text-night-soft">{tag}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </DetailSection>
+        )}
+
+        <View onLayout={(e) => (reviewsY.current = e.nativeEvent.layout.y)}>
+          <ReviewsSection
+            reviews={reviews}
+            rating={product.rating}
+            total={product.reviewsCount}
+            target={{ digitalProductId: product.id }}
+            itemTitle={product.title}
+            teacherName={product.teacherName}
+            canReview={!!user && owned}
+            eligibilityHint="Students who bought these notes can review them."
+            onSubmitted={() => fetchProductDetails(true)}
+          />
+        </View>
+
+        <DetailSection title="How it works">
+          <HowItWorks
+            tint={KindTint.note}
+            steps={[
+              {
+                icon: "shopping-bag",
+                title: isFree ? "Get it free" : "Buy once",
+                body: isFree
+                  ? "Sign in and add it to your library at no cost."
+                  : "Add it to your cart and pay. The preview pages are free to read first.",
+              },
+              {
+                icon: "book-open",
+                title: "Read in the app",
+                body: "Open your notes any time from My study notes, with pinch to zoom and smooth scrolling.",
+              },
+              {
+                icon: "message-square",
+                title: "Rate the notes",
+                body: "Share a review once you own them to help other students.",
+              },
+            ]}
+          />
+        </DetailSection>
+
+        {!owned && (
+          <View className="px-5">
+            <BundleCrossSell itemType="digital_product" itemId={product.id} teacherId={product.teacherId} />
+          </View>
+        )}
+
+        <DetailSection title="Your educator">
+          <TeacherCard
+            name={product.teacherName || "Educator"}
+            slug={product.teacherSlug}
+            avatarUrl={product.teacherAvatar}
+            verified={product.teacherVerified}
+            academyName={product.teacherAcademyName}
+            bio={product.teacherBio}
+          />
+        </DetailSection>
+
+        <RelatedRail title="Similar study notes" items={related} tint={KindTint.note} icon="book" />
+
+        <DisclaimerNote text={product.disclaimer} />
+
+        <View className="h-6" />
+      </ScrollView>
+
+      <PriceBar
+        price={salePrice}
+        listPrice={salePrice < price ? price : null}
+        note={owned ? "In your library" : product.pageCount ? `${product.pageCount} pages` : null}
+      >
+        <View className="flex-row items-center">
+          {hasPreview && !owned && (
+            <TouchableOpacity
+              onPress={preview.open}
+              accessibilityLabel="Preview pages"
+              className="h-12 w-12 rounded-xl border border-line dark:border-night-line items-center justify-center mr-2"
+            >
+              <Feather name="eye" size={18} color={colorScheme === "dark" ? "#86D0CA" : "#1F5C63"} />
+            </TouchableOpacity>
+          )}
+          <TouchableOpacity
+            onPress={onCta}
+            disabled={addingToCart || enrolling}
+            className={`${isFree || owned ? "bg-mint" : "bg-primary-deep"} h-12 px-5 min-w-[130px] rounded-xl flex-row items-center justify-center disabled:opacity-60`}
+          >
+            {addingToCart || enrolling ? (
+              <ActivityIndicator color="white" />
+            ) : (
+              <Text className="text-white text-base font-extrabold">{ctaLabel}</Text>
+            )}
+          </TouchableOpacity>
+        </View>
+      </PriceBar>
+      <BottomTabs />
+
+      <Modal visible={preview.visible} animationType="slide" onRequestClose={preview.close}>
+        <SafeAreaView edges={["top", "left", "right"]} className="flex-1 bg-white dark:bg-night-line">
+          <ReaderHeader title={product.title} subtitle="Free preview" icon="x" onClose={preview.close} />
+          <StudyNotePreview productId={product.id} files={files} />
+        </SafeAreaView>
+      </Modal>
+
+      <Modal
+        visible={enrollResult.visible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setEnrollResult((prev) => ({ ...prev, visible: false }))}
+      >
+        <View className="flex-1 bg-black/50 items-center justify-center px-6">
+          <View className="bg-white dark:bg-night-raised rounded-xl p-8 w-full max-w-sm items-center shadow-2xl">
+            {enrollResult.success ? (
+              <>
+                <View className="w-16 h-16 rounded-full bg-mint-tint dark:bg-mint-night items-center justify-center mb-5">
+                  <Feather name="check-circle" size={32} color="#1E6B4F" />
+                </View>
+                <Text className="text-2xl font-extrabold text-ink dark:text-white mb-2">
+                  Added to your library
+                </Text>
+                <Text className="text-ink-soft dark:text-night-soft text-center text-sm leading-5 mb-6">
+                  Open it any time from My study notes.
+                </Text>
+                <TouchableOpacity
+                  className="bg-mint w-full h-14 rounded-xl items-center justify-center mb-3"
+                  onPress={() => {
+                    setEnrollResult((prev) => ({ ...prev, visible: false }));
+                    router.push("/user/products");
                   }}
                 >
-                  {addingToCart ? (
-                    <ActivityIndicator size="small" color="white" />
-                  ) : (
-                    <>
-                      <Feather name="shopping-cart" size={18} color="white" />
-                      <Text className="text-white text-lg font-extrabold ml-2.5">
-                        Add to Cart
-                      </Text>
-                    </>
-                  )}
+                  <Text className="text-white font-extrabold text-base">Read now</Text>
                 </TouchableOpacity>
-              )}
-
-              <View className="flex-row items-center mb-6">
-                {hasPreview && (
-                  <TouchableOpacity
-                    className="flex-1 h-14 rounded-xl bg-transparent border border-line dark:border-night-line items-center justify-center shadow-sm"
-                    onPress={preview.open}
-                  >
-                    <View className="flex-row items-center">
-                      <Feather name="eye" size={18} color="#3A9590" />
-                      <Text className="text-primary-deep dark:text-primary-light font-extrabold text-base ml-2">
-                        Preview
-                      </Text>
-                    </View>
-                  </TouchableOpacity>
-                )}
-              </View>
-
-              {/* Additional Product Stats (Dynamic) - 2 Column Grid */}
-              <View className="px-1 flex-row flex-wrap">
-                <View className="w-1/2 flex-row items-center mb-4">
-                  <View className="w-8 h-8 rounded-lg bg-butter-tint dark:bg-butter-night items-center justify-center mr-3">
-                    <Feather name="file-text" size={16} color={kindFg} />
-                  </View>
-                  <Text className="text-ink-soft dark:text-night-soft font-bold text-sm">
-                    {product.pageCount || 0} Pages
-                  </Text>
-                </View>
-
-                <View className="w-1/2 flex-row items-center mb-4">
-                  <View className="w-8 h-8 rounded-lg bg-butter-tint dark:bg-butter-night items-center justify-center mr-3">
-                    <Feather name="file" size={16} color={kindFg} />
-                  </View>
-                  <Text className="text-ink-soft dark:text-night-soft font-bold text-sm">
-                    {formatFileSize(product.fileSizeBytes)} PDF
-                  </Text>
-                </View>
-
-                <View className="w-1/2 flex-row items-center">
-                  <View className="w-8 h-8 rounded-lg bg-butter-tint dark:bg-butter-night items-center justify-center mr-3">
-                    <Feather name="globe" size={16} color={kindFg} />
-                  </View>
-                  <Text className="text-ink-soft dark:text-night-soft font-bold text-sm">
-                    {product.language || "English"}
-                  </Text>
-                </View>
-
-                {(product.fileCount ?? 0) > 1 && (
-                  <View className="w-1/2 flex-row items-center mt-4">
-                    <View className="w-8 h-8 rounded-lg bg-butter-tint dark:bg-butter-night items-center justify-center mr-3">
-                      <Feather name="layers" size={16} color={kindFg} />
-                    </View>
-                    <Text className="text-ink-soft dark:text-night-soft font-bold text-sm">
-                      {product.fileCount} Files
-                    </Text>
-                  </View>
-                )}
-
-                {(product.reviewsCount ?? 0) > 0 && (
-                  <View className="w-1/2 flex-row items-center mt-4">
-                    <View className="w-8 h-8 rounded-lg bg-butter-tint dark:bg-butter-night items-center justify-center mr-3">
-                      <Ionicons name="star" size={16} color="#F59E0B" />
-                    </View>
-                    <Text className="text-ink-soft dark:text-night-soft font-bold text-sm">
-                      {product.rating ? product.rating.toFixed(1) : "New"} (
-                      {product.reviewsCount} reviews)
-                    </Text>
-                  </View>
-                )}
-              </View>
-
-              {hasPreview && (
-                <View className="mt-6 bg-green-50/80 dark:bg-green-900/10 p-3.5 rounded-xl border border-green-100 dark:border-green-800/30 flex-row items-center">
-                  <Feather name="check-circle" size={16} color="#10B981" />
-                  <Text className="ml-2.5 text-green-700 dark:text-green-400 font-bold text-[13px]">
-                    Includes {product.previewPages || 0} preview pages
-                  </Text>
-                </View>
-              )}
-            </View>
-
-            {/* Long Description */}
-            {product.description ? (
-              <View className="mb-8">
-                <Text className="text-2xl font-extrabold text-ink dark:text-white mb-4">
-                  Description
-                </Text>
-                {renderHtmlDescription(product.description)}
-              </View>
-            ) : null}
-
-            {/* Tags */}
-            {product.tags && product.tags.length > 0 && (
-              <View className="mb-8">
-                <Text className="text-2xl font-extrabold text-ink dark:text-white mb-4">
-                  Tags
-                </Text>
-                <View className="flex-row flex-wrap">
-                  {product.tags.map((tag: string, i: number) => (
-                    <View
-                      key={i}
-                      className="bg-sky-tint dark:bg-sky-night px-4 py-2 rounded-lg border border-line dark:border-night-line mr-2 mb-2"
-                    >
-                      <Text className="text-sky dark:text-sky-light font-bold text-xs">
-                        {tag}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-              </View>
-            )}
-
-            {/* Reviews */}
-            {reviews.length > 0 && (
-              <View className="mb-8">
-                <Text className="text-2xl font-extrabold text-ink dark:text-white mb-4">
-                  Student Reviews
-                </Text>
-
-                {/* Rating Summary Card */}
-                <View className="bg-white dark:bg-night-raised border border-line dark:border-night-line rounded-xl p-6 mb-4">
-                  <View className="items-center mb-4">
-                    <Text className="text-5xl font-extrabold text-ink dark:text-white">
-                      {(product.rating ?? 0).toFixed(1)}
-                    </Text>
-                    <View className="flex-row items-center mt-2">
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <Ionicons
-                          key={i}
-                          name="star"
-                          size={18}
-                          color={
-                            i < Math.round(product.rating ?? 0)
-                              ? "#F59E0B"
-                              : "#E3E5EB"
-                          }
-                        />
-                      ))}
-                    </View>
-                    <Text className="text-ink-soft text-sm font-medium mt-2">
-                      {product.reviewsCount}{" "}
-                      {product.reviewsCount === 1 ? "review" : "reviews"}
-                    </Text>
-                  </View>
-
-                  <View className="h-[1px] bg-sand dark:bg-night-line/50 mb-4" />
-
-                  {[5, 4, 3, 2, 1].map((star) => {
-                    const count = reviews.filter(
-                      (r) => Math.round(r.rating) === star,
-                    ).length;
-                    const pct = reviews.length
-                      ? (count / reviews.length) * 100
-                      : 0;
-                    return (
-                      <View key={star} className="flex-row items-center mb-2.5">
-                        <View className="flex-row items-center w-8">
-                          <Text className="text-ink-soft dark:text-night-soft text-xs font-bold mr-1">
-                            {star}
-                          </Text>
-                          <Ionicons name="star" size={11} color="#F59E0B" />
-                        </View>
-                        <View className="flex-1 h-2 bg-sand dark:bg-night-line rounded-full mx-3 overflow-hidden">
-                          <View
-                            className="h-full bg-amber-400 rounded-full"
-                            style={{ width: `${pct}%` }}
-                          />
-                        </View>
-                        <Text className="text-ink-soft text-xs font-bold w-4 text-right">
-                          {count}
-                        </Text>
-                      </View>
-                    );
-                  })}
-                </View>
-
-                {/* Individual Reviews */}
-                {reviews.map((review) => (
-                  <View
-                    key={review.id}
-                    className="flex-row items-start py-3 border-b border-line dark:border-night-line"
-                  >
-                    <View className="w-11 h-11 rounded-full bg-primary-deep items-center justify-center mr-3">
-                      <Text className="text-white font-extrabold text-base">
-                        {review.reviewerName?.charAt(0).toUpperCase() || "?"}
-                      </Text>
-                    </View>
-                    <View className="flex-1">
-                      <Text className="text-ink dark:text-white font-extrabold text-sm">
-                        {review.reviewerName}
-                      </Text>
-                      <Text className="text-ink-soft text-xs font-medium mt-0.5">
-                        {new Date(review.createdAt).toLocaleDateString("en-GB")}
-                      </Text>
-                      {review.reviewText && (
-                        <Text className="text-ink-soft dark:text-night-soft text-sm leading-6 mt-2">
-                          {review.reviewText}
-                        </Text>
-                      )}
-                    </View>
-                    <View className="flex-row items-center">
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <Ionicons
-                          key={i}
-                          name="star"
-                          size={13}
-                          color={i < review.rating ? "#F59E0B" : "#E3E5EB"}
-                        />
-                      ))}
-                    </View>
-                  </View>
-                ))}
-              </View>
-            )}
-
-            {/* Disclaimer */}
-            {product.disclaimer ? (
-              <View className="mb-8 rounded-xl overflow-hidden border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/5">
-                <View className="flex-row items-center px-4 py-3 bg-amber-100/60 dark:bg-amber-500/10 border-b border-amber-200 dark:border-amber-500/20">
-                  <View className="w-8 h-8 rounded-full bg-amber-500 items-center justify-center mr-3">
-                    <Feather name="alert-triangle" size={16} color="white" />
-                  </View>
-                  <Text className="text-amber-900 dark:text-amber-300 font-extrabold text-sm uppercase tracking-wider">
-                    Disclaimer
-                  </Text>
-                </View>
-                <Text className="px-4 py-4 text-amber-900/80 dark:text-amber-200/80 text-[13px] leading-6 font-medium">
-                  {product.disclaimer
-                    .replace(/^\s*disclaimer\s*:\s*/i, "")
-                    .replace(/<[^>]*>?/gm, "")
-                    .trim()}
-                </Text>
-              </View>
-            ) : null}
-
-            <Modal
-              visible={preview.visible}
-              animationType="slide"
-              onRequestClose={preview.close}
-            >
-              <SafeAreaView
-                edges={["top", "left", "right"]}
-                className="flex-1 bg-white dark:bg-night-line"
-              >
-                <ReaderHeader
-                  title={product.title}
-                  subtitle="Free preview"
-                  icon="x"
-                  onClose={preview.close}
-                />
-                <StudyNotePreview
-                  productId={product.id}
-                  files={product.files ?? []}
-                />
-              </SafeAreaView>
-            </Modal>
-
-            {/* Enrollment Result Modal */}
-            <Modal
-              visible={enrollResult.visible}
-              transparent
-              animationType="fade"
-              onRequestClose={() =>
-                setEnrollResult((prev) => ({ ...prev, visible: false }))
-              }
-            >
-              <View className="flex-1 bg-black/50 items-center justify-center px-6">
-                <View className="bg-white dark:bg-night-raised rounded-xl p-8 w-full max-w-sm items-center shadow-2xl">
-                  {enrollResult.success ? (
-                    <>
-                      <View className="w-16 h-16 rounded-full bg-green-100 dark:bg-green-900/30 items-center justify-center mb-5">
-                        <Feather
-                          name="check-circle"
-                          size={32}
-                          color="#10B981"
-                        />
-                      </View>
-                      <Text className="text-2xl font-extrabold text-ink dark:text-white mb-2">
-                        Purchase Successful!
-                      </Text>
-                      <Text className="text-ink-soft dark:text-night-soft font-bold text-sm mb-1">
-                        Order ID #{enrollResult.orderId}
-                      </Text>
-                      <Text className="text-ink-soft dark:text-night-soft text-center text-sm leading-5 mb-6">
-                        Your note is now available in your dashboard.
-                      </Text>
-                      <TouchableOpacity
-                        className="bg-green-500 w-full h-14 rounded-xl items-center justify-center mb-3"
-                        onPress={() => {
-                          setEnrollResult((prev) => ({
-                            ...prev,
-                            visible: false,
-                          }));
-                          router.push("/user");
-                        }}
-                      >
-                        <Text className="text-white font-extrabold text-base">
-                          Go to Dashboard
-                        </Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        className="w-full h-12 rounded-xl items-center justify-center"
-                        onPress={() =>
-                          setEnrollResult((prev) => ({
-                            ...prev,
-                            visible: false,
-                          }))
-                        }
-                      >
-                        <Text className="text-ink-soft dark:text-night-soft font-bold text-sm">
-                          Continue Browsing
-                        </Text>
-                      </TouchableOpacity>
-                    </>
-                  ) : (
-                    <>
-                      <View className="w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/30 items-center justify-center mb-5">
-                        <Feather
-                          name="alert-circle"
-                          size={32}
-                          color="#EF4444"
-                        />
-                      </View>
-                      <Text className="text-2xl font-extrabold text-ink dark:text-white mb-2">
-                        Enrollment Failed
-                      </Text>
-                      <Text className="text-ink-soft dark:text-night-soft text-center text-sm leading-5 mb-6">
-                        {enrollResult.message}
-                      </Text>
-                      <TouchableOpacity
-                        className="bg-primary-deep w-full h-14 rounded-xl items-center justify-center"
-                        onPress={() =>
-                          setEnrollResult((prev) => ({
-                            ...prev,
-                            visible: false,
-                          }))
-                        }
-                      >
-                        <Text className="text-white font-extrabold text-base">
-                          Try Again
-                        </Text>
-                      </TouchableOpacity>
-                    </>
-                  )}
-                </View>
-              </View>
-            </Modal>
-
-            {/* Bundles that include these notes */}
-            <BundleCrossSell
-              itemType="digital_product"
-              itemId={product.id}
-              teacherId={product.teacherId}
-            />
-
-            {/* Related Products Section */}
-            {relatedProducts.length > 0 && (
-              <View className="mt-4">
-                <View className="h-[1px] bg-sand dark:bg-night-raised mb-10" />
-                <Text className="text-3xl font-extrabold text-ink dark:text-white mb-8">
-                  Related Products
-                </Text>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ paddingRight: 24 }}
+                <TouchableOpacity
+                  className="w-full h-12 rounded-xl items-center justify-center"
+                  onPress={() => setEnrollResult((prev) => ({ ...prev, visible: false }))}
                 >
-                  {relatedProducts.map((p, i) => (
-                    <View key={p.id || i} className="w-[320px] mr-5">
-                      <ProductCard product={p} />
-                    </View>
-                  ))}
-                </ScrollView>
-              </View>
+                  <Text className="text-ink-soft dark:text-night-soft font-bold text-sm">
+                    Continue browsing
+                  </Text>
+                </TouchableOpacity>
+              </>
+            ) : (
+              <>
+                <View className="w-16 h-16 rounded-full bg-rose-tint dark:bg-rose-night items-center justify-center mb-5">
+                  <Feather name="alert-circle" size={32} color="#9B3559" />
+                </View>
+                <Text className="text-2xl font-extrabold text-ink dark:text-white mb-2">
+                  That did not work
+                </Text>
+                <Text className="text-ink-soft dark:text-night-soft text-center text-sm leading-5 mb-6">
+                  {enrollResult.message}
+                </Text>
+                <TouchableOpacity
+                  className="bg-primary-deep w-full h-14 rounded-xl items-center justify-center"
+                  onPress={() => setEnrollResult((prev) => ({ ...prev, visible: false }))}
+                >
+                  <Text className="text-white font-extrabold text-base">OK</Text>
+                </TouchableOpacity>
+              </>
             )}
           </View>
-        </ScrollView>
-      </SafeAreaView>
-    </View>
+        </View>
+      </Modal>
+    </SafeAreaView>
   );
 };
 

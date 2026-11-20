@@ -2,14 +2,18 @@ import BottomTabs from "@/components/BottomTabs";
 import BundleCard from "@/components/BundleCard";
 import HomeContentCard from "@/components/HomeContentCard";
 import HomeRail from "@/components/HomeRail";
+import LiveSpotlightCard, { type LiveSpotlightItem } from "@/components/LiveSpotlightCard";
 import StoreHeader from "@/components/StoreHeader";
+import StudentVoices from "@/components/StudentVoices";
 import TeacherRailCard from "@/components/TeacherRailCard";
 import { themeColors } from "@/constants/theme";
+import { useNow } from "@/hooks/useNow";
 import type { BundleListItem } from "@/types/bundle";
 import { useColorScheme } from "nativewind";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  RefreshControl,
   ScrollView,
   Text,
   TouchableOpacity,
@@ -27,12 +31,15 @@ const App = () => {
   const [popularNotes, setPopularNotes] = useState<any[]>([]);
   const [popularTeachers, setPopularTeachers] = useState<any[]>([]);
   const [bundles, setBundles] = useState<BundleListItem[]>([]);
+  const [liveTests, setLiveTests] = useState<LiveSpotlightItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const now = useNow(60000);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchHomeData = useCallback(async () => {
+  const fetchHomeData = useCallback(async (quiet = false) => {
     try {
-      setLoading(true);
+      if (!quiet) setLoading(true);
       setError(null);
       const response = await fetch(`${BASE_URL}/_api/homepage/data`);
       if (!response.ok) throw new Error("Failed to fetch data");
@@ -44,6 +51,7 @@ const App = () => {
       setPopularCourses(payload.popularCourses || []);
       setPopularNotes(payload.popularNotes || []);
       setPopularTeachers(payload.popularTeachers || []);
+      setLiveTests(payload.liveTestSpotlight || []);
     } catch (err: any) {
       console.error("Home fetch error:", err);
       setError(err.message);
@@ -73,6 +81,18 @@ const App = () => {
     fetchBundles();
   }, [fetchHomeData, fetchBundles]);
 
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await Promise.all([fetchHomeData(true), fetchBundles()]);
+    setRefreshing(false);
+  }, [fetchHomeData, fetchBundles]);
+
+  const openLiveTests = liveTests.filter((t) => new Date(t.endTime).getTime() > now);
+  const voiceSources = topMockTests
+    .filter((t) => (t.reviewsCount ?? 0) > 0)
+    .slice(0, 4)
+    .map((t) => ({ id: t.id, slug: t.slug, title: t.title }));
+
   const hasContent =
     topMockTests.length > 0 ||
     popularCourses.length > 0 ||
@@ -89,6 +109,9 @@ const App = () => {
       <ScrollView
         contentContainerStyle={{ flexGrow: 1 }}
         className="bg-paper dark:bg-night"
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#3A9590"]} tintColor="#3A9590" />
+        }
       >
 
         {loading ? (
@@ -107,7 +130,7 @@ const App = () => {
               Check your connection and try again.
             </Text>
             <TouchableOpacity
-              onPress={fetchHomeData}
+              onPress={() => fetchHomeData()}
               className="bg-ink dark:bg-paper px-8 py-3 rounded-lg"
             >
               <Text className="text-white dark:text-ink font-bold">Try again</Text>
@@ -133,6 +156,15 @@ const App = () => {
             />
 
             <HomeRail
+              title="Live tests"
+              kind="live"
+              viewAllHref="/live"
+              data={openLiveTests}
+              keyExtractor={(item) => `live-${item.id}`}
+              renderItem={(item) => <LiveSpotlightCard item={item} now={now} />}
+            />
+
+            <HomeRail
               title="Save more with bundles"
               kind="bundle"
               viewAllHref="/bundles"
@@ -151,6 +183,8 @@ const App = () => {
                 <HomeContentCard kind="course" item={item} />
               )}
             />
+
+            <StudentVoices sources={voiceSources} />
 
             <HomeRail
               title="Popular notes"

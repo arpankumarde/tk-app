@@ -201,7 +201,7 @@ export default function MyCouponsScreen() {
           ) : coupons.length > 0 ? (
             coupons.map((coupon) => <CouponCard key={coupon.id} coupon={coupon} />)
           ) : (
-            <View className="bg-white dark:bg-night p-12 rounded-3xl border border-line dark:border-night-line border-dashed items-center">
+            <View className="bg-sand dark:bg-night-raised px-6 py-10 rounded-3xl items-center">
               <Feather name="gift" size={40} color="#A9B0C2" />
               <Text className="text-ink dark:text-white font-bold mt-3 text-base">
                 No coupons yet

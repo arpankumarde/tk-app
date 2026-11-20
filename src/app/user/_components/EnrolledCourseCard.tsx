@@ -17,9 +17,10 @@ const EnrolledCourseCard = ({ course }: EnrolledCourseCardProps) => {
           params: { id: String(course.id) },
         })
       }
-      className="bg-white dark:bg-night p-4 rounded-2xl border border-line dark:border-night-line shadow-sm flex-row items-center mb-4"
+      activeOpacity={0.8}
+      className="bg-white dark:bg-night-raised p-4 rounded-3xl border border-line dark:border-night-line flex-row items-center mb-3"
     >
-      <View className="w-28 aspect-video rounded-xl bg-sand dark:bg-night-raised mr-4 overflow-hidden relative">
+      <View className="w-28 aspect-video rounded-2xl bg-sand dark:bg-night mr-4 overflow-hidden relative">
         <Image
           source={{
             uri:
@@ -28,39 +29,43 @@ const EnrolledCourseCard = ({ course }: EnrolledCourseCardProps) => {
           className="w-full h-full"
           resizeMode="cover"
         />
-        <View className="absolute inset-0 items-center justify-center bg-black/10">
-          <Feather name="play" size={16} color="white" />
+        <View className="absolute inset-0 items-center justify-center">
+          <View className="w-8 h-8 rounded-full bg-black/50 items-center justify-center">
+            <Feather name="play" size={14} color="white" />
+          </View>
         </View>
       </View>
 
-      {/* Content Section */}
       <View className="flex-1">
         <Text
-          className="text-ink dark:text-white font-extrabold text-lg mb-0.5"
-          numberOfLines={1}
+          className="text-ink dark:text-white font-semibold text-[15px] leading-5"
+          numberOfLines={2}
         >
           {course.title}
         </Text>
-        <Text className="text-ink-soft dark:text-night-soft font-bold text-xs mb-2">
-          By: {course.teacherName || "Testkart Expert"}
+        <Text className="text-ink-soft dark:text-night-soft text-xs mt-0.5 mb-2" numberOfLines={1}>
+          {course.teacherName || "Testkart Expert"}
         </Text>
-        {/* Progress Bar */}
         <View className="flex-row items-center">
-          <View className="flex-1 h-1.5 bg-sand dark:bg-night-raised rounded-full mr-3 overflow-hidden">
+          <View className="flex-1 h-1.5 bg-sand dark:bg-night rounded-full mr-3 overflow-hidden">
             <View
-              className={`h-full ${course.completionPercentage >= 100 ? "bg-emerald-500" : "bg-primary-deep"}`}
+              className="h-full rounded-full bg-primary-deep"
               style={{
                 width: `${Math.min(course.completionPercentage, 100)}%`,
               }}
             />
           </View>
-          <Text className="text-ink-soft dark:text-night-soft font-extrabold text-[10px]">
-            {Math.round(course.completionPercentage)}%
-          </Text>
+          {course.completionPercentage >= 100 ? (
+            <Feather name="check-circle" size={14} color="#1E6B4F" />
+          ) : (
+            <Text className="text-ink-soft dark:text-night-soft font-semibold text-xs">
+              {Math.round(course.completionPercentage)}%
+            </Text>
+          )}
         </View>
         {course.totalLessons > 0 && (
-          <Text className="text-ink-soft dark:text-night-soft font-bold text-[10px] mt-1">
-            {course.completedLessons} of {course.totalLessons} Lessons completed
+          <Text className="text-ink-soft dark:text-night-soft text-xs mt-1">
+            {course.completedLessons}/{course.totalLessons} lessons
           </Text>
         )}
       </View>

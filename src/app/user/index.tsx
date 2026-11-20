@@ -259,7 +259,7 @@ export default function ProfileScreen() {
 
             <TouchableOpacity
               activeOpacity={0.8}
-              onPress={() => router.push("/user/tests")}
+              onPress={() => router.push({ pathname: "/user/tests", params: { view: "completed" } })}
               className="flex-row items-center pl-5 h-[84px] overflow-hidden"
             >
               <View className="absolute bottom-0" style={{ right: 84 }}>

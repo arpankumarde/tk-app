@@ -1,12 +1,11 @@
 import type { LivePackageView, LiveSlot } from "@/types/live";
 import { formatTime, liveGet, livePost } from "@/utils/liveApi";
 import Feather from "@react-native-vector-icons/feather";
-import { useEffect, useMemo, useState } from "react";
+import { type Ref, useEffect, useImperativeHandle, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   ScrollView,
-  Switch,
   Text,
   TouchableOpacity,
   View,
@@ -16,6 +15,14 @@ const DAY_MS = 24 * 3600 * 1000;
 const RANGE_DAYS = 35;
 
 type Pattern = { key: string; weekday: number; times: number[] };
+
+export type ScheduleResult = {
+  booked: string[];
+  skipped: { startTime: string; reason: string }[];
+  waiting: number;
+};
+export type SchedulerSelection = { count: number; remaining: number; booking: boolean };
+export type SchedulerHandle = { book: () => void };
 
 const dayKey = (ms: number) => {
   const d = new Date(ms);
@@ -29,17 +36,22 @@ const shortDate = (ms: number) =>
 
 // Books a plan's paid classes, as on the web's LivePackageScheduler: by
 // default a weekday and a time are picked once ("every Monday at 10:00") and
-// each free week of that slot is filled; with "Same time every week" off,
-// single dates are picked instead. One class a day, and the server checks
-// every time again before booking.
+// each free week of that slot is filled; in "Pick dates" mode single dates are
+// picked instead. One class a day, and the server checks every time again
+// before booking. The Book button lives in the screen's sticky bar, which reads
+// the selection through onSelection and books through the ref.
 export default function LivePlanScheduler({
+  ref,
   pkg,
   token,
+  onSelection,
   onBooked,
 }: {
+  ref?: Ref<SchedulerHandle>;
   pkg: LivePackageView;
   token: string;
-  onBooked: (waiting: number) => void;
+  onSelection: (selection: SchedulerSelection) => void;
+  onBooked: (result: ScheduleResult) => void;
 }) {
   const waiting = pkg.waitingCredits.length;
   const [weekly, setWeekly] = useState(waiting >= 2);
@@ -165,14 +177,10 @@ export default function LivePlanScheduler({
   };
 
   const book = async () => {
-    if (selected.length === 0) return;
+    if (selected.length === 0 || booking) return;
     setBooking(true);
     try {
-      const r = await livePost<{
-        booked: string[];
-        skipped: { startTime: string; reason: string }[];
-        waiting: number;
-      }>(
+      const r = await livePost<ScheduleResult>(
         "mentorship/credits/schedule-many",
         {
           packageId: pkg.id,
@@ -182,27 +190,19 @@ export default function LivePlanScheduler({
       );
       setPicks([]);
       setSingles([]);
-      const n = r.booked.length;
-      if (r.skipped.length > 0) {
-        Alert.alert(
-          "Some times were taken",
-          `${n} class${n === 1 ? "" : "es"} booked. ${r.skipped.length} time${r.skipped.length === 1 ? " was" : "s were"} just taken, please pick ${r.skipped.length === 1 ? "it" : "them"} again.`,
-        );
-      } else {
-        Alert.alert(
-          "Classes booked",
-          r.waiting > 0
-            ? `${n} class${n === 1 ? "" : "es"} booked. ${r.waiting} still need a time.`
-            : "All your classes are booked.",
-        );
-      }
-      onBooked(r.waiting);
+      onBooked(r);
     } catch (e: any) {
       Alert.alert("Could not book these classes", e?.message || "Please try again.");
     } finally {
       setBooking(false);
     }
   };
+
+  useImperativeHandle(ref, () => ({ book }));
+
+  useEffect(() => {
+    onSelection({ count: selected.length, remaining, booking });
+  }, [selected.length, remaining, booking, onSelection]);
 
   if (waiting === 0) return null;
 
@@ -214,29 +214,40 @@ export default function LivePlanScheduler({
 
   return (
     <View>
-      <View className="flex-row items-center justify-between">
-        <View>
-          <Text className="text-lg font-extrabold text-ink dark:text-white">
-            {remaining > 0 ? `Pick ${remaining} more class${remaining > 1 ? "es" : ""}` : "All classes picked"}
-          </Text>
-          <Text className="text-sm text-ink-soft dark:text-night-soft">
-            {selected.length} of {waiting} picked, already paid
+      <View className="flex-row items-center">
+        <Text className="flex-1 text-[17px] font-semibold text-ink dark:text-white">
+          {remaining > 0 ? "Pick your class times" : "All picked"}
+        </Text>
+        <View className="px-2.5 py-1 rounded-full bg-primary-tint dark:bg-primary-night">
+          <Text className="text-xs font-semibold text-primary-deep dark:text-primary-light">
+            {selected.length}/{waiting}
           </Text>
         </View>
-        {waiting >= 2 && (
-          <View className="flex-row items-center">
-            <Text className="mr-2 text-xs font-bold text-ink-soft dark:text-night-soft">
-              Same time{"\n"}every week
-            </Text>
-            <Switch
-              value={weekly}
-              onValueChange={setWeekly}
-              trackColor={{ true: "#1F5C63", false: "#C9CDD6" }}
-              thumbColor="#FFFFFF"
-            />
-          </View>
-        )}
       </View>
+      {waiting >= 2 && (
+        <View className="mt-4 flex-row rounded-full bg-sand dark:bg-night p-1">
+          {[
+            { on: true, label: "Every week" },
+            { on: false, label: "Single dates" },
+          ].map((m) => {
+            const active = weekly === m.on;
+            return (
+              <TouchableOpacity
+                key={m.label}
+                onPress={() => setWeekly(m.on)}
+                className={`flex-1 h-9 rounded-full items-center justify-center ${active ? "bg-white dark:bg-night-raised" : ""}`}
+              >
+                <Text
+                  numberOfLines={1}
+                  className={`text-sm font-semibold ${active ? "text-ink dark:text-white" : "text-ink-soft dark:text-night-soft"}`}
+                >
+                  {m.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      )}
 
       {slots === null ? (
         <View className="py-10 items-center">
@@ -249,10 +260,7 @@ export default function LivePlanScheduler({
           </Text>
         ) : (
           <>
-            <Text className="mt-4 mb-2 text-sm font-extrabold text-ink dark:text-white">
-              Pick a day, then a time
-            </Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            <View className="mt-4 flex-row gap-1.5">
               {weekdays.map((d) => {
                 const sample = [...patterns.values()].find((p) => p.weekday === d)!;
                 const on = d === shownDay;
@@ -260,38 +268,34 @@ export default function LivePlanScheduler({
                   <TouchableOpacity
                     key={d}
                     onPress={() => setActiveDay(d)}
-                    className={`px-4 h-10 rounded-lg flex-row items-center border ${chip(on)}`}
+                    className={`flex-1 h-12 rounded-2xl items-center justify-center border ${chip(on)}`}
                   >
-                    <Text className={`font-bold ${chipText(on)}`}>{weekdayName(sample.times[0])}</Text>
+                    <Text numberOfLines={1} className={`text-sm font-semibold ${chipText(on)}`}>
+                      {weekdayName(sample.times[0])}
+                    </Text>
                     {pickedDays.has(d) && (
-                      <Feather name="check" size={13} color={on ? "#FFFFFF" : "#3A9590"} style={{ marginLeft: 4 }} />
+                      <Feather name="check" size={12} color={on ? "#FFFFFF" : "#3A9590"} />
                     )}
                   </TouchableOpacity>
                 );
               })}
-            </ScrollView>
-            <View className="mt-3 flex-row flex-wrap gap-2">
-              {dayPatterns.map((p) => {
-                const on = picks.includes(p.key);
-                const blocked = !on && !pickedDays.has(p.weekday) && remaining <= 0;
-                return (
-                  <TouchableOpacity
-                    key={p.key}
-                    onPress={() => pickPattern(p)}
-                    disabled={blocked}
-                    className={`px-4 h-11 rounded-lg items-center justify-center border ${chip(on)} ${blocked ? "bg-sand dark:bg-night" : ""}`}
-                  >
-                    <Text className={`font-bold ${chipText(on)}`}>{formatTime(new Date(p.times[0]).toISOString())}</Text>
-                  </TouchableOpacity>
-                );
-              })}
             </View>
+            <TimeGrid
+              times={dayPatterns.map((p) => ({
+                key: p.key,
+                ms: p.times[0],
+                on: picks.includes(p.key),
+                blocked: !picks.includes(p.key) && !pickedDays.has(p.weekday) && remaining <= 0,
+                onPress: () => pickPattern(p),
+              }))}
+            />
             {chosen.map((p) => (
               <View
                 key={p.key}
-                className="mt-3 flex-row items-center rounded-xl border border-line dark:border-night-line bg-white dark:bg-night-raised p-3"
+                className="mt-3 flex-row items-center rounded-2xl bg-primary-tint dark:bg-primary-night p-3"
               >
-                <View className="flex-1">
+                <Feather name="check-circle" size={18} color="#1F5C63" />
+                <View className="ml-3 flex-1">
                   <Text className="font-bold text-ink dark:text-white">
                     Every {weekdayName(p.times[0] ?? 0, true)} at {formatTime(new Date(p.times[0] ?? 0).toISOString())}
                   </Text>
@@ -316,10 +320,8 @@ export default function LivePlanScheduler({
         </Text>
       ) : (
         <>
-          <Text className="mt-4 mb-2 text-sm font-extrabold text-ink dark:text-white">
-            Pick dates and times, one a day
-          </Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          <ScrollView
+            className="mt-4" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {singleDays.map((d) => {
               const on = d.key === shownSingleDay;
               const date = new Date(d.ms);
@@ -327,7 +329,7 @@ export default function LivePlanScheduler({
                 <TouchableOpacity
                   key={d.key}
                   onPress={() => setSingleDay(d.key)}
-                  className={`w-16 py-2 rounded-xl items-center border ${chip(on)}`}
+                  className={`w-16 py-2 rounded-2xl items-center border ${chip(on)}`}
                 >
                   <Text className={`text-xs font-bold ${on ? "text-white" : "text-ink-soft dark:text-night-soft"}`}>
                     {weekdayName(d.ms)}
@@ -344,47 +346,89 @@ export default function LivePlanScheduler({
               );
             })}
           </ScrollView>
-          <View className="mt-3 flex-row flex-wrap gap-2">
-            {singleTimes.map((ms) => {
-              const on = singles.includes(ms);
-              return (
-                <TouchableOpacity
-                  key={ms}
-                  onPress={() => toggleSingle(ms)}
-                  className={`px-4 h-11 rounded-lg items-center justify-center border ${chip(on)}`}
-                >
-                  <Text className={`font-bold ${chipText(on)}`}>{formatTime(new Date(ms).toISOString())}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+          <TimeGrid
+            times={singleTimes.map((ms) => ({
+              key: String(ms),
+              ms,
+              on: singles.includes(ms),
+              blocked: false,
+              onPress: () => toggleSingle(ms),
+            }))}
+          />
         </>
       )}
 
-      <TouchableOpacity
-        onPress={book}
-        disabled={selected.length === 0 || booking}
-        className={`mt-5 py-3.5 rounded-lg items-center justify-center ${
-          selected.length === 0 || booking ? "bg-line dark:bg-night-raised" : "bg-primary-deep"
-        }`}
-      >
-        {booking ? (
-          <ActivityIndicator color="#FFFFFF" />
-        ) : (
-          <Text
-            className={`text-base font-extrabold ${selected.length === 0 ? "text-ink-soft dark:text-night-soft" : "text-white"}`}
-          >
-            {selected.length === 0
-              ? "Book classes"
-              : `Book ${selected.length} class${selected.length === 1 ? "" : "es"}`}
-          </Text>
-        )}
-      </TouchableOpacity>
-      {selected.length > 0 && remaining > 0 && (
-        <Text className="mt-2 text-xs text-center text-ink-soft dark:text-night-soft">
-          The other {remaining} stay paid. Pick their times any time.
-        </Text>
-      )}
+    </View>
+  );
+}
+
+type TimeOption = {
+  key: string;
+  ms: number;
+  on: boolean;
+  blocked: boolean;
+  onPress: () => void;
+};
+
+const PARTS = [
+  { label: "Morning", icon: "sunrise", until: 12 },
+  { label: "Afternoon", icon: "sun", until: 17 },
+  { label: "Evening", icon: "moon", until: 24 },
+] as const;
+
+// Open times for one day, split into morning, afternoon and evening, three to
+// a row so every chip has the same width.
+function TimeGrid({ times }: { times: TimeOption[] }) {
+  const groups = PARTS.map((part, i) => ({
+    ...part,
+    items: times.filter((t) => {
+      const h = new Date(t.ms).getHours();
+      return h < part.until && h >= (i === 0 ? 0 : PARTS[i - 1].until);
+    }),
+  })).filter((g) => g.items.length > 0);
+
+  return (
+    <View className="mt-2">
+      {groups.map((g) => (
+        <View key={g.label} className="mt-3">
+          <View className="mb-1.5 flex-row items-center">
+            <Feather name={g.icon} size={13} color="#7C8396" />
+            <Text className="ml-1.5 text-xs font-bold uppercase tracking-wide text-ink-soft dark:text-night-soft">
+              {g.label}
+            </Text>
+          </View>
+          <View className="flex-row flex-wrap -mx-1">
+            {g.items.map((t) => (
+              <View key={t.key} className="w-1/3 p-1">
+                <TouchableOpacity
+                  onPress={t.onPress}
+                  disabled={t.blocked}
+                  className={`h-11 rounded-full items-center justify-center border ${
+                    t.on
+                      ? "bg-primary-deep border-primary-deep"
+                      : t.blocked
+                        ? "bg-sand dark:bg-night border-line dark:border-night-line"
+                        : "bg-white dark:bg-night-raised border-line dark:border-night-line"
+                  }`}
+                >
+                  <Text
+                    numberOfLines={1}
+                    className={`text-sm font-semibold ${
+                      t.on
+                        ? "text-white"
+                        : t.blocked
+                          ? "text-ink-soft dark:text-night-soft"
+                          : "text-ink dark:text-white"
+                    }`}
+                  >
+                    {formatTime(new Date(t.ms).toISOString())}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            ))}
+          </View>
+        </View>
+      ))}
     </View>
   );
 }

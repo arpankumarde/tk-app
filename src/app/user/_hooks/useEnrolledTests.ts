@@ -14,7 +14,7 @@ export const useEnrolledTests = (token: string | null) => {
     try {
       setLoading(true);
       const response = await fetch(
-        `${BASE_URL}/_api/student/enrolled-tests?limit=10`,
+        `${BASE_URL}/_api/student/enrolled-tests?limit=50`,
         {
           headers: {
             Authorization: `Bearer ${token}`,

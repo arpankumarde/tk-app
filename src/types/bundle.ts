@@ -34,6 +34,7 @@ export interface BundleItem {
   id: number;
   title: string;
   slug?: string | null;
+  thumbnailUrl?: string | null;
   price: number;
   orderIndex: number;
   // course
@@ -50,6 +51,8 @@ export interface BundleTeacher {
   id: number;
   displayName: string;
   profilePicture: string | null;
+  slug?: string | null;
+  isVerified?: boolean;
 }
 
 export interface BundleDetails {

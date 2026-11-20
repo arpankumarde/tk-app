@@ -259,7 +259,7 @@ export default function WalletWithdrawl({
           ))}
         </View>
       ) : (
-        <View className="bg-white dark:bg-night p-8 rounded-3xl border border-line dark:border-night-line border-dashed items-center">
+        <View className="bg-sand dark:bg-night-raised px-6 py-10 rounded-3xl items-center">
           <Feather name="download" size={32} color="#A9B0C2" />
           <Text className="text-ink dark:text-night-soft font-extrabold text-base mt-3">
             No withdrawals yet

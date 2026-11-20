@@ -115,19 +115,27 @@ const CourseCard = ({ course }: CourseCardProps) => {
         <View className="flex-row items-center">
           {hasRatings && (
             <View className="flex-row items-center">
-              <Feather name="star" size={13} color="#F59E0B" />
-              <Text className="ml-1 text-butter dark:text-butter-light text-xs font-extrabold">
-                {ratingDisplay} ({course.ratingsCount})
+              <Feather name="star" size={13} color="#B86E00" />
+              <Text className="ml-1 text-ink dark:text-white text-sm font-extrabold">
+                {ratingDisplay}
+              </Text>
+              <Text className="ml-1 text-ink-soft dark:text-night-soft text-xs">
+                ({course.ratingsCount})
               </Text>
             </View>
           )}
         </View>
 
-        <Text
-          className={`text-mint dark:text-mint-light text-lg font-extrabold`}
-        >
-          {isFree ? "FREE" : `₹${formatInr(actualPrice)}`}
-        </Text>
+        <View className="flex-row items-baseline">
+          {actualPrice < course.price && (
+            <Text className="mr-2 text-xs text-ink-soft dark:text-night-soft line-through">
+              ₹{formatInr(course.price)}
+            </Text>
+          )}
+          <Text className="text-ink dark:text-white text-lg font-extrabold">
+            {isFree ? "Free" : `₹${formatInr(actualPrice)}`}
+          </Text>
+        </View>
       </View>
     </TouchableOpacity>
   );

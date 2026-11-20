@@ -121,28 +121,32 @@ const PurchasedProductCard = ({ product }: PurchasedProductCardProps) => {
     <>
       <TouchableOpacity
         onPress={() => router.push(`/(main)/product/${product.slug}` as any)}
-        className="bg-white dark:bg-night p-4 rounded-2xl border border-line dark:border-night-line shadow-sm flex-row items-center mb-4"
+        activeOpacity={0.8}
+        className="bg-white dark:bg-night-raised p-4 rounded-3xl border border-line dark:border-night-line flex-row items-center mb-3"
       >
+        <View className="w-11 h-11 rounded-2xl bg-butter-tint dark:bg-butter-night items-center justify-center mr-3">
+          <Feather name={hasMultipleFiles ? "layers" : "file-text"} size={20} color="#8F4E0E" />
+        </View>
         <View className="flex-1">
           <Text
-            className="text-ink dark:text-white font-extrabold text-lg mb-0.5"
-            numberOfLines={1}
+            className="text-ink dark:text-white font-semibold text-[15px] leading-5"
+            numberOfLines={2}
           >
             {product.title}
           </Text>
-          <Text className="text-ink-soft dark:text-night-soft font-bold text-xs mb-1">
-            By: {product.teacherName || "Testkart Expert"}
+          <Text className="text-ink-soft dark:text-night-soft text-xs mt-0.5 mb-1.5" numberOfLines={1}>
+            {product.teacherName || "Testkart Expert"}
           </Text>
           <View className="flex-row items-center self-start">
-            <View className="bg-sky-tint dark:bg-night-raised px-2.5 py-0.5 rounded-full">
-              <Text className="text-sky dark:text-sky-light font-bold text-[10px]">
+            <View className="bg-sand dark:bg-night px-2.5 py-0.5 rounded-full">
+              <Text className="text-ink-soft dark:text-night-soft font-semibold text-[11px]">
                 {displayCategory}
               </Text>
             </View>
             {hasMultipleFiles && (
-              <View className="ml-2 flex-row items-center bg-primary-tint dark:bg-night-raised px-2.5 py-0.5 rounded-full">
-                <Feather name="layers" size={10} color="#3A9590" />
-                <Text className="text-primary-deep dark:text-primary-light font-bold text-[10px] ml-1">
+              <View className="ml-2 flex-row items-center bg-sand dark:bg-night px-2.5 py-0.5 rounded-full">
+                <Feather name="layers" size={10} color="#4A5063" />
+                <Text className="text-ink-soft dark:text-night-soft font-semibold text-[11px] ml-1">
                   {product.fileCount} files
                 </Text>
               </View>
@@ -158,12 +162,12 @@ const PurchasedProductCard = ({ product }: PurchasedProductCardProps) => {
             }}
             accessibilityRole="button"
             accessibilityLabel={isSaved() ? "Saved on device" : "Save to device"}
-            className="ml-2 h-9 w-9 items-center justify-center rounded-xl border-2 border-primary bg-white dark:bg-night"
+            className="ml-2 h-10 w-10 items-center justify-center rounded-full bg-sand dark:bg-night"
           >
             <Feather
               name={isSaved() ? "check" : "download"}
               size={16}
-              color="#3A9590"
+              color="#1F5C63"
             />
           </TouchableOpacity>
         )}
@@ -177,14 +181,14 @@ const PurchasedProductCard = ({ product }: PurchasedProductCardProps) => {
               openReader();
             }
           }}
-          className="ml-2 bg-primary-deep px-4 py-2 rounded-xl flex-row items-center"
+          className="ml-2 bg-primary-deep px-4 h-10 rounded-full flex-row items-center"
         >
           <Feather
             name={hasMultipleFiles ? "folder" : "book-open"}
             size={14}
             color="#fff"
           />
-          <Text className="text-white font-bold text-xs ml-1">
+          <Text className="text-white font-semibold text-sm ml-1.5">
             {hasMultipleFiles ? "Files" : "Read"}
           </Text>
         </TouchableOpacity>

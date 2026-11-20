@@ -87,7 +87,7 @@ export default function WalletTransaction({
 }) {
   if (transactions.length === 0) {
     return (
-      <View className="bg-white dark:bg-night p-8 rounded-3xl border border-line dark:border-night-line border-dashed items-center">
+      <View className="bg-sand dark:bg-night-raised px-6 py-10 rounded-3xl items-center">
         <Feather name="inbox" size={32} color="#A9B0C2" />
         <Text className="text-ink-soft font-bold mt-2">
           No transactions yet

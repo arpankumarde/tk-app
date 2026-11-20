@@ -17,9 +17,12 @@ interface MockTestCardProps {
     teacherName?: string;
     teacherAvatarUrl?: string | null;
     teacherIsVerified?: boolean;
-    rating?: number | null;
+    rating?: number | string | null;
     reviewsCount?: number;
     views?: number;
+    totalTests?: number | null;
+    freeTestsCount?: number | null;
+    studentsEnrolled?: number | null;
   };
 }
 
@@ -36,13 +39,13 @@ const MockTestCard = ({ test }: MockTestCardProps) => {
     hasDiscount && test.price > 0
       ? Math.round(((test.price - actualPrice) / test.price) * 100)
       : null;
-  const hasRatings = (test.reviewsCount ?? 0) > 0;
-  const ratingDisplay =
-    typeof test.rating === "number"
-      ? Number.isInteger(test.rating)
-        ? String(test.rating)
-        : test.rating.toFixed(1)
-      : null;
+  const rating = test.rating == null ? 0 : Number(test.rating);
+  const hasRatings = rating > 0 && (test.reviewsCount ?? 0) > 0;
+  const facts = [
+    test.totalTests ? `${test.totalTests} ${test.totalTests === 1 ? "test" : "tests"}` : null,
+    test.freeTestsCount ? `${test.freeTestsCount} free` : null,
+    test.studentsEnrolled ? `${test.studentsEnrolled.toLocaleString("en-IN")} enrolled` : null,
+  ].filter(Boolean);
   const displayAuthor =
     test.teacherName || test.creatorName || "Testkart Expert";
   const teacherInitials =
@@ -120,24 +123,37 @@ const MockTestCard = ({ test }: MockTestCardProps) => {
         )}
       </View>
 
-      {/* Footer: views / rating (left) — price (right) */}
-      <View className="flex-row items-center justify-between px-5 py-4">
-        <View className="flex-row items-center">
-          {hasRatings && (
+      <View className="px-5 pt-3 pb-4">
+        {facts.length > 0 && (
+          <Text className="text-xs text-ink-soft dark:text-night-soft mb-2" numberOfLines={1}>
+            {facts.join(" · ")}
+          </Text>
+        )}
+        <View className="flex-row items-center justify-between">
+          {hasRatings ? (
             <View className="flex-row items-center">
-              <Feather name="star" size={13} color="#F59E0B" />
-              <Text className="ml-1 text-butter dark:text-butter-light text-xs font-extrabold">
-                {ratingDisplay} ({test.reviewsCount})
+              <Feather name="star" size={13} color="#B86E00" />
+              <Text className="ml-1 text-ink dark:text-white text-sm font-extrabold">
+                {rating.toFixed(1)}
+              </Text>
+              <Text className="ml-1 text-ink-soft dark:text-night-soft text-xs">
+                ({test.reviewsCount} {test.reviewsCount === 1 ? "review" : "reviews"})
               </Text>
             </View>
+          ) : (
+            <Text className="text-xs text-ink-soft dark:text-night-soft">New</Text>
           )}
+          <View className="flex-row items-baseline">
+            {hasDiscount && (
+              <Text className="mr-2 text-xs text-ink-soft dark:text-night-soft line-through">
+                ₹{formatInr(test.price)}
+              </Text>
+            )}
+            <Text className="text-ink dark:text-white text-lg font-extrabold">
+              {isFree ? "Free" : `₹${formatInr(actualPrice)}`}
+            </Text>
+          </View>
         </View>
-
-        <Text
-          className={`text-mint dark:text-mint-light text-lg font-extrabold`}
-        >
-          {isFree ? "FREE" : `₹${formatInr(actualPrice)}`}
-        </Text>
       </View>
     </TouchableOpacity>
   );

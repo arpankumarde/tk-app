@@ -9,9 +9,9 @@ import type {
   LivePackagesPayload as PackagesPayload,
 } from "@/types/live";
 import {
-  classLengthName,
   formatDayTime,
   formatRupees,
+  formatTime,
   liveGet,
   livePost,
 } from "@/utils/liveApi";
@@ -43,9 +43,10 @@ const joinOpen = (startIso: string, minutes: number, now: number) => {
   return now >= start - JOIN_BEFORE_MS && now <= start + minutes * 60000 + JOIN_AFTER_MS;
 };
 
-// The student's live classes: weekly plans, upcoming 1:1 classes (trial or
-// plan) with Join, Move and Cancel, the classes of their live courses, and
-// recent past 1:1 classes, where a class the teacher missed can be reported.
+// The student's live classes: class balance, shortcuts to tutors and live
+// courses, weekly plans, upcoming 1:1 and live course classes with Join, Move
+// and Cancel, their live courses, and recent past 1:1 classes, where a class
+// the teacher missed can be reported.
 // Join opens the classroom inside the app (app/user/classroom.tsx).
 export default function MyLiveClasses() {
   const { token } = useAuth();
@@ -107,16 +108,11 @@ export default function MyLiveClasses() {
 
   const plans = packages?.packages ?? [];
   const followUps = packages?.trialFollowUps ?? [];
-  const empty =
-    bookings.length === 0 &&
-    timetable.length === 0 &&
-    courses.length === 0 &&
-    plans.length === 0 &&
-    followUps.length === 0;
+  const balance = packages?.balance ?? 0;
 
   return (
     <SafeAreaView
-      edges={["top", "left", "right"]}
+      edges={["top", "left", "right", "bottom"]}
       className="flex-1 bg-paper dark:bg-night"
     >
       <DetailHeader title="My live classes" />
@@ -126,7 +122,8 @@ export default function MyLiveClasses() {
         </View>
       ) : (
         <ScrollView
-          contentContainerStyle={{ padding: 20, paddingBottom: 40, flexGrow: 1 }}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 20, paddingBottom: 40 }}
+          showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -138,193 +135,218 @@ export default function MyLiveClasses() {
           }
         >
           {!!error && (
-            <Text className="mb-4 text-sm font-bold text-red-700 dark:text-red-400">
-              {error}
-            </Text>
+            <View className="mb-4 flex-row items-center rounded-2xl bg-rose-tint dark:bg-rose-night px-4 py-3">
+              <Feather name="wifi-off" size={16} color="#9B3559" />
+              <Text className="ml-3 flex-1 text-sm font-semibold text-rose dark:text-rose-light">
+                {error}
+              </Text>
+            </View>
           )}
 
-          <Text className="text-sm leading-5 text-ink-soft dark:text-night-soft">
-            Join opens 10 minutes before a class starts. Allow the camera and
-            microphone when the class asks.
-          </Text>
+          {balance > 0 && (
+            <View className="mb-3 flex-row items-center rounded-[28px] bg-sage-tint dark:bg-night-raised px-5 py-4">
+              <View className="w-11 h-11 rounded-2xl bg-white/70 dark:bg-night items-center justify-center">
+                <Feather name="credit-card" size={20} color="#1E6B4F" />
+              </View>
+              <Text className="ml-4 flex-1 text-[16px] font-semibold text-sage dark:text-sage-light">
+                Class balance
+              </Text>
+              <Text className="text-[30px] font-light text-ink dark:text-white">
+                {formatRupees(balance)}
+              </Text>
+            </View>
+          )}
+
+          <View className="flex-row" style={{ gap: 12 }}>
+            <QuickTile
+              icon="users"
+              label="Find a tutor"
+              tint="bg-peach-tint dark:bg-peach-night"
+              color="#B23A1C"
+              onPress={() => router.push("/one-on-one" as any)}
+            />
+            <QuickTile
+              icon="play-circle"
+              label="Live courses"
+              tint="bg-sky-tint dark:bg-sky-night"
+              color="#2E598A"
+              onPress={() => router.push("/live-courses" as any)}
+            />
+          </View>
 
           {followUps.map((f) => (
-            <Callout
+            <TouchableOpacity
               key={f.bookingId}
-              icon="repeat"
-              title={`Keep learning with ${f.teacherName}`}
-              text="Your trial is done. Choose a weekly plan to keep going."
-              action="Choose a plan"
-              onAction={() =>
+              activeOpacity={0.8}
+              onPress={() =>
                 f.teacherSlug
                   ? router.push(`/tutor/${f.teacherSlug}` as any)
                   : router.push("/one-on-one" as any)
               }
-            />
+              className="mt-3 flex-row items-center rounded-3xl border border-line dark:border-night-line bg-white dark:bg-night-raised px-4 py-4"
+            >
+              <IconTile icon="repeat" tint="bg-primary-tint dark:bg-primary-night" color="#1F5C63" />
+              <View className="ml-3 flex-1">
+                <Text className="text-[15px] font-semibold text-ink dark:text-white" numberOfLines={1}>
+                  Continue with {f.teacherName}
+                </Text>
+                <Text className="mt-0.5 text-sm text-ink-soft dark:text-night-soft">
+                  Choose a weekly plan
+                </Text>
+              </View>
+              <Feather name="chevron-right" size={20} color="#7C8396" />
+            </TouchableOpacity>
           ))}
 
-          {(packages?.packages ?? []).length > 0 && (
+          {plans.length > 0 && (
             <Section title="Weekly plans">
-              {packages!.packages.map((p) => {
-                const due = p.status === "past_due" && p.renewal?.status === "failed";
-                const toPick = p.waitingCredits.length;
-                return (
-                  <TouchableOpacity
-                    key={p.id}
-                    onPress={() => router.push(`/user/live-plan/${p.id}` as any)}
-                    className="mb-3 rounded-xl border border-line dark:border-night-line bg-white dark:bg-night-raised p-4"
-                  >
-                    <View className="flex-row items-center">
-                      <Text className="flex-1 font-extrabold text-ink dark:text-white">
-                        {p.teacher.displayName}
-                      </Text>
-                      <Feather name="chevron-right" size={18} color="#7C8396" />
-                    </View>
-                    <Text className="mt-0.5 text-sm text-ink-soft dark:text-night-soft">
-                      {p.classesPerWeek} a week, {p.classMinutes} min
-                    </Text>
-                    {due ? (
-                      <Text className="mt-1 text-sm font-bold text-rose dark:text-rose-light">
-                        Payment due - open to pay and keep your class times
-                      </Text>
-                    ) : toPick > 0 ? (
-                      <Text className="mt-1 text-sm font-bold text-primary-deep dark:text-primary-light">
-                        {toPick} paid class{toPick > 1 ? "es" : ""} to book - pick times
-                      </Text>
-                    ) : null}
-                  </TouchableOpacity>
-                );
-              })}
+              <View className="rounded-3xl border border-line dark:border-night-line bg-white dark:bg-night-raised overflow-hidden">
+                {plans.map((p, i) => {
+                  const due = p.status === "past_due" && p.renewal?.status === "failed";
+                  const toPick = p.waitingCredits.length;
+                  return (
+                    <TouchableOpacity
+                      key={p.id}
+                      activeOpacity={0.7}
+                      onPress={() => router.push(`/user/live-plan/${p.id}` as any)}
+                      className={`flex-row items-center px-4 py-4 ${i > 0 ? "border-t border-line dark:border-night-line" : ""}`}
+                    >
+                      <IconTile icon="repeat" tint="bg-primary-tint dark:bg-primary-night" color="#1F5C63" />
+                      <View className="ml-3 flex-1">
+                        <Text className="text-[15px] font-semibold text-ink dark:text-white" numberOfLines={1}>
+                          {p.teacher.displayName}
+                        </Text>
+                        <Text className="mt-0.5 text-sm text-ink-soft dark:text-night-soft">
+                          {p.classesPerWeek} a week - {p.classMinutes} min
+                        </Text>
+                      </View>
+                      {due ? (
+                        <Pill tone="bad" icon="alert-circle" label="Pay now" />
+                      ) : toPick > 0 ? (
+                        <Pill tone="accent" icon="calendar" label={`${toPick} to book`} />
+                      ) : null}
+                      <Feather name="chevron-right" size={20} color="#7C8396" style={{ marginLeft: 6 }} />
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
             </Section>
           )}
 
-          {!!packages && packages.balance > 0 && (
-            <Text className="mt-4 text-sm font-bold text-ink dark:text-night-soft">
-              Live class balance: {formatRupees(packages.balance)}
-            </Text>
-          )}
-
-          {bookings.length > 0 && (
-            <Section title="1:1 classes">
-              {bookings.map((b) => {
-                const open = joinOpen(b.scheduledAt, b.durationMinutes, now);
-                const started = new Date(b.scheduledAt).getTime() <= now;
-                return (
+          <Section title="Upcoming">
+            {bookings.length === 0 && timetable.length === 0 ? (
+              <View className="flex-row items-center rounded-3xl bg-sand dark:bg-night-raised px-4 py-4">
+                <IconTile icon="calendar" tint="bg-white dark:bg-night" color="#7C8396" />
+                <Text className="ml-3 flex-1 text-[15px] text-ink-soft dark:text-night-soft">
+                  No classes booked
+                </Text>
+              </View>
+            ) : (
+              <>
+                {bookings.map((b) => {
+                  const started = new Date(b.scheduledAt).getTime() <= now;
+                  return (
+                    <ClassCard
+                      key={b.id}
+                      tag={b.kind === "trial" ? "Trial" : "1:1"}
+                      title={b.teacherName}
+                      startIso={b.scheduledAt}
+                      minutes={b.durationMinutes}
+                      now={now}
+                      onJoin={() => join("booking", b.id)}
+                      onMove={!started && b.freeChange ? () => setMoving(b) : undefined}
+                      onCancel={!started ? () => setCancelling(b) : undefined}
+                    />
+                  );
+                })}
+                {timetable.map((t) => (
                   <ClassCard
-                    key={b.id}
-                    tag={b.kind === "trial" ? "Trial" : "1:1"}
-                    title={`${classLengthName(b.durationMinutes)} with ${b.teacherName}`}
-                    when={`${formatDayTime(b.scheduledAt)} - ${b.durationMinutes} min`}
-                    joinable={open}
-                    onJoin={() => join("booking", b.id)}
-                    move={!started && b.freeChange ? () => setMoving(b) : undefined}
-                    secondary={!started ? "Cancel" : undefined}
-                    onSecondary={() => setCancelling(b)}
+                    key={t.classId}
+                    tag="Course"
+                    title={t.title}
+                    detail={t.courseTitle}
+                    startIso={t.startTime}
+                    minutes={t.durationMinutes}
+                    now={now}
+                    onJoin={() => join("group", t.classId)}
                   />
-                );
-              })}
-            </Section>
-          )}
+                ))}
+              </>
+            )}
+          </Section>
 
-          {timetable.length > 0 && (
-            <Section title="Live course classes">
-              {timetable.map((t) => (
-                <ClassCard
-                  key={t.classId}
-                  tag="Live course"
-                  title={t.title}
-                  subtitle={t.courseTitle}
-                  when={`${formatDayTime(t.startTime)} - ${t.durationMinutes} min`}
-                  joinable={joinOpen(t.startTime, t.durationMinutes, now)}
-                  onJoin={() => join("group", t.classId)}
-                />
-              ))}
+          {courses.length > 0 && (
+            <Section title="My live courses">
+              <View className="rounded-3xl border border-line dark:border-night-line bg-white dark:bg-night-raised overflow-hidden">
+                {courses.map((c, i) => (
+                  <TouchableOpacity
+                    key={c.id}
+                    activeOpacity={0.7}
+                    onPress={() => router.push(`/live-courses/${c.slug}` as any)}
+                    className={`flex-row items-center px-4 py-4 ${i > 0 ? "border-t border-line dark:border-night-line" : ""}`}
+                  >
+                    <IconTile icon="play-circle" tint="bg-sky-tint dark:bg-sky-night" color="#2E598A" />
+                    <View className="ml-3 flex-1">
+                      <Text className="text-[15px] font-semibold text-ink dark:text-white" numberOfLines={1}>
+                        {c.title}
+                      </Text>
+                      <Text className="mt-0.5 text-sm text-ink-soft dark:text-night-soft" numberOfLines={1}>
+                        {c.nextClass
+                          ? `Next ${formatDayTime(c.nextClass.startTime)}`
+                          : `${c.classesAttended}/${c.classesHeld} attended`}
+                      </Text>
+                    </View>
+                    <Feather name="chevron-right" size={20} color="#7C8396" />
+                  </TouchableOpacity>
+                ))}
+              </View>
             </Section>
           )}
 
           {past.length > 0 && (
-            <Section title="Past 1:1 classes">
-              {past.map((b) => (
-                <View
-                  key={b.id}
-                  className="mb-3 rounded-xl border border-line dark:border-night-line bg-white dark:bg-night-raised p-4"
-                >
-                  <Text className="font-extrabold text-ink dark:text-white" numberOfLines={1}>
-                    {classLengthName(b.durationMinutes)} with {b.teacherName}
-                  </Text>
-                  <Text className="mt-0.5 text-sm text-ink-soft dark:text-night-soft">
-                    {formatDayTime(b.scheduledAt)} - {pastStatus(b)}
-                  </Text>
-                  {b.issue ? (
-                    <Text className="mt-2 text-sm font-bold text-ink dark:text-night-soft">
-                      {b.issue.resolution
-                        ? `Report resolved: ${b.issue.resolution}`
-                        : "Reported - Testkart is looking into it"}
-                    </Text>
-                  ) : b.canReport ? (
-                    <TouchableOpacity onPress={() => setReporting(b)} className="mt-2 self-start">
-                      <Text className="font-bold text-primary-deep dark:text-primary-light">
-                        Teacher did not take this class? Report it
-                      </Text>
-                    </TouchableOpacity>
-                  ) : null}
-                </View>
-              ))}
-            </Section>
-          )}
-
-          {courses.length > 0 && (
-            <Section title="My live courses">
-              {courses.map((c) => (
-                <TouchableOpacity
-                  key={c.id}
-                  onPress={() => router.push(`/live-courses/${c.slug}` as any)}
-                  className="mb-3 rounded-xl border border-line dark:border-night-line bg-white dark:bg-night-raised p-4"
-                >
-                  <Text className="font-extrabold text-ink dark:text-white" numberOfLines={2}>
-                    {c.title}
-                  </Text>
-                  <Text className="mt-0.5 text-sm text-ink-soft dark:text-night-soft">
-                    {c.teacher.name} - {c.classesAttended} of {c.classesHeld} classes attended
-                  </Text>
-                  {c.nextClass && (
-                    <Text className="mt-1 text-sm font-bold text-ink dark:text-night-soft">
-                      Next: {formatDayTime(c.nextClass.startTime)}
-                    </Text>
-                  )}
-                </TouchableOpacity>
-              ))}
-            </Section>
-          )}
-
-          {empty && !error && (
-            <View className="flex-1 items-center justify-center py-12">
-              <View className="w-14 h-14 rounded-full bg-primary-tint dark:bg-primary-night items-center justify-center">
-                <Feather name="video" size={24} color="#3A9590" />
+            <Section title="Past classes">
+              <View className="rounded-3xl border border-line dark:border-night-line bg-white dark:bg-night-raised overflow-hidden">
+                {past.map((b, i) => {
+                  const status = pastStatus(b);
+                  return (
+                    <View
+                      key={b.id}
+                      className={`flex-row items-center px-4 py-3.5 ${i > 0 ? "border-t border-line dark:border-night-line" : ""}`}
+                    >
+                      <DateTile iso={b.scheduledAt} muted />
+                      <View className="ml-3 flex-1">
+                        <Text className="text-[15px] font-semibold text-ink dark:text-white" numberOfLines={1}>
+                          {b.teacherName}
+                        </Text>
+                        <View className="mt-1 flex-row items-center">
+                          <Pill tone={status.tone} label={status.label} />
+                          {!!b.issue && (
+                            <Pill
+                              tone="plain"
+                              icon="flag"
+                              label={b.issue.resolution ? "Resolved" : "Reported"}
+                              style={{ marginLeft: 6 }}
+                            />
+                          )}
+                        </View>
+                      </View>
+                      {!b.issue && b.canReport && (
+                        <TouchableOpacity
+                          onPress={() => setReporting(b)}
+                          accessibilityLabel="Report a missed class"
+                          className="ml-2 flex-row items-center px-3 h-9 rounded-full bg-sand dark:bg-night"
+                        >
+                          <Feather name="flag" size={14} color="#4A5063" />
+                          <Text className="ml-1.5 text-sm font-semibold text-ink dark:text-white">
+                            Report
+                          </Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                  );
+                })}
               </View>
-              <Text className="mt-4 text-lg font-extrabold text-ink dark:text-white">
-                No live classes yet
-              </Text>
-              <Text className="mt-1 text-sm text-center text-ink-soft dark:text-night-soft">
-                Book a 1:1 trial with a tutor or join a live course.
-              </Text>
-              <View className="flex-row gap-3 mt-5">
-                <TouchableOpacity
-                  onPress={() => router.push("/one-on-one" as any)}
-                  className="px-5 h-11 rounded-lg items-center justify-center bg-primary-deep"
-                >
-                  <Text className="text-white font-bold">Find a tutor</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={() => router.push("/live-courses" as any)}
-                  className="px-5 h-11 rounded-lg items-center justify-center border border-line dark:border-night-line"
-                >
-                  <Text className="text-ink dark:text-night-soft font-bold">
-                    Live courses
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
+            </Section>
           )}
         </ScrollView>
       )}
@@ -360,38 +382,95 @@ export default function MyLiveClasses() {
   );
 }
 
+type IconName = React.ComponentProps<typeof Feather>["name"];
+
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <View className="mt-7">
-      <Text className="mb-3 text-lg font-extrabold text-ink dark:text-white">{title}</Text>
+    <View className="mt-8">
+      <Text className="mb-3 px-1 text-[22px] font-bold text-ink dark:text-white">{title}</Text>
       {children}
     </View>
   );
 }
 
-function Callout({
+function IconTile({ icon, tint, color }: { icon: IconName; tint: string; color: string }) {
+  return (
+    <View className={`w-11 h-11 rounded-2xl items-center justify-center ${tint}`}>
+      <Feather name={icon} size={20} color={color} />
+    </View>
+  );
+}
+
+function QuickTile({
   icon,
-  title,
-  text,
-  action,
-  onAction,
+  label,
+  tint,
+  color,
+  onPress,
 }: {
-  icon: "repeat" | "calendar";
-  title: string;
-  text: string;
-  action: string;
-  onAction: () => void;
+  icon: IconName;
+  label: string;
+  tint: string;
+  color: string;
+  onPress: () => void;
 }) {
   return (
-    <View className="mt-4 rounded-xl border border-line dark:border-night-line bg-white dark:bg-night-raised p-4">
-      <View className="flex-row items-center">
-        <Feather name={icon} size={16} color="#3A9590" />
-        <Text className="ml-2 font-extrabold text-ink dark:text-white flex-1">{title}</Text>
-      </View>
-      <Text className="mt-1 text-sm text-ink-soft dark:text-night-soft">{text}</Text>
-      <TouchableOpacity onPress={onAction} className="mt-3 self-start">
-        <Text className="font-bold text-primary-deep dark:text-primary-light">{action}</Text>
-      </TouchableOpacity>
+    <TouchableOpacity
+      activeOpacity={0.8}
+      onPress={onPress}
+      className="flex-1 flex-row items-center rounded-3xl bg-sand dark:bg-night-raised px-4 py-4"
+    >
+      <IconTile icon={icon} tint={tint} color={color} />
+      <Text className="ml-3 flex-1 text-[15px] font-semibold text-ink dark:text-white" numberOfLines={1}>
+        {label}
+      </Text>
+    </TouchableOpacity>
+  );
+}
+
+type Tone = "good" | "bad" | "plain" | "accent";
+
+const PILL: Record<Tone, { box: string; text: string; icon: string }> = {
+  good: { box: "bg-mint-tint dark:bg-mint-night", text: "text-mint dark:text-mint-light", icon: "#1E6B4F" },
+  bad: { box: "bg-rose-tint dark:bg-rose-night", text: "text-rose dark:text-rose-light", icon: "#9B3559" },
+  plain: { box: "bg-sand dark:bg-night", text: "text-ink-soft dark:text-night-soft", icon: "#4A5063" },
+  accent: {
+    box: "bg-primary-tint dark:bg-primary-night",
+    text: "text-primary-deep dark:text-primary-light",
+    icon: "#1F5C63",
+  },
+};
+
+function Pill({
+  tone,
+  label,
+  icon,
+  style,
+}: {
+  tone: Tone;
+  label: string;
+  icon?: IconName;
+  style?: { marginLeft?: number };
+}) {
+  const p = PILL[tone];
+  return (
+    <View style={style} className={`flex-row items-center self-start px-2 py-0.5 rounded-full ${p.box}`}>
+      {!!icon && <Feather name={icon} size={11} color={p.icon} style={{ marginRight: 4 }} />}
+      <Text className={`text-xs font-semibold ${p.text}`}>{label}</Text>
+    </View>
+  );
+}
+
+function DateTile({ iso, muted }: { iso: string; muted?: boolean }) {
+  const d = new Date(iso);
+  const tone = muted ? "bg-sand dark:bg-night" : "bg-peach-tint dark:bg-peach-night";
+  const strong = muted ? "text-ink dark:text-white" : "text-peach dark:text-peach-light";
+  return (
+    <View className={`w-12 py-1.5 rounded-2xl items-center ${tone}`}>
+      <Text className={`text-[10px] font-semibold uppercase ${strong}`}>
+        {d.toLocaleDateString("en-IN", { month: "short" })}
+      </Text>
+      <Text className={`text-lg font-bold leading-6 ${strong}`}>{d.getDate()}</Text>
     </View>
   );
 }
@@ -399,60 +478,82 @@ function Callout({
 function ClassCard({
   tag,
   title,
-  subtitle,
-  when,
-  joinable,
+  detail,
+  startIso,
+  minutes,
+  now,
   onJoin,
-  move,
-  secondary,
-  onSecondary,
+  onMove,
+  onCancel,
 }: {
   tag: string;
   title: string;
-  subtitle?: string;
-  when: string;
-  joinable: boolean;
+  detail?: string;
+  startIso: string;
+  minutes: number;
+  now: number;
   onJoin: () => void;
-  move?: () => void;
-  secondary?: string;
-  onSecondary?: () => void;
+  onMove?: () => void;
+  onCancel?: () => void;
 }) {
+  const start = new Date(startIso).getTime();
+  const joinable = joinOpen(startIso, minutes, now);
+  const opensAt = new Date(start - JOIN_BEFORE_MS).toISOString();
+  const joinLabel = joinable ? "Join now" : now < start ? `Opens ${formatTime(opensAt)}` : "Ended";
+  const weekday = new Date(startIso).toLocaleDateString("en-IN", { weekday: "short" });
+
   return (
-    <View className="mb-3 rounded-xl border border-line dark:border-night-line bg-white dark:bg-night-raised p-4">
-      <View className="self-start px-2 py-0.5 rounded-md bg-peach-tint dark:bg-peach-night">
-        <Text className="text-[11px] font-extrabold uppercase tracking-wide text-peach dark:text-peach-light">
-          {tag}
-        </Text>
+    <View className="mb-3 rounded-3xl border border-line dark:border-night-line bg-white dark:bg-night-raised p-4">
+      <View className="flex-row items-center">
+        <DateTile iso={startIso} />
+        <View className="ml-3 flex-1">
+          <Text className="text-[15px] font-semibold text-ink dark:text-white" numberOfLines={1}>
+            {title}
+          </Text>
+          <View className="mt-1 flex-row items-center">
+            <Feather name="clock" size={12} color="#7C8396" />
+            <Text className="ml-1 text-sm text-ink-soft dark:text-night-soft" numberOfLines={1}>
+              {weekday} {formatTime(startIso)} - {minutes} min
+            </Text>
+          </View>
+          {!!detail && (
+            <Text className="mt-0.5 text-xs text-ink-soft dark:text-night-soft" numberOfLines={1}>
+              {detail}
+            </Text>
+          )}
+        </View>
+        <Pill tone="plain" label={tag} />
       </View>
-      <Text className="mt-2 font-extrabold text-ink dark:text-white" numberOfLines={2}>
-        {title}
-      </Text>
-      {!!subtitle && (
-        <Text className="mt-0.5 text-sm text-ink-soft dark:text-night-soft" numberOfLines={1}>
-          {subtitle}
-        </Text>
-      )}
-      <Text className="mt-1 text-sm font-bold text-ink dark:text-night-soft">{when}</Text>
-      <View className="mt-3 flex-row items-center gap-3">
+      <View className="mt-4 flex-row items-center" style={{ gap: 8 }}>
         <TouchableOpacity
           onPress={onJoin}
           disabled={!joinable}
-          className={`px-4 h-10 rounded-lg items-center justify-center ${joinable ? "bg-primary-deep" : "bg-sand dark:bg-night"}`}
+          className={`flex-1 h-11 rounded-full flex-row items-center justify-center ${joinable ? "bg-primary-deep" : "bg-sand dark:bg-night"}`}
         >
+          <Feather name={joinable ? "video" : "lock"} size={15} color={joinable ? "#FFFFFF" : "#7C8396"} />
           <Text
-            className={`font-bold ${joinable ? "text-white" : "text-ink-soft dark:text-night-soft"}`}
+            numberOfLines={1}
+            className={`ml-2 text-sm font-semibold ${joinable ? "text-white" : "text-ink-soft dark:text-night-soft"}`}
           >
-            {joinable ? "Join class" : "Join opens 10 min before"}
+            {joinLabel}
           </Text>
         </TouchableOpacity>
-        {!!move && (
-          <TouchableOpacity onPress={move} className="px-3 h-10 justify-center">
-            <Text className="font-bold text-primary-deep dark:text-primary-light">Move</Text>
+        {!!onMove && (
+          <TouchableOpacity
+            onPress={onMove}
+            accessibilityLabel="Move class"
+            className="w-11 h-11 rounded-full items-center justify-center border border-line dark:border-night-line"
+          >
+            <Feather name="calendar" size={17} color="#1F5C63" />
           </TouchableOpacity>
         )}
-        {!!secondary && (
-          <TouchableOpacity onPress={onSecondary} className="px-3 h-10 justify-center">
-            <Text className="font-bold text-red-700 dark:text-red-400">{secondary}</Text>
+        {!!onCancel && (
+          <TouchableOpacity
+            onPress={onCancel}
+            accessibilityLabel="Cancel class"
+            className="w-11 h-11 rounded-full items-center justify-center border border-line dark:border-night-line"
+          >
+            <Feather name="x" size={18} color="#B42318" />
           </TouchableOpacity>
         )}
       </View>
@@ -491,7 +592,7 @@ function CancelSheet({
         result.credit === "spent"
           ? "It was too late to cancel without charge, so this class is counted as used."
           : result.credit === "unscheduled"
-            ? "The class is back in your plan. Pick a new time on the website."
+            ? "The class is back in your plan. Pick a new time from your weekly plan."
             : result.credit === "released"
               ? "Its price is now in your live class balance for your next booking."
               : "The class is cancelled.";
@@ -557,13 +658,15 @@ function CancelSheet({
   );
 }
 
-const pastStatus = (b: LiveBooking) => {
-  if (b.status === "completed") return "Done";
+const pastStatus = (b: LiveBooking): { label: string; tone: Tone } => {
+  if (b.status === "completed") return { label: "Done", tone: "good" };
   if (b.status === "no_show") {
-    return b.noShowParty === "teacher" ? "Teacher did not join" : "Marked as missed";
+    return b.noShowParty === "teacher"
+      ? { label: "Teacher did not join", tone: "bad" }
+      : { label: "Marked as missed", tone: "bad" };
   }
-  if (b.status === "cancelled") return "Cancelled";
-  return "Ended";
+  if (b.status === "cancelled") return { label: "Cancelled", tone: "plain" };
+  return { label: "Ended", tone: "plain" };
 };
 
 function ReportSheet({

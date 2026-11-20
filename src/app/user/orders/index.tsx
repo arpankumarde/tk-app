@@ -145,11 +145,7 @@ export default function OrdersScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 100 }}
       >
-        <View className="px-6 pt-6 pb-2">
-          <Text className="text-ink-soft dark:text-night-soft font-semibold text-sm mb-6">
-            Your purchase history
-          </Text>
-        </View>
+        <View className="h-5" />
 
         <View className="px-6">
           {loading ? (
@@ -228,7 +224,7 @@ export default function OrdersScreen() {
               )}
             </>
           ) : (
-            <View className="bg-white dark:bg-night p-12 rounded-3xl border border-line dark:border-night-line border-dashed items-center">
+            <View className="bg-sand dark:bg-night-raised px-6 py-10 rounded-3xl items-center">
               <Feather name="shopping-cart" size={40} color="#A9B0C2" />
               <Text className="text-ink dark:text-white font-bold mt-3 text-base">
                 No orders yet

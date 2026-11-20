@@ -63,6 +63,7 @@ function parsePath(input: string): { pathname: string; search: string } {
     s = slashIdx >= 0 ? s.slice(slashIdx) : "/";
   }
   if (!s.startsWith("/")) s = `/${s}`;
+  if (s === "/--" || s.startsWith("/--/")) s = s.slice(3) || "/";
   const qIdx = s.indexOf("?");
   const hIdx = s.indexOf("#");
   let endIdx = s.length;

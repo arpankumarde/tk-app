@@ -3,6 +3,16 @@ import BottomTabs from "@/components/BottomTabs";
 import DetailHeader from "@/components/DetailHeader";
 import BundleCrossSell from "@/components/BundleCrossSell";
 import DocumentViewer from "@/components/DocumentViewer";
+import DetailHero from "@/components/detail/DetailHero";
+import DetailSection from "@/components/detail/DetailSection";
+import DisclaimerNote from "@/components/detail/DisclaimerNote";
+import ExpandableRichText from "@/components/detail/ExpandableRichText";
+import GlanceGrid from "@/components/detail/GlanceGrid";
+import HowItWorks from "@/components/detail/HowItWorks";
+import PriceBar from "@/components/detail/PriceBar";
+import RelatedRail, { type RelatedItem } from "@/components/detail/RelatedRail";
+import ReviewsSection, { type ReviewItem } from "@/components/detail/ReviewsSection";
+import TeacherCard from "@/components/detail/TeacherCard";
 import {
   getYouTubeEmbedUrl,
   getYouTubePlayerHTML,
@@ -14,12 +24,11 @@ import { useAddToCart } from "@/hooks/useAddToCart";
 import { useBuildShareUrl } from "@/hooks/useBuildShareUrl";
 import { useSecureModal } from "@/hooks/useSecureModal";
 import Feather from "@react-native-vector-icons/feather";
-import MaterialIcons from "@react-native-vector-icons/material-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import * as ScreenOrientation from "expo-screen-orientation";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useColorScheme } from "nativewind";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -32,6 +41,9 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
+
+const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
+const SECTIONS_PREVIEW = 4;
 
 export type CourseStatus = "published" | "draft" | "archived";
 export type CourseLevel = "beginner" | "intermediate" | "advanced";
@@ -55,8 +67,8 @@ export interface Lesson {
   durationMinutes: number | null;
   isPreview: boolean;
   orderIndex: number;
-  contentUrl?: string; // present for pdf lessons
-  textContent?: string | null; // present for text lessons
+  contentUrl?: string;
+  textContent?: string | null;
 }
 
 export interface Section {
@@ -70,6 +82,17 @@ export interface Section {
   lessons: Lesson[];
 }
 
+interface CourseReview {
+  id: number;
+  rating: number;
+  reviewText: string | null;
+  teacherReply: string | null;
+  createdAt: string | null;
+  userId: number;
+  reviewerName: string;
+  reviewerAvatarUrl: string | null;
+}
+
 export interface Course {
   id: number;
   teacherId: number;
@@ -77,39 +100,52 @@ export interface Course {
   description: string;
   thumbnailUrl: string | null;
   thumbnailImageUrl: string | null;
-  thumbnailFileId: string | null;
-  thumbnailImageFileId: string | null;
   introVideoUrl: string | null;
-  introVideoFileId: string | null;
   price: number;
+  discountPrice: number | null;
   status: CourseStatus;
-  level: CourseLevel;
+  level: CourseLevel | null;
   estimatedDurationMinutes: number;
-  createdAt: string;
-  updatedAt: string;
-  publishedAt: string | null;
   slug: string;
   language: string;
-  teacherDisplayName: string;
-  teacherProfilePicture: string | null;
+  languages?: string[] | null;
+  examName?: string | null;
+  rating: number | string | null;
+  reviewsCount: number | null;
   teacherIsVerified: boolean;
   teacherAcademyName?: string | null;
   teacherBio?: string | null;
   teacher: Teacher;
   sections: Section[];
+  reviews?: CourseReview[];
   isEnrolled: boolean;
   disclaimer: string | null;
 }
 
+const LESSON_ICON = {
+  video: "play-circle",
+  pdf: "file-text",
+  text: "align-left",
+} as const;
+
+const formatMinutes = (total: number) => {
+  if (total < 60) return `${total} min`;
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return m ? `${h} h ${m} min` : `${h} h`;
+};
+
 const CourseDetails = () => {
   const { slug } = useLocalSearchParams();
   const { colorScheme } = useColorScheme();
-  const kindFg = tintColors(KindTint.course, colorScheme).fg;
+  const kind = tintColors(KindTint.course, colorScheme);
   const { user, token } = useAuth();
   const [loading, setLoading] = useState(true);
   const [course, setCourse] = useState<Course | null>(null);
+  const [related, setRelated] = useState<RelatedItem[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [expandedModules, setExpandedModules] = useState<number[]>([0]);
+  const [showAllSections, setShowAllSections] = useState(false);
   const [selectedLesson, setSelectedLesson] = useState<Lesson | null>(null);
   const lessonModal = useSecureModal("course-preview-lesson");
   const [showIntroVideo, setShowIntroVideo] = useState(false);
@@ -122,18 +158,17 @@ const CourseDetails = () => {
   }>({ visible: false, success: false });
   const { addToCart, adding: addingToCart } = useAddToCart();
   const buildShareUrl = useBuildShareUrl();
+  const scrollRef = useRef<ScrollView>(null);
+  const reviewsY = useRef(0);
 
-  const introPlayer = useVideoPlayer(
-    course?.introVideoUrl ?? null,
-    (player) => {
-      player.loop = false;
-    },
-  );
+  const introPlayer = useVideoPlayer(course?.introVideoUrl ?? null, (player) => {
+    player.loop = false;
+  });
 
   const handleShare = async () => {
     try {
       await Share.share({
-        message: `Check out this course: ${course?.title}\n${buildShareUrl(`${process.env.EXPO_PUBLIC_BASE_URL}/course/${course?.slug}`)}`,
+        message: `Check out this course: ${course?.title}\n${buildShareUrl(`${BASE_URL}/course/${course?.slug}`)}`,
       });
     } catch (error: any) {
       console.error(error.message);
@@ -147,29 +182,20 @@ const CourseDetails = () => {
     }
     try {
       setEnrolling(true);
-      const res = await fetch(
-        `${process.env.EXPO_PUBLIC_BASE_URL}/_api/courses/enroll-free`,
-        {
-          method: "POST",
-          credentials: "omit",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ json: { courseId: course?.id } }),
+      const res = await fetch(`${BASE_URL}/_api/courses/enroll-free`, {
+        method: "POST",
+        credentials: "omit",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
-      );
+        body: JSON.stringify({ json: { courseId: course?.id } }),
+      });
       const data = await res.json();
-      console.log(data, course?.id);
       if (data.json?.success) {
         setCourse((prev) => (prev ? { ...prev, isEnrolled: true } : prev));
-        setEnrollResult({
-          visible: true,
-          success: true,
-          enrollmentId: data.json.enrollmentId,
-        });
+        setEnrollResult({ visible: true, success: true, enrollmentId: data.json.enrollmentId });
       } else {
-        console.error("Enrollment failed:", data.json?.error);
         setEnrollResult({
           visible: true,
           success: false,
@@ -194,75 +220,67 @@ const CourseDetails = () => {
   };
 
   useEffect(() => {
-    const isVideoActive =
-      showIntroVideo || selectedLesson?.contentType === "video";
+    const isVideoActive = showIntroVideo || selectedLesson?.contentType === "video";
     if (isVideoActive) {
       ScreenOrientation.unlockAsync();
     } else {
-      ScreenOrientation.lockAsync(
-        ScreenOrientation.OrientationLock.PORTRAIT_UP,
-      );
+      ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
     }
     return () => {
-      ScreenOrientation.lockAsync(
-        ScreenOrientation.OrientationLock.PORTRAIT_UP,
-      );
+      ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
     };
   }, [showIntroVideo, selectedLesson]);
 
-  useEffect(() => {
-    const fetchCourseDetails = async () => {
+  const loadRelated = useCallback(async (courseId: number) => {
+    try {
+      const res = await fetch(`${BASE_URL}/_api/courses/related?courseId=${courseId}&limit=6`);
+      const data = await res.json();
+      const list: any[] = (data.json || data).courses || [];
+      setRelated(
+        list.map((c) => ({
+          id: c.id,
+          title: c.title,
+          href: `/course/${c.slug}`,
+          imageUrl: c.thumbnailImageUrl || c.thumbnailUrl,
+          price: Number(c.price),
+          discountPrice: c.discountPrice == null ? null : Number(c.discountPrice),
+          rating: c.avgRating,
+          ratingsCount: c.ratingsCount,
+          teacherName: c.teacherName,
+        })),
+      );
+    } catch {
+      setRelated([]);
+    }
+  }, []);
+
+  const fetchCourseDetails = useCallback(
+    async (quiet = false) => {
       try {
-        setLoading(true);
-        const fetchUrl = `${process.env.EXPO_PUBLIC_BASE_URL}/_api/courses/details?slug=${slug}`;
-        console.log("Fetching course details from:", fetchUrl);
-
-        const response = await fetch(fetchUrl);
+        if (!quiet) setLoading(true);
+        const response = await fetch(`${BASE_URL}/_api/courses/details?slug=${slug}`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
         const data = await response.json();
-
-        // Robust extraction handle nested json, data, or direct fields
         const payload = data.json || data;
-
-        // Determine if payload is the course itself or contains it
-        let details = null;
-        if (payload.id && payload.slug && payload.title) {
-          details = payload; // Payload IS the course
-        } else {
-          details =
-            payload.course ||
-            payload.data?.course ||
-            (Array.isArray(payload.courses) ? payload.courses[0] : null);
+        if (!payload?.id || !payload?.slug) {
+          throw new Error(payload?.error || "Course not found");
         }
-
-        const apiError =
-          payload.error || payload.data?.error || payload.message;
-
-        // if (details) {
-        //   console.log("Course ID:", details.id, "Title:", details.title);
-        // }
-
-        if (!details) {
-          console.warn(
-            "No course details found. Full keys:",
-            Object.keys(data),
-            "Payload keys:",
-            Object.keys(payload),
-          );
-          throw new Error(apiError || "Course not found");
-        }
-        // console.log(details);
-        setCourse(details);
-        // console.log(details);
+        setCourse(payload);
+        if (!quiet) loadRelated(payload.id);
       } catch (err: any) {
         console.error("Fetch Course Error:", err);
         setError(err.message || "Failed to load course details.");
       } finally {
         setLoading(false);
       }
-    };
+    },
+    [slug, token, loadRelated],
+  );
 
+  useEffect(() => {
     if (slug) fetchCourseDetails();
-  }, [slug]);
+  }, [slug, fetchCourseDetails]);
 
   const getVideoPlayerHTML = (url: string) => `<!DOCTYPE html>
 <html><head>
@@ -277,11 +295,14 @@ const CourseDetails = () => {
 </body></html>`;
 
   const toggleModule = (index: number) => {
-    if (expandedModules.includes(index)) {
-      setExpandedModules(expandedModules.filter((i) => i !== index));
-    } else {
-      setExpandedModules([...expandedModules, index]);
-    }
+    setExpandedModules((prev) =>
+      prev.includes(index) ? prev.filter((i) => i !== index) : [...prev, index],
+    );
+  };
+
+  const openLesson = (lesson: Lesson) => {
+    setSelectedLesson(lesson);
+    lessonModal.open();
   };
 
   if (loading) {
@@ -298,71 +319,62 @@ const CourseDetails = () => {
         <Text className="w-full text-xl font-bold text-ink dark:text-white mb-4 text-center">
           {error || "Something went wrong"}
         </Text>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          className="px-6 py-3 bg-primary-deep rounded-lg"
-        >
+        <TouchableOpacity onPress={() => router.back()} className="px-6 py-3 bg-primary-deep rounded-lg">
           <Text className="text-white font-bold">Go Back</Text>
         </TouchableOpacity>
       </SafeAreaView>
     );
   }
 
-  const isFree = course.price === 0;
+  const price = Number(course.price) || 0;
+  const discount = course.discountPrice == null ? null : Number(course.discountPrice);
+  const payPrice = discount !== null && discount < price ? discount : price;
+  const isFree = payPrice === 0;
+  const sections = course.sections || [];
+  const allLessons = sections.flatMap((s) => s.lessons || []);
+  const videoCount = allLessons.filter((l) => l.contentType === "video").length;
+  const docCount = allLessons.filter((l) => l.contentType !== "video").length;
+  const lessonMinutes = allLessons.reduce((sum, l) => sum + (l.durationMinutes || 0), 0);
+  const totalMinutes = lessonMinutes || course.estimatedDurationMinutes || 0;
+  const previewLessons = allLessons.filter((l) => l.isPreview);
+  const visibleSections = showAllSections ? sections : sections.slice(0, SECTIONS_PREVIEW);
+  const rating = course.rating == null ? null : Number(course.rating);
+  const reviews: ReviewItem[] = (course.reviews || []).map((r) => ({
+    id: r.id,
+    rating: Number(r.rating),
+    reviewText: r.reviewText,
+    reviewerName: r.reviewerName,
+    reviewerAvatarUrl: r.reviewerAvatarUrl,
+    createdAt: r.createdAt,
+    teacherReply: r.teacherReply,
+    userId: r.userId,
+  }));
+  const languageLabel =
+    course.languages && course.languages.length > 0
+      ? course.languages.join(", ")
+      : course.language?.trim();
+  const teacherName = course.teacher?.displayName || "Educator";
+
+  const ctaLabel = course.isEnrolled ? "Continue learning" : isFree ? "Enroll free" : "Buy now";
+  const onCta = course.isEnrolled
+    ? () => router.push({ pathname: "/user/courses/[id]", params: { id: String(course.id) } })
+    : isFree
+      ? handleFreeEnroll
+      : async () => {
+          const result = await addToCart(course.id, "course");
+          if (result.success) {
+            router.push("/user/cart");
+          } else {
+            setEnrollResult({ visible: true, success: false, message: result.message });
+          }
+        };
 
   return (
     <SafeAreaView className="flex-1 bg-paper dark:bg-night" edges={["top"]}>
       <DetailHeader title="Course" onShare={handleShare} />
-      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-        <View className="px-6 pt-5 flex-row">
-          <View className="bg-sky-tint dark:bg-sky-night px-3 py-1.5 rounded-md flex-row items-center">
-            <Feather name="bar-chart" size={12} color={colorScheme === "dark" ? "#9CC0D0" : "#2E598A"} />
-            <Text
-              className="text-sky dark:text-night-soft text-xs font-bold ml-1.5 capitalize"
-              numberOfLines={1}
-            >
-              {course.level}
-            </Text>
-          </View>
-        </View>
-
-        {/* Course Main Title & Info */}
-        <View className="px-6 pt-2 pb-2">
-          <Text className="text-3xl font-extrabold text-ink dark:text-white leading-[42px] mb-4">
-            {course.title}
-          </Text>
-
-          <View className="flex-row items-center flex-wrap mb-2">
-            <Text className="text-ink-soft dark:text-night-soft text-sm font-bold">
-              Created by{" "}
-            </Text>
-            <TouchableOpacity
-              onPress={() => {
-                if (course?.teacher?.slug) {
-                  router.push(`/expert/${course.teacher.slug}` as any);
-                }
-              }}
-              disabled={!course?.teacher?.slug}
-              className="flex-row items-center"
-            >
-              <Text className="text-primary-deep dark:text-primary-light font-bold text-sm">
-                {course?.teacher?.displayName}
-              </Text>
-              {course?.teacherIsVerified && (
-                <MaterialIcons
-                  name="verified"
-                  size={14}
-                  color="#22C55E"
-                  className="ml-1"
-                />
-              )}
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Video Preview Section */}
-        <View className="px-6 mb-8">
-          <View className="aspect-video w-full rounded-xl overflow-hidden bg-sand dark:bg-night-raised relative shadow-2xl">
+      <ScrollView ref={scrollRef} className="flex-1" showsVerticalScrollIndicator={false}>
+        <View className="px-5 pt-4">
+          <View className="aspect-video w-full rounded-2xl overflow-hidden bg-sand dark:bg-night-raised">
             {showIntroVideo && course.introVideoUrl ? (
               <VideoView
                 player={introPlayer}
@@ -373,376 +385,318 @@ const CourseDetails = () => {
             ) : (
               <>
                 <Image
-                  source={{
-                    uri: course?.thumbnailImageUrl || Placeholder.COURSE,
-                  }}
+                  source={{ uri: course.thumbnailImageUrl || course.thumbnailUrl || Placeholder.COURSE }}
                   className="w-full h-full"
                   resizeMode="cover"
                 />
-
                 {course.introVideoUrl && (
-                  <View className="absolute inset-0 bg-black/20 items-center justify-center">
-                    <TouchableOpacity
-                      onPress={() => {
-                        setShowIntroVideo(true);
-                        introPlayer.play();
-                      }}
-                      className="w-20 h-20 bg-primary-deep rounded-full items-center justify-center shadow-2xl border-[6px] border-white/30"
-                    >
-                      <Feather name="play" size={32} color="white" />
-                    </TouchableOpacity>
-                  </View>
+                  <TouchableOpacity
+                    onPress={() => {
+                      setShowIntroVideo(true);
+                      introPlayer.play();
+                    }}
+                    className="absolute bottom-3 left-3 flex-row items-center bg-ink/90 rounded-full pl-2 pr-4 py-2"
+                  >
+                    <View className="w-8 h-8 rounded-full bg-white items-center justify-center mr-2">
+                      <Feather name="play" size={16} color="#21283B" />
+                    </View>
+                    <Text className="text-white font-bold text-sm">Watch intro</Text>
+                  </TouchableOpacity>
                 )}
               </>
             )}
           </View>
         </View>
 
-        {/* What you'll learn */}
-        <View className="px-6 mb-10">
-          <Text className="text-2xl font-extrabold text-ink dark:text-white mb-6">
-            What you&apos;ll learn
-          </Text>
-          {[
-            "Master all concepts covered in this course",
-            "Learn through structured and comprehensive lessons",
-            "Access high-quality video content and materials",
-            "Build practical skills with hands-on exercises",
-            "Track your progress throughout the course",
-            "Get lifetime access to all course materials",
-          ].map((item, id) => (
-            <View key={id} className="flex-row items-center mb-4">
-              <View className="w-6 h-6 bg-mint-tint dark:bg-mint-night rounded-full items-center justify-center mr-4">
-                <Feather name="check" size={14} color="#10b981" />
-              </View>
-              <Text className="text-ink-soft dark:text-night-soft text-sm font-medium flex-1">
-                {item}
-              </Text>
-            </View>
-          ))}
-        </View>
+        <DetailHero
+          tint={KindTint.course}
+          kindLabel="Course"
+          chips={[
+            course.examName ? { icon: "award", label: course.examName } : null,
+            course.level
+              ? { icon: "bar-chart", label: course.level.charAt(0).toUpperCase() + course.level.slice(1) }
+              : null,
+            languageLabel ? { icon: "globe", label: languageLabel } : null,
+          ]}
+          title={course.title}
+          rating={rating}
+          reviewsCount={course.reviewsCount ?? reviews.length}
+          teacherName={teacherName}
+          teacherSlug={course.teacher?.slug}
+          teacherVerified={course.teacher?.isVerified || course.teacherIsVerified}
+          onRatingPress={() =>
+            scrollRef.current?.scrollTo({ y: reviewsY.current - 12, animated: true })
+          }
+        />
 
-        {/* Course Curriculum */}
-        <View className="px-6 mb-8">
-          <Text className="text-2xl font-extrabold text-ink dark:text-white mb-2">
-            Course Curriculum
-          </Text>
-          <Text className="text-ink-soft dark:text-night-soft text-sm font-medium mb-4">
-            {course.sections?.length || 0} sections •{" "}
-            {course.sections?.[0]?.lessons?.length || 0} lessons • 1h 45m total
-            length
-          </Text>
-
-          {course.sections?.map((section, sectionIdx: number) => (
-            <View
-              key={sectionIdx}
-              className="mb-2.5 bg-sand dark:bg-night-raised/30 border border-line dark:border-night-line/50 rounded-xl overflow-hidden"
-            >
-              <TouchableOpacity
-                onPress={() => toggleModule(sectionIdx)}
-                className="px-4 py-3.5 flex-row items-center justify-between"
-              >
-                <View className="flex-1">
-                  <Text className="text-ink dark:text-white font-extrabold text-lg">
-                    {section.title}
-                  </Text>
-                  <Text className="text-ink-soft dark:text-night-soft text-xs font-bold mt-1">
-                    {section.lessons?.length || 0} lessons
-                  </Text>
-                </View>
-                <Feather
-                  name={
-                    expandedModules.includes(sectionIdx)
-                      ? "chevron-up"
-                      : "chevron-down"
-                  }
-                  size={20}
-                  color="#3A9590"
-                />
-              </TouchableOpacity>
-
-              {expandedModules.includes(sectionIdx) && (
-                <View className="px-4 pb-3 pt-0">
-                  {section.lessons?.map((lesson, lessonIdx: number) => (
-                    <TouchableOpacity
-                      key={lessonIdx}
-                      disabled={!lesson.isPreview}
-                      onPress={() => {
-                        if (!lesson.isPreview) return;
-                        setSelectedLesson(lesson);
-                        lessonModal.open();
-                      }}
-                      className="flex-row items-center py-2.5 border-t border-line dark:border-night-line/30"
-                    >
-                      <View className="w-7 h-7 rounded-full bg-lavender-tint dark:bg-lavender-night items-center justify-center mr-3">
-                        {lesson.contentType === "video" ? (
-                          <Feather
-                            name="play-circle"
-                            size={16}
-                            color={kindFg}
-                          />
-                        ) : lesson.contentType === "pdf" ? (
-                          <Feather name="file-text" size={16} color={kindFg} />
-                        ) : (
-                          <Feather name="file" size={16} color={kindFg} />
-                        )}
-                      </View>
-                      <View className="flex-1">
-                        <Text className="text-ink-soft dark:text-night-soft text-sm font-bold">
-                          {lesson.title}
-                        </Text>
-                        {lesson.durationMinutes ? (
-                          <Text className="text-ink-soft text-xs mt-1">
-                            {lesson.durationMinutes} min`
-                          </Text>
-                        ) : null}
-                      </View>
-                      {lesson.isPreview ? (
-                        <Feather name="eye" size={14} color="#A9B0C2" />
-                      ) : (
-                        <Feather name="lock" size={14} color="#A9B0C2" />
-                      )}
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              )}
-            </View>
-          ))}
-        </View>
-
-        {/* Requirements & Description */}
-        <View className="px-6 mb-6">
-          <Text className="text-2xl font-extrabold text-ink dark:text-white mb-4">
-            Requirements
-          </Text>
-          <View className="mb-8">
-            {[
-              "Basic understanding of the subject matter",
-              "Commitment to learning and completion",
-              "Internet connection for access",
-            ].map((req, rid) => (
-              <View key={rid} className="flex-row items-center mb-3">
-                <View className="w-1.5 h-1.5 bg-primary-deep rounded-full mr-3" />
-                <Text className="text-ink-soft dark:text-night-soft text-sm font-medium">
-                  {req}
-                </Text>
-              </View>
-            ))}
+        {course.isEnrolled ? (
+          <View className="mx-5 mt-3 rounded-xl bg-lavender-tint dark:bg-lavender-night px-4 py-3 flex-row items-center">
+            <Feather name="check-circle" size={18} color={kind.fg} />
+            <Text className="ml-2 flex-1 text-sm font-bold" style={{ color: kind.fg }}>
+              You are enrolled. Pick up where you left off.
+            </Text>
           </View>
-
-          <Text className="text-2xl font-extrabold text-ink dark:text-white mb-4">
-            Description
-          </Text>
-          <Text className="text-ink-soft dark:text-night-soft text-sm font-medium leading-6">
-            {course.description
-              ? course.description
-                  .replace(/<[^>]*>?/gm, "")
-                  .replace(/&amp;/g, "&")
-                  .replace(/&lt;/g, "<")
-                  .replace(/&gt;/g, ">")
-                  .replace(/&nbsp;/g, " ")
-                  .replace(/&#39;/g, "'")
-                  .replace(/&quot;/g, '"')
-                  .trim()
-              : "No detailed description provided."}
-          </Text>
-
-          {course.disclaimer ? (
-            <View className="mt-6 rounded-xl overflow-hidden border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/5">
-              <View className="flex-row items-center px-4 py-3 bg-amber-100/60 dark:bg-amber-500/10 border-b border-amber-200 dark:border-amber-500/20">
-                <View className="w-8 h-8 rounded-full bg-amber-500 items-center justify-center mr-3">
-                  <Feather name="alert-triangle" size={16} color="white" />
-                </View>
-                <Text className="text-amber-900 dark:text-amber-300 font-extrabold text-sm uppercase tracking-wider">
-                  Disclaimer
-                </Text>
-              </View>
-              <Text className="px-4 py-4 text-amber-900/80 dark:text-amber-200/80 text-[13px] leading-6 font-medium">
-                {course.disclaimer
-                  .replace(/^\s*disclaimer\s*:\s*/i, "")
-                  .replace(/<[^>]*>?/gm, "")
-                  .trim()}
+        ) : previewLessons.length > 0 ? (
+          <TouchableOpacity
+            onPress={() => openLesson(previewLessons[0])}
+            className="mx-5 mt-3 rounded-xl border border-lavender-blob dark:border-night-line bg-lavender-tint dark:bg-lavender-night px-4 py-3 flex-row items-center"
+          >
+            <Feather name="eye" size={20} color={kind.fg} />
+            <View className="ml-3 flex-1">
+              <Text className="text-sm font-extrabold" style={{ color: kind.fg }}>
+                Watch {previewLessons.length} free preview{" "}
+                {previewLessons.length === 1 ? "lesson" : "lessons"}
+              </Text>
+              <Text numberOfLines={1} className="text-xs text-ink dark:text-night-soft mt-0.5">
+                Starts with: {previewLessons[0].title}
               </Text>
             </View>
-          ) : null}
+            <Feather name="chevron-right" size={18} color={kind.fg} />
+          </TouchableOpacity>
+        ) : null}
+
+        <View className="px-5 mt-6 mb-9">
+          <GlanceGrid
+            tint={KindTint.course}
+            items={[
+              { icon: "layers", value: sections.length ? String(sections.length) : "", label: "Sections" },
+              { icon: "list", value: allLessons.length ? String(allLessons.length) : "", label: "Lessons" },
+              { icon: "play-circle", value: videoCount ? String(videoCount) : "", label: "Video lessons" },
+              { icon: "file-text", value: docCount ? String(docCount) : "", label: "Notes and readings" },
+              { icon: "clock", value: totalMinutes ? formatMinutes(totalMinutes) : "", label: "Total length" },
+              { icon: "unlock", value: previewLessons.length ? String(previewLessons.length) : "", label: "Free previews" },
+            ]}
+          />
         </View>
 
-        {/* Bundles that include this course */}
+        {sections.length > 0 && (
+          <DetailSection
+            title="Course content"
+            subtitle={`${sections.length} sections · ${allLessons.length} lessons${totalMinutes ? ` · ${formatMinutes(totalMinutes)}` : ""}`}
+          >
+            {visibleSections.map((section, sectionIdx) => {
+              const open = expandedModules.includes(sectionIdx);
+              const lessons = section.lessons || [];
+              return (
+                <View
+                  key={section.id ?? sectionIdx}
+                  className="mb-2.5 bg-paper dark:bg-night-raised border border-line dark:border-night-line rounded-2xl overflow-hidden"
+                >
+                  <TouchableOpacity
+                    onPress={() => toggleModule(sectionIdx)}
+                    className="px-4 py-3.5 flex-row items-center"
+                  >
+                    <View className="flex-1 mr-2">
+                      <Text className="text-xs font-bold text-ink-soft dark:text-night-soft">
+                        Section {sectionIdx + 1}
+                      </Text>
+                      <Text className="text-[15px] font-extrabold text-ink dark:text-white mt-0.5">
+                        {section.title}
+                      </Text>
+                      <Text className="text-xs text-ink-soft dark:text-night-soft mt-1">
+                        {lessons.length
+                          ? `${lessons.length} ${lessons.length === 1 ? "lesson" : "lessons"}`
+                          : "Lessons coming soon"}
+                      </Text>
+                    </View>
+                    <Feather name={open ? "chevron-up" : "chevron-down"} size={20} color="#3A9590" />
+                  </TouchableOpacity>
+
+                  {open && lessons.length > 0 && (
+                    <View className="px-4 pb-2">
+                      {lessons.map((lesson) => (
+                        <TouchableOpacity
+                          key={lesson.id}
+                          disabled={!lesson.isPreview}
+                          onPress={() => openLesson(lesson)}
+                          className="flex-row items-center py-3 border-t border-line dark:border-night-line"
+                        >
+                          <View
+                            className="w-8 h-8 rounded-full items-center justify-center mr-3"
+                            style={{ backgroundColor: kind.bg }}
+                          >
+                            <Feather name={LESSON_ICON[lesson.contentType] ?? "file"} size={15} color={kind.fg} />
+                          </View>
+                          <View className="flex-1 mr-2">
+                            <Text className="text-sm font-bold text-ink dark:text-white">
+                              {lesson.title}
+                            </Text>
+                            {lesson.durationMinutes ? (
+                              <Text className="text-xs text-ink-soft dark:text-night-soft mt-0.5">
+                                {lesson.durationMinutes} min
+                              </Text>
+                            ) : null}
+                          </View>
+                          {lesson.isPreview ? (
+                            <View className="px-2.5 py-1 rounded-full" style={{ backgroundColor: kind.bg }}>
+                              <Text className="text-xs font-extrabold" style={{ color: kind.fg }}>
+                                Preview
+                              </Text>
+                            </View>
+                          ) : (
+                            <Feather name="lock" size={14} color={colorScheme === "dark" ? "#A9B0C2" : "#7C8396"} />
+                          )}
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  )}
+                </View>
+              );
+            })}
+            {sections.length > SECTIONS_PREVIEW && (
+              <TouchableOpacity
+                onPress={() => setShowAllSections((v) => !v)}
+                className="mt-1 h-11 rounded-xl border border-line dark:border-night-line items-center justify-center"
+              >
+                <Text className="text-sm font-bold text-ink dark:text-white">
+                  {showAllSections ? "Show fewer sections" : `Show all ${sections.length} sections`}
+                </Text>
+              </TouchableOpacity>
+            )}
+          </DetailSection>
+        )}
+
+        {course.description ? (
+          <DetailSection title="About this course">
+            <ExpandableRichText content={course.description} />
+          </DetailSection>
+        ) : null}
+
+        <View onLayout={(e) => (reviewsY.current = e.nativeEvent.layout.y)}>
+          <ReviewsSection
+            reviews={reviews}
+            rating={rating}
+            total={course.reviewsCount ?? reviews.length}
+            target={{ courseId: course.id }}
+            itemTitle={course.title}
+            teacherName={teacherName}
+            canReview={!!user && course.isEnrolled}
+            eligibilityHint="Students enrolled in this course can review it."
+            onSubmitted={() => fetchCourseDetails(true)}
+          />
+        </View>
+
+        <DetailSection title="How it works">
+          <HowItWorks
+            tint={KindTint.course}
+            steps={[
+              {
+                icon: "shopping-bag",
+                title: isFree ? "Enroll for free" : "Buy once",
+                body: isFree
+                  ? "Sign in and enroll. Every lesson unlocks right away."
+                  : "Add it to your cart and pay. Preview lessons are free to watch first.",
+              },
+              {
+                icon: "play-circle",
+                title: "Learn at your pace",
+                body: "Watch videos and read notes in the app. Lessons you finish are marked so you know where you are.",
+              },
+              {
+                icon: "message-square",
+                title: "Share how it went",
+                body: "Rate the course once you are enrolled so other students can choose well.",
+              },
+            ]}
+          />
+        </DetailSection>
+
         {!course.isEnrolled && (
-          <View className="px-6">
-            <BundleCrossSell
-              itemType="course"
-              itemId={course.id}
-              teacherId={course.teacherId}
-            />
+          <View className="px-5">
+            <BundleCrossSell itemType="course" itemId={course.id} teacherId={course.teacherId} />
           </View>
         )}
 
-        {/* Meet your instructor */}
-        <View className="px-6">
-          <Text className="text-2xl font-extrabold text-ink dark:text-white mb-4">
-            Meet your instructor
-          </Text>
-          <View className="bg-sand dark:bg-night-raised border border-line dark:border-night-line rounded-lg p-5">
-            <TouchableOpacity
-              onPress={() =>
-                router.push(`/expert/${course.teacher.slug}` as any)
-              }
-              className="flex-row items-center"
-            >
-              <Image
-                source={{
-                  uri:
-                    course.teacher.profilePicture ||
-                    `https://ui-avatars.com/api/?name=${encodeURIComponent(course.teacher.displayName)}&background=1F5C63&color=fff`,
-                }}
-                className="w-14 h-14 rounded-xl"
-              />
-              <View className="ml-4 flex-1">
-                <View className="flex-row items-center">
-                  <Text className="text-ink dark:text-white font-extrabold text-base">
-                    {course.teacher.displayName}
-                  </Text>
-                  {(course.teacher.isVerified || course.teacherIsVerified) && (
-                    <MaterialIcons
-                      name="verified"
-                      size={15}
-                      color="#22C55E"
-                      style={{ marginLeft: 4 }}
-                    />
-                  )}
-                </View>
-                {(course.teacher.academyName || course.teacherAcademyName) && (
-                  <Text className="text-ink-soft text-xs font-medium mt-0.5">
-                    {course.teacher.academyName || course.teacherAcademyName}
-                  </Text>
-                )}
-              </View>
-              <Feather name="chevron-right" size={20} color="#3A9590" />
-            </TouchableOpacity>
+        <DetailSection title="Your educator">
+          <TeacherCard
+            name={teacherName}
+            slug={course.teacher?.slug}
+            avatarUrl={course.teacher?.profilePicture}
+            verified={course.teacher?.isVerified || course.teacherIsVerified}
+            academyName={course.teacher?.academyName || course.teacherAcademyName}
+            bio={course.teacher?.bio || course.teacherBio}
+          />
+        </DetailSection>
 
-            {(course.teacher.bio || course.teacherBio) && (
-              <Text className="text-ink-soft dark:text-night-soft text-sm font-medium leading-6 mt-4 pt-4 border-t border-line dark:border-night-line/50 px-1">
-                {course.teacher.bio || course.teacherBio}
-              </Text>
-            )}
-          </View>
-        </View>
+        <RelatedRail title="Students also looked at" items={related} tint={KindTint.course} icon="play-circle" />
 
-        <View className="h-20" />
+        <DisclaimerNote text={course.disclaimer} />
+
+        <View className="h-6" />
       </ScrollView>
-      {/* Sticky Bottom Bar */}
-      <View className="bg-white dark:bg-night border-t border-line dark:border-night-line p-6 flex-row items-center">
-        <View className="flex-1">
-          <Text className="text-ink-soft dark:text-night-soft text-xs font-extrabold uppercase tracking-tighter">
-            Current Price
-          </Text>
-          <Text className="text-2xl font-extrabold text-mint dark:text-mint-light mt-1">
-            {isFree ? "FREE" : `₹${course.price}`}
-          </Text>
-        </View>
+
+      <PriceBar
+        price={payPrice}
+        listPrice={payPrice < price ? price : null}
+        note={course.isEnrolled ? "Already enrolled" : allLessons.length ? `${allLessons.length} lessons` : null}
+      >
         <TouchableOpacity
-          onPress={
-            isFree
-              ? handleFreeEnroll
-              : async () => {
-                  const result = await addToCart(course.id, "course");
-                  if (result.success) {
-                    router.push("/user/cart");
-                  } else {
-                    setEnrollResult({
-                      visible: true,
-                      success: false,
-                      message: result.message,
-                    });
-                  }
-                }
-          }
-          disabled={enrolling || addingToCart || (isFree && course.isEnrolled)}
-          className={`${isFree ? "bg-mint " : "bg-primary-deep"} h-14 w-44 rounded-lg items-center justify-center shadow-lg disabled:opacity-60`}
+          onPress={onCta}
+          disabled={enrolling || addingToCart}
+          className={`${isFree || course.isEnrolled ? "bg-mint" : "bg-primary-deep"} h-12 px-6 min-w-[150px] rounded-xl items-center justify-center disabled:opacity-60`}
         >
           {enrolling || addingToCart ? (
             <ActivityIndicator color="white" />
           ) : (
-            <Text className="text-white text-lg font-extrabold">
-              {isFree
-                ? course.isEnrolled
-                  ? "Enrolled"
-                  : "Enroll Free"
-                : "Buy Now"}
-            </Text>
+            <Text className="text-white text-base font-extrabold">{ctaLabel}</Text>
           )}
         </TouchableOpacity>
-      </View>
+      </PriceBar>
       <BottomTabs />
-      {/* Enrollment Result Modal */}
+
       <Modal
         visible={enrollResult.visible}
         transparent
         animationType="fade"
-        onRequestClose={() =>
-          setEnrollResult((prev) => ({ ...prev, visible: false }))
-        }
+        onRequestClose={() => setEnrollResult((prev) => ({ ...prev, visible: false }))}
       >
         <View className="flex-1 bg-black/50 items-center justify-center px-6">
           <View className="bg-white dark:bg-night-raised rounded-xl p-8 w-full max-w-sm items-center shadow-2xl">
             {enrollResult.success ? (
               <>
-                <View className="w-16 h-16 rounded-full bg-green-100 dark:bg-green-900/30 items-center justify-center mb-5">
-                  <Feather name="check-circle" size={32} color="#10B981" />
+                <View className="w-16 h-16 rounded-full bg-mint-tint dark:bg-mint-night items-center justify-center mb-5">
+                  <Feather name="check-circle" size={32} color="#1E6B4F" />
                 </View>
                 <Text className="text-2xl font-extrabold text-ink dark:text-white mb-2">
-                  Enrollment Successful!
-                </Text>
-                <Text className="text-ink-soft dark:text-night-soft font-bold text-sm mb-1">
-                  Enrollment ID #{enrollResult.enrollmentId}
+                  You are enrolled
                 </Text>
                 <Text className="text-ink-soft dark:text-night-soft text-center text-sm leading-5 mb-6">
-                  You now have full access to this course. Head to your
-                  dashboard to start learning.
+                  Every lesson in this course is now open to you.
                 </Text>
                 <TouchableOpacity
-                  className="bg-green-500 w-full h-14 rounded-xl items-center justify-center mb-3"
+                  className="bg-mint w-full h-14 rounded-xl items-center justify-center mb-3"
                   onPress={() => {
                     setEnrollResult((prev) => ({ ...prev, visible: false }));
-                    router.push("/user");
+                    router.push({ pathname: "/user/courses/[id]", params: { id: String(course.id) } });
                   }}
                 >
-                  <Text className="text-white font-extrabold text-base">
-                    Go to Dashboard
-                  </Text>
+                  <Text className="text-white font-extrabold text-base">Start learning</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   className="w-full h-12 rounded-xl items-center justify-center"
-                  onPress={() =>
-                    setEnrollResult((prev) => ({ ...prev, visible: false }))
-                  }
+                  onPress={() => setEnrollResult((prev) => ({ ...prev, visible: false }))}
                 >
                   <Text className="text-ink-soft dark:text-night-soft font-bold text-sm">
-                    Continue Browsing
+                    Continue browsing
                   </Text>
                 </TouchableOpacity>
               </>
             ) : (
               <>
-                <View className="w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/30 items-center justify-center mb-5">
-                  <Feather name="alert-circle" size={32} color="#EF4444" />
+                <View className="w-16 h-16 rounded-full bg-rose-tint dark:bg-rose-night items-center justify-center mb-5">
+                  <Feather name="alert-circle" size={32} color="#9B3559" />
                 </View>
                 <Text className="text-2xl font-extrabold text-ink dark:text-white mb-2">
-                  Enrollment Failed
+                  That did not work
                 </Text>
                 <Text className="text-ink-soft dark:text-night-soft text-center text-sm leading-5 mb-6">
                   {enrollResult.message}
                 </Text>
                 <TouchableOpacity
                   className="bg-primary-deep w-full h-14 rounded-xl items-center justify-center"
-                  onPress={() =>
-                    setEnrollResult((prev) => ({ ...prev, visible: false }))
-                  }
+                  onPress={() => setEnrollResult((prev) => ({ ...prev, visible: false }))}
                 >
-                  <Text className="text-white font-extrabold text-base">
-                    Try Again
-                  </Text>
+                  <Text className="text-white font-extrabold text-base">OK</Text>
                 </TouchableOpacity>
               </>
             )}
@@ -756,31 +710,24 @@ const CourseDetails = () => {
       >
         <SafeAreaView className="flex-1 bg-black">
           <View className="flex-row items-center justify-between px-4 py-3 bg-ink border-b border-night-line">
-            <Text
-              className="text-white font-bold text-base flex-1 mr-3"
-              numberOfLines={1}
-            >
+            <Text className="text-white font-bold text-base flex-1 mr-3" numberOfLines={1}>
               {selectedLesson?.title}
             </Text>
-            <TouchableOpacity onPress={closeLesson}>
-              <Feather name="x" size={22} color="#7C8396" />
+            <TouchableOpacity onPress={closeLesson} accessibilityLabel="Close preview">
+              <Feather name="x" size={22} color="#A9B0C2" />
             </TouchableOpacity>
           </View>
 
-          {selectedLesson?.contentType === "pdf" &&
-          selectedLesson.contentUrl ? (
+          {selectedLesson?.contentType === "pdf" && selectedLesson.contentUrl ? (
             <DocumentViewer
               key={selectedLesson.contentUrl}
               source={{ kind: "pdfUrl", url: selectedLesson.contentUrl }}
             />
-          ) : selectedLesson?.contentType === "video" &&
-            selectedLesson.contentUrl ? (
+          ) : selectedLesson?.contentType === "video" && selectedLesson.contentUrl ? (
             <WebView
               source={{
                 html: isYouTubeUrl(selectedLesson.contentUrl)
-                  ? getYouTubePlayerHTML(
-                      getYouTubeEmbedUrl(selectedLesson.contentUrl),
-                    )
+                  ? getYouTubePlayerHTML(getYouTubeEmbedUrl(selectedLesson.contentUrl))
                   : getVideoPlayerHTML(selectedLesson.contentUrl),
               }}
               style={{ flex: 1, backgroundColor: "#000" }}
@@ -788,8 +735,7 @@ const CourseDetails = () => {
               mediaPlaybackRequiresUserAction={false}
               originWhitelist={["*"]}
             />
-          ) : selectedLesson?.contentType === "text" &&
-            selectedLesson.textContent ? (
+          ) : selectedLesson?.contentType === "text" && selectedLesson.textContent ? (
             <ScrollView className="flex-1 bg-paper dark:bg-night px-6 py-5">
               <Text className="text-ink-soft dark:text-night-soft text-base leading-7">
                 {selectedLesson.textContent}
@@ -797,10 +743,8 @@ const CourseDetails = () => {
             </ScrollView>
           ) : (
             <View className="flex-1 items-center justify-center">
-              <Feather name="alert-circle" size={32} color="#4A5063" />
-              <Text className="text-ink-soft mt-3 text-sm">
-                No preview available
-              </Text>
+              <Feather name="alert-circle" size={32} color="#A9B0C2" />
+              <Text className="text-night-soft mt-3 text-sm">No preview available</Text>
             </View>
           )}
         </SafeAreaView>

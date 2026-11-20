@@ -17,6 +17,7 @@ interface HomeContentItem {
   discountPrice?: number | null;
   rating?: number | null;
   ratingsCount?: number;
+  reviewsCount?: number;
   thumbnailUrl?: string | null;
   teacherName?: string;
   teacherIsVerified?: boolean;
@@ -68,13 +69,9 @@ const HomeContentCard = ({
       : null;
   const showExam =
     kind === "test" && !!item.examName && item.examName !== "Unspecified";
-  const hasRatings = (item.ratingsCount ?? 0) > 0;
-  const ratingDisplay =
-    typeof item.rating === "number"
-      ? Number.isInteger(item.rating)
-        ? String(item.rating)
-        : item.rating.toFixed(1)
-      : null;
+  const reviewCount = item.ratingsCount ?? item.reviewsCount ?? 0;
+  const rating = item.rating == null ? null : Number(item.rating);
+  const hasRatings = !!rating && rating > 0 && reviewCount > 0;
 
   return (
     <TouchableOpacity
@@ -186,32 +183,23 @@ const HomeContentCard = ({
         </View>
 
         <View className="flex-row items-center justify-between">
-          <View className="flex-row items-center flex-shrink">
-            {isCourse && hasRatings && (
-              <View className="flex-row items-center">
-                <Feather name="star" size={11} color="#C08A1E" />
-                <Text className="ml-1 text-primary-deep dark:text-primary-light text-[10px] font-extrabold">
-                  {ratingDisplay}
-                </Text>
-              </View>
-            )}
-          </View>
-          {isCourse ? (
-            <Text
-              className={`text-mint dark:text-mint-light text-[11px] font-extrabold flex-shrink-0`}
-            >
+          {hasRatings ? (
+            <View className="flex-row items-center flex-shrink">
+              <Feather name="star" size={11} color="#B86E00" />
+              <Text className="ml-1 text-ink dark:text-white text-[11px] font-extrabold">
+                {rating!.toFixed(1)}
+              </Text>
+              <Text className="ml-0.5 text-ink-soft dark:text-night-soft text-[11px]">
+                ({reviewCount})
+              </Text>
+            </View>
+          ) : (
+            <View />
+          )}
+          {isCourse && (
+            <Text className="text-mint dark:text-mint-light text-[11px] font-extrabold flex-shrink-0">
               {isFree ? "FREE" : `₹${formatInr(actualPrice)}`}
             </Text>
-          ) : (
-            typeof item.rating === "number" &&
-            item.rating > 0 && (
-              <View className="flex-row items-center">
-                <Feather name="star" size={11} color="#C08A1E" />
-                <Text className="ml-1 text-primary-deep dark:text-primary-light text-[10px] font-extrabold">
-                  {item.rating}
-                </Text>
-              </View>
-            )
           )}
         </View>
       </View>

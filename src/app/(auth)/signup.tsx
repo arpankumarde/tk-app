@@ -1,8 +1,5 @@
 import LoginIllustration from "@/components/LoginIllustration";
-import TurnstileGate, {
-  TurnstileGateHandle,
-  TurnstileStatus,
-} from "@/components/TurnstileGate";
+import { APP_CLIENT_HEADERS } from "@/constants/appClient";
 import { themeColors } from "@/constants/theme";
 import { useAuth } from "@/context/AuthContext";
 import { safeReturnPath } from "@/utils/returnPath";
@@ -10,7 +7,7 @@ import { useGoogleAuth } from "@/hooks/useGoogleAuth";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import { useColorScheme } from "nativewind";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -49,13 +46,6 @@ const Signup = () => {
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [otpLoading, setOtpLoading] = useState(false);
-  const [turnstileStatus, setTurnstileStatus] =
-    useState<TurnstileStatus>("pending");
-  const turnstileRef = useRef<TurnstileGateHandle>(null);
-
-  // Only holds the send button back while a token is on its way; the server
-  // is what enforces Turnstile.
-  const awaitingTurnstile = turnstileStatus === "pending";
 
   useEffect(() => {
     if (user) {
@@ -104,28 +94,17 @@ const Signup = () => {
     }
     setOtpLoading(true);
     try {
-      // Single-use: the first send spends the token minted on mount, and only
-      // a later send (a retry or resend) runs a new check.
-      const turnstileToken = await turnstileRef.current?.getToken();
       const endpoint =
         authMethod === "mobile"
           ? `${BASE_URL}/_api/auth/mobile-signup/send-otp`
           : `${BASE_URL}/_api/auth/email-signup/send-otp`;
       const payload =
         authMethod === "mobile"
-          ? {
-              mobileNumber: mobileNumber.trim(),
-              role: "student",
-              turnstileToken: turnstileToken ?? undefined,
-            }
-          : {
-              email: email.trim(),
-              role: "student",
-              turnstileToken: turnstileToken ?? undefined,
-            };
+          ? { mobileNumber: mobileNumber.trim(), role: "student" }
+          : { email: email.trim(), role: "student" };
       const res = await fetch(endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...APP_CLIENT_HEADERS },
         body: JSON.stringify({ json: payload }),
       });
       const data = await res.json();
@@ -388,7 +367,7 @@ const Signup = () => {
                 />
                 <TouchableOpacity
                   onPress={handleSendOtp}
-                  disabled={otpLoading || awaitingTurnstile}
+                  disabled={otpLoading}
                   className="mt-2 self-end"
                 >
                   <Text className="text-primary-deep dark:text-primary-light font-bold text-sm">
@@ -398,23 +377,10 @@ const Signup = () => {
               </View>
             )}
 
-            {/* Bot check for both OTP flows. Invisible unless Cloudflare
-                demands an interactive challenge. */}
-            <TurnstileGate
-              ref={turnstileRef}
-              onStatusChange={setTurnstileStatus}
-            />
-
-            {awaitingTurnstile && (
-              <Text className="text-ink-soft dark:text-night-soft text-xs font-semibold text-center mb-4">
-                Verifying your device...
-              </Text>
-            )}
-
             <TouchableOpacity
               className="bg-primary-deep rounded-2xl h-14 items-center justify-center"
               onPress={otpSent ? handleVerifyOtp : handleSendOtp}
-              disabled={otpLoading || (!otpSent && awaitingTurnstile)}
+              disabled={otpLoading}
             >
               {otpLoading ? (
                 <ActivityIndicator color="#fff" />

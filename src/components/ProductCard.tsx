@@ -17,6 +17,10 @@ interface ProductCardProps {
     rating?: number | null;
     ratingsCount?: number;
     views?: number;
+    pageCount?: number | null;
+    fileCount?: number | null;
+    totalPurchases?: number | null;
+    category?: string | null;
   };
 }
 
@@ -30,6 +34,12 @@ const ProductCard = ({ product }: ProductCardProps) => {
       : price;
   const isFree = salePrice === 0;
   const hasRatings = (product.ratingsCount ?? 0) > 0;
+  const facts = [
+    product.category,
+    product.pageCount ? `${product.pageCount} pages` : null,
+    (product.fileCount ?? 0) > 1 ? `${product.fileCount} files` : null,
+    product.totalPurchases ? `${product.totalPurchases.toLocaleString("en-IN")} bought` : null,
+  ].filter(Boolean);
   const ratingDisplay =
     typeof product.rating === "number"
       ? Number.isInteger(product.rating)
@@ -94,15 +104,23 @@ const ProductCard = ({ product }: ProductCardProps) => {
       >
         {product.title}
       </Text>
+      {facts.length > 0 && (
+        <Text className="text-xs text-ink-soft dark:text-night-soft px-5 -mt-2 mb-4" numberOfLines={1}>
+          {facts.join(" · ")}
+        </Text>
+      )}
 
       {/* Footer: views / rating (left) — price (right) */}
       <View className="flex-row items-center justify-between px-5 py-4 border-t border-line dark:border-night-line">
         <View className="flex-row items-center">
           {hasRatings && (
             <View className="flex-row items-center">
-              <Feather name="star" size={13} color="#F59E0B" />
-              <Text className="ml-1 text-butter dark:text-butter-light text-xs font-extrabold">
-                {ratingDisplay} ({product.ratingsCount})
+              <Feather name="star" size={13} color="#B86E00" />
+              <Text className="ml-1 text-ink dark:text-white text-sm font-extrabold">
+                {ratingDisplay}
+              </Text>
+              <Text className="ml-1 text-ink-soft dark:text-night-soft text-xs">
+                ({product.ratingsCount})
               </Text>
             </View>
           )}
@@ -115,9 +133,9 @@ const ProductCard = ({ product }: ProductCardProps) => {
             </Text>
           )}
           <Text
-            className={`text-mint dark:text-mint-light text-lg font-extrabold`}
+            className="text-ink dark:text-white text-lg font-extrabold"
           >
-            {isFree ? "FREE" : `₹${formatInr(salePrice)}`}
+            {isFree ? "Free" : `₹${formatInr(salePrice)}`}
           </Text>
         </View>
       </View>

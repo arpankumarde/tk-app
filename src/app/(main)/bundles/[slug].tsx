@@ -1,10 +1,17 @@
-import { KindTint, tintColors } from "@/constants/theme";
+import { KindTint, tintColors, type TintName } from "@/constants/theme";
 import { isPaymentAppUrl, openPaymentApp } from "@/utils/upiIntent";
 import { HIDE_WEBVIEW_UA_JS } from "@/utils/paymentWebView";
 import BottomTabs from "@/components/BottomTabs";
 import { bundleSavings } from "@/components/BundleCard";
 import DetailHeader from "@/components/DetailHeader";
-import RichText from "@/components/RichText";
+import DetailHero from "@/components/detail/DetailHero";
+import DetailSection from "@/components/detail/DetailSection";
+import DisclaimerNote from "@/components/detail/DisclaimerNote";
+import ExpandableRichText from "@/components/detail/ExpandableRichText";
+import GlanceGrid from "@/components/detail/GlanceGrid";
+import HowItWorks from "@/components/detail/HowItWorks";
+import PriceBar from "@/components/detail/PriceBar";
+import TeacherCard from "@/components/detail/TeacherCard";
 import Placeholder from "@/constants/placeholder";
 import { useAuth } from "@/context/AuthContext";
 import { useCartContext } from "@/context/CartContext";
@@ -48,11 +55,11 @@ type CheckoutSource =
 
 const ITEM_META: Record<
   BundleItemType,
-  { label: string; icon: "book-open" | "file-text" | "file"; color: string }
+  { label: string; icon: "book-open" | "file-text" | "file"; tint: TintName }
 > = {
-  course: { label: "Course", icon: "book-open", color: "#3A9590" },
-  test: { label: "Mock Test", icon: "file-text", color: "#2E598A" },
-  digital_product: { label: "Notes", icon: "file", color: "#10B981" },
+  course: { label: "Course", icon: "book-open", tint: KindTint.course },
+  test: { label: "Mock test", icon: "file-text", tint: KindTint.test },
+  digital_product: { label: "Study notes", icon: "file", tint: KindTint.note },
 };
 
 const formatInr = (amount: number) =>
@@ -432,6 +439,9 @@ const BundleDetailsScreen = () => {
   );
   const busy = purchasing || claiming || verifying;
 
+  const separately = Math.max(bundle.originalPrice || 0, 0);
+  const teacherName = bundle.teacher?.displayName || "Educator";
+
   return (
     <View className="flex-1 bg-paper dark:bg-night">
       <StatusBar
@@ -439,152 +449,92 @@ const BundleDetailsScreen = () => {
       />
       <SafeAreaView edges={["top", "left", "right"]} className="flex-1">
         <DetailHeader title="Bundle" onShare={handleShare} />
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 24 }}
-        >
-          <View className="px-6 pt-4">
-            <Text className="text-3xl font-extrabold text-ink dark:text-white leading-[42px] mb-4">
-              {bundle.title}
-            </Text>
-          </View>
+        <ScrollView showsVerticalScrollIndicator={false}>
+          <DetailHero
+            tint={KindTint.bundle}
+            kindLabel="Bundle"
+            chips={[
+              { icon: "layers", label: `${items.length} ${items.length === 1 ? "item" : "items"}` },
+              discountPercent > 0 && savings > 0
+                ? { icon: "tag", label: `${discountPercent}% off` }
+                : null,
+            ]}
+            title={bundle.title}
+            imageUrl={bundle.thumbnailUrl || Placeholder.BUNDLE}
+            teacherName={teacherName}
+            teacherSlug={bundle.teacher?.slug}
+            teacherVerified={bundle.teacher?.isVerified}
+          />
 
-          {/* Thumbnail */}
-          <View className="px-6 mb-5">
-            <View className="aspect-video w-full rounded-xl overflow-hidden bg-sand dark:bg-night-raised relative shadow-2xl">
-              <Image
-                source={{ uri: bundle.thumbnailUrl || Placeholder.BUNDLE }}
-                className="w-full h-full"
-                resizeMode="cover"
-              />
-              {discountPercent > 0 && savings > 0 && (
-                <View className="absolute top-3 right-3 px-3 py-1.5 bg-mint rounded-md shadow-sm">
-                  <Text className="text-white text-[10px] font-extrabold">
-                    {discountPercent}% OFF
-                  </Text>
-                </View>
-              )}
-            </View>
-          </View>
-
-          <View className="px-6 pb-6">
-            {/* Metadata Row: Author */}
-            <View className="flex-row items-center flex-wrap mb-4">
-              <Text className="text-ink-soft dark:text-night-soft text-sm font-bold">
-                Created by{" "}
-              </Text>
-              <View className="flex-row items-center">
-                <Text className="text-primary-deep dark:text-primary-light font-bold text-sm">
-                  {bundle.teacher?.displayName || "Testkart Expert"}
-                </Text>
-                <MaterialIcons
-                  name="verified"
-                  size={14}
-                  color="#22C55E"
-                  style={{ marginLeft: 4 }}
-                />
-              </View>
-            </View>
-
-            {/* Item Count Pill */}
-            <View className="self-start px-3 py-1 bg-sky-tint dark:bg-sky-night rounded-md border border-line dark:border-night-line flex-row items-center">
-              <Feather name="layers" size={12} color={kindFg} />
-              <Text className="text-sky dark:text-sky-light text-[10px] font-extrabold tracking-widest ml-1.5 uppercase">
-                {items.length} {items.length === 1 ? "Item" : "Items"} Included
+          {bundle.isEnrolled && (
+            <View className="mx-5 mt-3 rounded-xl bg-sky-tint dark:bg-sky-night px-4 py-3 flex-row items-center">
+              <Feather name="check-circle" size={18} color={kindFg} />
+              <Text className="ml-2 flex-1 text-sm font-bold" style={{ color: kindFg }}>
+                You own this bundle. Everything inside is unlocked.
               </Text>
             </View>
+          )}
+
+          <View className="px-5 mt-6 mb-9">
+            <GlanceGrid
+              tint={KindTint.bundle}
+              items={[
+                { icon: "book-open", value: counts.course ? String(counts.course) : "", label: counts.course === 1 ? "Course" : "Courses" },
+                { icon: "file-text", value: counts.test ? String(counts.test) : "", label: "Mock test series" },
+                { icon: "file", value: counts.digital_product ? String(counts.digital_product) : "", label: "Study notes" },
+                { icon: "tag", value: savings > 0 ? `₹${formatInr(savings)}` : "", label: "You save" },
+              ]}
+            />
           </View>
 
-          <View className="px-6">
-            {bundle.isEnrolled && (
-              <View className="flex-row items-center rounded-xl border border-green-200 dark:border-green-800/40 bg-green-50 dark:bg-green-900/15 px-4 py-3 mb-5">
-                <Feather name="check-circle" size={18} color="#16a34a" />
-                <Text className="ml-2.5 flex-1 text-green-700 dark:text-green-400 font-bold text-sm">
-                  You own this bundle - everything inside is unlocked.
-                </Text>
-              </View>
-            )}
-
-            {/* Value summary */}
-            <View className="bg-white dark:bg-night-raised rounded-xl border border-line dark:border-night-line p-5 mb-6">
-              <View className="flex-row items-end justify-between mb-3">
-                <View>
-                  <Text className="text-ink-soft dark:text-night-soft text-xs font-extrabold uppercase tracking-wider mb-1">
-                    Bundle Price
-                  </Text>
-                  <View className="flex-row items-baseline">
-                    <Text
-                      className={`text-3xl font-extrabold text-mint dark:text-mint-light`}
-                    >
-                      {isFree ? "FREE" : `₹${formatInr(bundle.price)}`}
-                    </Text>
-                    {!isFree && savings > 0 && (
-                      <Text className="ml-2 text-base text-ink-soft dark:text-night-soft font-bold line-through">
-                        ₹{formatInr(bundle.originalPrice)}
-                      </Text>
-                    )}
-                  </View>
-                </View>
-                {savings > 0 && (
-                  <View className="rounded-lg bg-mint-tint dark:bg-mint-night px-3 py-2">
-                    <Text className="text-mint dark:text-mint-light font-extrabold text-sm">
-                      Save ₹{formatInr(savings)}
+          {!bundle.isEnrolled && !isFree && (
+            <DetailSection title="Price">
+              <View className="rounded-2xl border border-line dark:border-night-line bg-paper dark:bg-night-raised p-4">
+                {separately > bundle.price && (
+                  <View className="flex-row justify-between mb-2">
+                    <Text className="text-sm text-ink-soft dark:text-night-soft">Bought separately</Text>
+                    <Text className="text-sm text-ink-soft dark:text-night-soft line-through">
+                      ₹{formatInr(separately)}
                     </Text>
                   </View>
                 )}
-              </View>
-
-              <View className="h-[1px] bg-sand dark:bg-night-line/50 my-3" />
-
-              <View className="flex-row flex-wrap">
-                {(Object.keys(ITEM_META) as BundleItemType[]).map((type) =>
-                  counts[type] ? (
-                    <View
-                      key={type}
-                      className="flex-row items-center rounded-lg bg-sand dark:bg-night-raised px-3 py-1.5 mr-2 mb-2"
-                    >
-                      <Feather
-                        name={ITEM_META[type].icon}
-                        size={13}
-                        color={ITEM_META[type].color}
-                      />
-                      <Text className="ml-1.5 text-ink-soft dark:text-night-soft font-bold text-xs">
-                        {counts[type]}{" "}
-                        {counts[type] === 1
-                          ? ITEM_META[type].label
-                          : `${ITEM_META[type].label}s`}
-                      </Text>
-                    </View>
-                  ) : null,
+                <View className="flex-row justify-between mb-2">
+                  <Text className="text-sm text-ink dark:text-white">Bundle price</Text>
+                  <Text className="text-sm font-bold text-ink dark:text-white">₹{formatInr(bundle.price)}</Text>
+                </View>
+                {promo?.valid && (
+                  <View className="flex-row justify-between mb-2">
+                    <Text className="text-sm text-ink dark:text-white">Promo {promoCode.trim().toUpperCase()}</Text>
+                    <Text className="text-sm font-bold text-mint dark:text-mint-light">
+                      -₹{formatInr(promo.discountAmount)}
+                    </Text>
+                  </View>
                 )}
-              </View>
+                {tcoinsUsed > 0 && (
+                  <View className="flex-row justify-between mb-2">
+                    <Text className="text-sm text-ink dark:text-white">T-coins</Text>
+                    <Text className="text-sm font-bold text-mint dark:text-mint-light">
+                      -₹{formatInr(tcoinsUsed)}
+                    </Text>
+                  </View>
+                )}
+                <View className="h-px bg-line dark:bg-night-line my-2" />
+                <View className="flex-row justify-between items-baseline">
+                  <Text className="text-base font-extrabold text-ink dark:text-white">You pay</Text>
+                  <Text className="text-xl font-extrabold text-ink dark:text-white">₹{formatInr(payable)}</Text>
+                </View>
 
-              {/* Promo code — the redirect checkout applies it at payment time */}
-              {!bundle.isEnrolled && !isFree && (
-                <View className="mt-2">
+                <View className="mt-4">
                   {promo?.valid ? (
-                    <View className="rounded-lg bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 px-4 py-3 flex-row items-center justify-between">
+                    <View className="rounded-xl bg-mint-tint dark:bg-mint-night px-4 py-3 flex-row items-center justify-between">
                       <View className="flex-row items-center flex-1 mr-2">
-                        <Feather
-                          name="check-circle"
-                          size={16}
-                          color="#16a34a"
-                        />
-                        <Text
-                          className="ml-2 text-sm font-extrabold text-ink dark:text-white"
-                          numberOfLines={1}
-                        >
-                          {promoCode.trim().toUpperCase()}
-                        </Text>
-                        <Text className="ml-2 text-sm text-mint dark:text-mint-light font-bold">
-                          -₹{formatInr(promo.discountAmount)}
+                        <Feather name="check-circle" size={16} color={colorScheme === "dark" ? "#8FD3B6" : "#1E6B4F"} />
+                        <Text className="ml-2 text-sm font-bold text-mint dark:text-mint-light" numberOfLines={1}>
+                          {promoCode.trim().toUpperCase()} applied
                         </Text>
                       </View>
-                      <TouchableOpacity
-                        onPress={clearPromo}
-                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                      >
-                        <Feather name="x" size={18} color="#4A5063" />
+                      <TouchableOpacity onPress={clearPromo} hitSlop={8} accessibilityLabel="Remove promo code">
+                        <Feather name="x" size={18} color={colorScheme === "dark" ? "#8FD3B6" : "#1E6B4F"} />
                       </TouchableOpacity>
                     </View>
                   ) : (
@@ -595,51 +545,41 @@ const BundleDetailsScreen = () => {
                       >
                         <View className="flex-row items-center">
                           <Feather name="tag" size={16} color="#3A9590" />
-                          <Text className="ml-2 text-primary-deep dark:text-primary-light font-extrabold text-sm">
-                            Have a Promo Code?
+                          <Text className="ml-2 text-primary-deep dark:text-primary-light font-bold text-sm">
+                            Have a promo code?
                           </Text>
                         </View>
-                        <Feather
-                          name={promoExpanded ? "chevron-up" : "chevron-down"}
-                          size={18}
-                          color="#3A9590"
-                        />
+                        <Feather name={promoExpanded ? "chevron-up" : "chevron-down"} size={18} color="#3A9590" />
                       </TouchableOpacity>
 
                       {promoExpanded && (
-                        <View className="mt-3">
-                          <View className="flex-row items-center">
-                            <TextInput
-                              className="flex-1 h-12 border border-line dark:border-night-line rounded-lg px-4 text-ink dark:text-white bg-sand dark:bg-night-line font-bold"
-                              placeholder="Enter Promo Code"
-                              placeholderTextColor={
-                                colorScheme === "dark" ? "#4A5063" : "#9ca3af"
-                              }
-                              value={promoCode}
-                              onChangeText={setPromoCode}
-                              autoCapitalize="characters"
-                            />
-                            <TouchableOpacity
-                              className="ml-3 bg-primary-deep h-12 px-6 rounded-lg items-center justify-center"
-                              onPress={handleApplyPromo}
-                              disabled={validatingPromo}
-                            >
-                              {validatingPromo ? (
-                                <ActivityIndicator size="small" color="white" />
-                              ) : (
-                                <Text className="text-white font-extrabold text-base">
-                                  Apply
-                                </Text>
-                              )}
-                            </TouchableOpacity>
-                          </View>
+                        <View className="mt-3 flex-row items-center">
+                          <TextInput
+                            className="flex-1 h-12 border border-line dark:border-night-line rounded-xl px-4 text-ink dark:text-white bg-sand dark:bg-night font-bold"
+                            placeholder="Enter promo code"
+                            placeholderTextColor={colorScheme === "dark" ? "#A9B0C2" : "#7C8396"}
+                            value={promoCode}
+                            onChangeText={setPromoCode}
+                            autoCapitalize="characters"
+                          />
+                          <TouchableOpacity
+                            className="ml-3 bg-primary-deep h-12 px-6 rounded-xl items-center justify-center"
+                            onPress={handleApplyPromo}
+                            disabled={validatingPromo}
+                          >
+                            {validatingPromo ? (
+                              <ActivityIndicator size="small" color="white" />
+                            ) : (
+                              <Text className="text-white font-bold text-base">Apply</Text>
+                            )}
+                          </TouchableOpacity>
                         </View>
                       )}
                     </>
                   )}
 
                   {promo && !promo.valid && (
-                    <Text className="mt-2 text-sm font-bold text-red-500 dark:text-red-400">
+                    <Text className="mt-2 text-sm font-bold text-rose dark:text-rose-light">
                       {promo.message}
                     </Text>
                   )}
@@ -657,143 +597,123 @@ const BundleDetailsScreen = () => {
                     </View>
                   )}
                 </View>
-              )}
-            </View>
-
-            {/* Included items */}
-            <Text className="text-2xl font-extrabold text-ink dark:text-white mb-1">
-              What&apos;s Included
-            </Text>
-            <Text className="text-ink-soft dark:text-night-soft text-sm font-medium mb-4">
-              {items.length} {items.length === 1 ? "item" : "items"} - bought
-              separately they&apos;d cost ₹{formatInr(bundle.originalPrice)}
-            </Text>
-
-            <View className="mb-8">
-              {items.map((item) => {
-                const meta = ITEM_META[item.type] || ITEM_META.course;
-                const route = itemRoute(item);
-                const metaLine = itemMetaLine(item);
-
-                return (
-                  <TouchableOpacity
-                    key={`${item.type}-${item.id}`}
-                    activeOpacity={route ? 0.7 : 1}
-                    disabled={!route}
-                    onPress={() => route && router.push(route as any)}
-                    className="flex-row items-center bg-white dark:bg-night-raised border border-line dark:border-night-line rounded-xl p-4 mb-3"
-                  >
-                    <View
-                      className="w-11 h-11 rounded-lg items-center justify-center mr-3"
-                      style={{ backgroundColor: `${meta.color}1A` }}
-                    >
-                      <Feather name={meta.icon} size={18} color={meta.color} />
-                    </View>
-                    <View className="flex-1">
-                      <Text
-                        className="text-ink dark:text-white font-extrabold text-base leading-5"
-                        numberOfLines={2}
-                      >
-                        {item.title}
-                      </Text>
-                      <Text className="text-ink-soft dark:text-night-soft text-xs font-bold mt-1">
-                        {[meta.label, metaLine].filter(Boolean).join(" · ")}
-                      </Text>
-                    </View>
-                    <View className="items-end ml-2">
-                      {item.price > 0 && (
-                        <Text className="text-ink-soft dark:text-night-soft text-sm font-bold line-through">
-                          ₹{formatInr(item.price)}
-                        </Text>
-                      )}
-                      {route && (
-                        <Feather
-                          name="chevron-right"
-                          size={16}
-                          color="#A9B0C2"
-                        />
-                      )}
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            {bundle.description?.trim() ? (
-              <View className="mb-8">
-                <Text className="text-2xl font-extrabold text-ink dark:text-white mb-4">
-                  About this Bundle
-                </Text>
-                <RichText content={bundle.description} />
               </View>
-            ) : null}
+            </DetailSection>
+          )}
 
-
-            {/* Disclaimer */}
-            {bundle.disclaimer ? (
-              <View className="mb-6 rounded-xl overflow-hidden border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/5">
-                <View className="flex-row items-center px-4 py-3 bg-amber-100/60 dark:bg-amber-500/10 border-b border-amber-200 dark:border-amber-500/20">
-                  <View className="w-8 h-8 rounded-full bg-amber-500 items-center justify-center mr-3">
-                    <Feather name="alert-triangle" size={16} color="white" />
+          <DetailSection
+            title="What is included"
+            subtitle={
+              separately > bundle.price
+                ? `${items.length} ${items.length === 1 ? "item" : "items"} worth ₹${formatInr(separately)} if bought one by one`
+                : `${items.length} ${items.length === 1 ? "item" : "items"}`
+            }
+          >
+            {items.map((item) => {
+              const meta = ITEM_META[item.type] || ITEM_META.course;
+              const route = itemRoute(item);
+              const metaLine = itemMetaLine(item);
+              const tint = tintColors(meta.tint, colorScheme);
+              return (
+                <TouchableOpacity
+                  key={`${item.type}-${item.id}`}
+                  activeOpacity={route ? 0.7 : 1}
+                  disabled={!route}
+                  onPress={() => route && router.push(route as any)}
+                  className="flex-row items-center bg-paper dark:bg-night-raised border border-line dark:border-night-line rounded-2xl p-3 mb-2.5"
+                >
+                  {item.thumbnailUrl ? (
+                    <Image source={{ uri: item.thumbnailUrl }} className="w-16 h-12 rounded-lg bg-sand mr-3" />
+                  ) : (
+                    <View className="w-16 h-12 rounded-lg items-center justify-center mr-3" style={{ backgroundColor: tint.bg }}>
+                      <Feather name={meta.icon} size={18} color={tint.fg} />
+                    </View>
+                  )}
+                  <View className="flex-1">
+                    <Text className="text-ink dark:text-white font-bold text-[15px] leading-5" numberOfLines={2}>
+                      {item.title}
+                    </Text>
+                    <Text className="text-ink-soft dark:text-night-soft text-xs mt-1" numberOfLines={1}>
+                      {[meta.label, metaLine].filter(Boolean).join(" · ")}
+                    </Text>
                   </View>
-                  <Text className="text-amber-900 dark:text-amber-300 font-extrabold text-sm uppercase tracking-wider">
-                    Disclaimer
-                  </Text>
-                </View>
-                <View className="px-4 pt-4 pb-1">
-                  <RichText
-                    tone="amber"
-                    content={bundle.disclaimer.replace(
-                      /^\s*disclaimer\s*:\s*/i,
-                      "",
+                  <View className="items-end ml-2">
+                    {item.price > 0 && (
+                      <Text className="text-ink-soft dark:text-night-soft text-xs line-through">
+                        ₹{formatInr(item.price)}
+                      </Text>
                     )}
-                  />
-                </View>
-              </View>
-            ) : null}
-          </View>
+                    {route && <Feather name="chevron-right" size={16} color="#3A9590" />}
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </DetailSection>
+
+          {bundle.description?.trim() ? (
+            <DetailSection title="About this bundle">
+              <ExpandableRichText content={bundle.description} />
+            </DetailSection>
+          ) : null}
+
+          <DetailSection title="How it works">
+            <HowItWorks
+              tint={KindTint.bundle}
+              steps={[
+                {
+                  icon: "shopping-bag",
+                  title: isFree ? "Claim it free" : "Pay once for everything",
+                  body: isFree
+                    ? "Sign in and claim the bundle in one tap."
+                    : "One payment unlocks every course, test series and note listed above.",
+                },
+                {
+                  icon: "unlock",
+                  title: "Everything unlocks together",
+                  body: "Each item shows up in its own place: My courses, My tests and My study notes.",
+                },
+                {
+                  icon: "trending-up",
+                  title: "Learn, practise, revise",
+                  body: "Study from the course, test yourself with the mocks and revise with the notes.",
+                },
+              ]}
+            />
+          </DetailSection>
+
+          <DetailSection title="Your educator">
+            <TeacherCard
+              name={teacherName}
+              slug={bundle.teacher?.slug}
+              avatarUrl={bundle.teacher?.profilePicture}
+              verified={bundle.teacher?.isVerified}
+            />
+          </DetailSection>
+
+          <DisclaimerNote text={bundle.disclaimer} />
+          <View className="h-6" />
         </ScrollView>
       </SafeAreaView>
 
-      {/* Sticky buy bar */}
-      <View className="bg-white dark:bg-night border-t border-line dark:border-night-line px-6 py-4 flex-row items-center">
-        <View className="flex-1 mr-3">
-          <Text className="text-ink-soft dark:text-night-soft text-xs font-extrabold uppercase tracking-tighter">
-            {promo?.valid || tcoinsUsed > 0 ? "Payable" : "Bundle Price"}
-          </Text>
-          <View className="flex-row items-baseline mt-1">
-            <Text className="text-2xl font-extrabold text-mint dark:text-mint-light">
-              {isFree ? "FREE" : `₹${formatInr(payable)}`}
-            </Text>
-            {!isFree && payable < bundle.price && (
-              <Text className="ml-2 text-sm text-ink-soft dark:text-night-soft font-bold line-through">
-                ₹{formatInr(bundle.price)}
-              </Text>
-            )}
-          </View>
-        </View>
+      <PriceBar
+        price={isFree ? 0 : payable}
+        listPrice={isFree ? null : separately > payable ? separately : null}
+        note={bundle.isEnrolled ? "You own this bundle" : `${items.length} items included`}
+      >
         <TouchableOpacity
           onPress={handleBuy}
           disabled={busy}
-          className={`${
-            bundle.isEnrolled
-              ? "bg-mint "
-              : "bg-primary-deep"
-          } h-14 w-44 rounded-lg items-center justify-center shadow-lg disabled:opacity-60`}
+          className={`${bundle.isEnrolled || isFree ? "bg-mint" : "bg-primary-deep"} h-12 px-6 min-w-[140px] rounded-xl items-center justify-center disabled:opacity-60`}
         >
           {busy ? (
             <ActivityIndicator color="white" />
           ) : (
-            <Text className="text-white text-lg font-extrabold">
-              {bundle.isEnrolled
-                ? "My Bundles"
-                : isFree
-                  ? "Get Bundle"
-                  : "Buy Bundle"}
+            <Text className="text-white text-base font-extrabold">
+              {bundle.isEnrolled ? "My bundles" : isFree ? "Get bundle" : "Buy bundle"}
             </Text>
           )}
         </TouchableOpacity>
-      </View>
+      </PriceBar>
 
       <BottomTabs />
 

@@ -5,6 +5,7 @@ import type { LiveTest } from "@/app/(main)/live/index";
 import BundleCard from "@/components/BundleCard";
 import CourseCard from "@/components/CourseCard";
 import DetailHeader from "@/components/DetailHeader";
+import Stars from "@/components/detail/Stars";
 import LiveTestCard from "@/components/LiveTestCard";
 import MockTestCard from "@/components/MockTestCard";
 import ProductCard from "@/components/ProductCard";
@@ -164,7 +165,7 @@ const ExpertDetails = () => {
   const [data, setData] = useState<Data | null>(null);
   const [trialFrom, setTrialFrom] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<TabKey>("tests");
+  const [pickedTab, setActiveTab] = useState<TabKey | null>(null);
   const [mainTab, setMainTab] = useState<"content" | "about">("content");
   const [liveTestsCanonicalMap, setLiveTestsCanonicalMap] = useState<
     Record<number, Partial<LiveTest>>
@@ -374,6 +375,28 @@ const ExpertDetails = () => {
     courses: courses?.length || 0,
     bundles: bundles?.length || 0,
   };
+  const visibleTabs = TABS.filter((t) => tabCounts[t.key] > 0);
+  const tabsToShow = visibleTabs.length > 0 ? visibleTabs : TABS;
+  const activeTab: TabKey =
+    pickedTab && tabsToShow.some((t) => t.key === pickedTab) ? pickedTab : tabsToShow[0].key;
+
+  const rated = [
+    ...(tests || []).map((t: any) => ({ r: Number(t.rating) || 0, n: Number(t.reviewsCount) || 0 })),
+    ...(products || []).map((p: any) => ({ r: Number(p.rating) || 0, n: Number(p.ratingsCount ?? p.reviewsCount) || 0 })),
+    ...(courses || []).map((c: any) => ({ r: Number(c.avgRating ?? c.rating) || 0, n: Number(c.ratingsCount ?? c.reviewsCount) || 0 })),
+  ].filter((x) => x.r > 0 && x.n > 0);
+  const totalReviews = rated.reduce((sum, x) => sum + x.n, 0);
+  const avgRating = totalReviews ? rated.reduce((sum, x) => sum + x.r * x.n, 0) / totalReviews : null;
+  const enrollments =
+    (tests || []).reduce((sum: number, t: any) => sum + (Number(t.studentsEnrolled) || 0), 0) +
+    (products || []).reduce((sum: number, p: any) => sum + (Number(p.totalPurchases) || 0), 0);
+  const followers = Number((data as any)?.followerCount) || 0;
+  const years = Number((teacher as any).yearsOfExperience) || 0;
+  const trustBits = [
+    enrollments > 0 ? `${enrollments.toLocaleString("en-IN")} enrollments` : null,
+    followers > 0 ? `${followers.toLocaleString("en-IN")} followers` : null,
+    years > 0 ? `${years}+ years teaching` : null,
+  ].filter(Boolean);
 
   const mapToLiveCardTest = (liveTest: Data["liveTests"][number]): LiveTest => {
     const canonical = liveTestsCanonicalMap[liveTest.id] || {};
@@ -426,7 +449,7 @@ const ExpertDetails = () => {
         barStyle={colorScheme === "dark" ? "light-content" : "dark-content"}
       />
       <SafeAreaView edges={["top", "left", "right"]} className="flex-1">
-        <DetailHeader title="Teacher" onShare={handleShare} />
+        <DetailHeader title="Educator" onShare={handleShare} />
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 48 }}
@@ -479,6 +502,27 @@ const ExpertDetails = () => {
                 <Text className="text-ink-soft dark:text-night-soft text-sm font-medium mb-3">
                   {teacher.tagline}
                 </Text>
+              )}
+
+              {(avgRating !== null || trustBits.length > 0) && (
+                <View className="flex-row items-center flex-wrap mb-3">
+                  {avgRating !== null && (
+                    <View className="flex-row items-center mr-3">
+                      <Text className="text-[15px] font-extrabold text-ink dark:text-white mr-1.5">
+                        {avgRating.toFixed(1)}
+                      </Text>
+                      <Stars rating={avgRating} size={13} />
+                      <Text className="text-sm text-ink-soft dark:text-night-soft ml-1.5">
+                        ({totalReviews.toLocaleString("en-IN")} {totalReviews === 1 ? "review" : "reviews"})
+                      </Text>
+                    </View>
+                  )}
+                  {trustBits.length > 0 && (
+                    <Text className="text-sm text-ink-soft dark:text-night-soft">
+                      {trustBits.join(" · ")}
+                    </Text>
+                  )}
+                </View>
               )}
 
               <View className="flex-row flex-wrap" style={{ gap: 12 }}>
@@ -812,7 +856,7 @@ const ExpertDetails = () => {
                 contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
                 className="mb-5"
               >
-                {TABS.map((tab) => {
+                {tabsToShow.map((tab) => {
                   const isActive = activeTab === tab.key;
                   return (
                     <TouchableOpacity

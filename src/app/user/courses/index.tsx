@@ -18,7 +18,7 @@ import EnrolledCourseCard from "../_components/EnrolledCourseCard";
 export default function EnrolledCoursesScreen() {
   const { token } = useAuth();
   const { colorScheme } = useColorScheme();
-  const { courses, loading, total, refetch } = useEnrolledCourses(token, {
+  const { courses, loading, refetch } = useEnrolledCourses(token, {
     limit: 50,
   });
 
@@ -40,10 +40,7 @@ export default function EnrolledCoursesScreen() {
           <RefreshControl refreshing={false} onRefresh={refetch} />
         }
       >
-        <View className="px-6 pt-6">
-          <Text className="text-ink-soft dark:text-night-soft font-semibold text-sm mb-6">
-            {total} enrolled course{total !== 1 ? "s" : ""}
-          </Text>
+        <View className="px-4 pt-5">
 
           {loading ? (
             <View className="py-20 items-center justify-center">
@@ -54,10 +51,12 @@ export default function EnrolledCoursesScreen() {
               <EnrolledCourseCard key={course.id} course={course} />
             ))
           ) : (
-            <View className="bg-white dark:bg-night p-8 rounded-3xl border border-line dark:border-night-line border-dashed items-center">
-              <Feather name="book" size={32} color="#A9B0C2" />
-              <Text className="text-ink-soft font-bold mt-2">
-                No enrolled courses yet
+            <View className="items-center rounded-3xl bg-sand dark:bg-night-raised px-6 py-10">
+              <View className="w-14 h-14 rounded-2xl bg-white dark:bg-night items-center justify-center">
+                <Feather name="play-circle" size={24} color="#3A9590" />
+              </View>
+              <Text className="mt-4 text-base font-semibold text-ink dark:text-white">
+                No courses yet
               </Text>
             </View>
           )}
