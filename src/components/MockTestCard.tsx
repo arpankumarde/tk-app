@@ -1,9 +1,9 @@
-import Placeholder from "@/constants/placeholder";
-import Feather from "@react-native-vector-icons/feather";
-import MaterialIcons from "@react-native-vector-icons/material-icons";
+import { ArtTile, GoButton, KindChip, RatingInline, TeacherLine, Thumb } from "@/components/card/CardBits";
+import FactStrip from "@/components/card/FactStrip";
+import OfferPrice from "@/components/card/OfferPrice";
 import { router } from "expo-router";
 import { memo } from "react";
-import { Image, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 
 interface MockTestCardProps {
   test: {
@@ -23,136 +23,91 @@ interface MockTestCardProps {
     totalTests?: number | null;
     freeTestsCount?: number | null;
     studentsEnrolled?: number | null;
+    examName?: string | null;
+    language?: string | null;
   };
+  hideTeacher?: boolean;
 }
 
-const formatInr = (amount: number) => amount.toLocaleString("en-IN");
+const MockTestCard = ({ test, hideTeacher = false }: MockTestCardProps) => {
+  const price =
+    typeof test.discountPrice === "number" && test.discountPrice < test.price
+      ? test.discountPrice
+      : test.price;
+  const total = test.totalTests ?? 0;
+  const free = test.freeTestsCount ?? 0;
+  const joined = test.studentsEnrolled ?? 0;
+  const exam = test.examName && test.examName !== "Unspecified" ? test.examName : "Test series";
 
-const MockTestCard = ({ test }: MockTestCardProps) => {
-  const displayImage = test.thumbnailUrl || Placeholder.TEST;
-  const actualPrice =
-    typeof test.discountPrice === "number" ? test.discountPrice : test.price;
-  const isFree = actualPrice === 0;
-  const hasDiscount =
-    typeof test.discountPrice === "number" && test.discountPrice < test.price;
-  const discountPercent =
-    hasDiscount && test.price > 0
-      ? Math.round(((test.price - actualPrice) / test.price) * 100)
-      : null;
-  const rating = test.rating == null ? 0 : Number(test.rating);
-  const hasRatings = rating > 0 && (test.reviewsCount ?? 0) > 0;
-  const facts = [
-    test.totalTests ? `${test.totalTests} ${test.totalTests === 1 ? "test" : "tests"}` : null,
-    test.freeTestsCount ? `${test.freeTestsCount} free` : null,
-    test.studentsEnrolled ? `${test.studentsEnrolled.toLocaleString("en-IN")} enrolled` : null,
-  ].filter(Boolean);
-  const displayAuthor =
-    test.teacherName || test.creatorName || "Testkart Expert";
-  const teacherInitials =
-    displayAuthor
-      .split(" ")
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() || "")
-      .join("") || "TE";
-
-  const handlePress = () => {
-    router.push(`/(main)/tests/${test.slug}` as any);
-  };
+  const meta = (
+    <View className="flex-row items-center justify-between mb-2">
+      <View className="flex-row items-center flex-1 mr-3">
+        <KindChip label={exam} tint="test" />
+        {test.language ? (
+          <Text numberOfLines={1} className="ml-2 text-xs text-ink-soft dark:text-night-soft flex-shrink">
+            {test.language}
+          </Text>
+        ) : null}
+      </View>
+      <RatingInline rating={test.rating} count={test.reviewsCount} />
+    </View>
+  );
+  const title = (
+    <Text numberOfLines={3} className="text-[17px] leading-6 font-extrabold text-ink dark:text-white">
+      {test.title}
+    </Text>
+  );
+  const teacher = hideTeacher ? null : (
+    <View className="mt-2">
+      <TeacherLine
+        name={test.teacherName || test.creatorName}
+        avatarUrl={test.teacherAvatarUrl}
+        verified={test.teacherIsVerified}
+        tint="test"
+      />
+    </View>
+  );
 
   return (
     <TouchableOpacity
-      onPress={handlePress}
+      onPress={() => router.push(`/(main)/tests/${test.slug}` as any)}
       activeOpacity={0.9}
-      className="bg-white dark:bg-night-raised rounded-xl overflow-hidden mx-4 mb-8 border border-line dark:border-night-line"
+      className="bg-white dark:bg-night-raised rounded-2xl mx-4 mb-5 p-3 border border-line dark:border-night-line"
     >
-      {/* Post Header: teacher avatar + name */}
-      <View className="flex-row items-center px-5 pt-4 pb-3">
-        <View className="w-9 h-9 rounded-full bg-mint-tint dark:bg-mint-night items-center justify-center overflow-hidden mr-3">
-          {test.teacherAvatarUrl ? (
-            <Image
-              source={{ uri: test.teacherAvatarUrl }}
-              className="w-full h-full"
-            />
-          ) : (
-            <Text className="text-mint dark:text-mint-light text-xs font-extrabold">
-              {teacherInitials}
-            </Text>
-          )}
-        </View>
-        <View className="flex-row items-center flex-1">
-          <Text
-            className="text-ink dark:text-white font-bold text-sm"
-            numberOfLines={1}
-          >
-            {displayAuthor}
-          </Text>
-          {test.teacherIsVerified && (
-            <MaterialIcons
-              name="verified"
-              size={14}
-              color="#22C55E"
-              style={{ marginLeft: 4 }}
-            />
-          )}
-        </View>
-      </View>
-
-      {/* Title */}
-      <Text
-        className="text-lg font-extrabold text-ink dark:text-white px-5 mb-3 leading-6"
-        numberOfLines={2}
-      >
-        {test.title}
-      </Text>
-
-      {/* Thumbnail */}
-      <View className="aspect-video relative bg-sand dark:bg-night">
-        <Image
-          source={{ uri: displayImage }}
-          className="w-full h-full"
-          resizeMode="cover"
-        />
-
-        {discountPercent !== null && (
-          <View className="absolute top-3 right-3 px-3 py-1.5 bg-mint rounded-md shadow-sm">
-            <Text className="text-white text-[10px] font-extrabold">
-              {discountPercent}% OFF
-            </Text>
+      {test.thumbnailUrl ? (
+        <>
+          <Thumb uri={test.thumbnailUrl} />
+          <View className="px-1 pt-3">
+            {meta}
+            {title}
+            {teacher}
           </View>
-        )}
-      </View>
-
-      <View className="px-5 pt-3 pb-4">
-        {facts.length > 0 && (
-          <Text className="text-xs text-ink-soft dark:text-night-soft mb-2" numberOfLines={1}>
-            {facts.join(" · ")}
-          </Text>
-        )}
-        <View className="flex-row items-center justify-between">
-          {hasRatings ? (
-            <View className="flex-row items-center">
-              <Feather name="star" size={13} color="#B86E00" />
-              <Text className="ml-1 text-ink dark:text-white text-sm font-extrabold">
-                {rating.toFixed(1)}
-              </Text>
-              <Text className="ml-1 text-ink-soft dark:text-night-soft text-xs">
-                ({test.reviewsCount} {test.reviewsCount === 1 ? "review" : "reviews"})
-              </Text>
-            </View>
-          ) : (
-            <Text className="text-xs text-ink-soft dark:text-night-soft">New</Text>
-          )}
-          <View className="flex-row items-baseline">
-            {hasDiscount && (
-              <Text className="mr-2 text-xs text-ink-soft dark:text-night-soft line-through">
-                ₹{formatInr(test.price)}
-              </Text>
-            )}
-            <Text className="text-ink dark:text-white text-lg font-extrabold">
-              {isFree ? "Free" : `₹${formatInr(actualPrice)}`}
-            </Text>
+        </>
+      ) : (
+        <View className="flex-row p-1">
+          <ArtTile tint="test" icon="clipboard" variant={test.id} />
+          <View className="flex-1 ml-3.5">
+            {meta}
+            {title}
+            {teacher}
           </View>
+        </View>
+      )}
+
+      <View className="px-1">
+        <View className="mt-3">
+          <FactStrip
+            facts={[
+              total > 0 && { icon: "layers", label: `${total} ${total === 1 ? "test" : "tests"}` },
+              free > 0 && { icon: "unlock", label: `${free} free`, highlight: true },
+              joined > 0 && { icon: "users", label: `${joined.toLocaleString("en-IN")} joined` },
+            ]}
+          />
+        </View>
+
+        <View className="flex-row items-end justify-between mt-3 pt-3 border-t border-line dark:border-night-line">
+          <OfferPrice price={price} listPrice={test.price} />
+          <GoButton />
         </View>
       </View>
     </TouchableOpacity>

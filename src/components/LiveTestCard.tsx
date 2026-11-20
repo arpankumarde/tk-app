@@ -50,70 +50,45 @@ const LiveTestCard = ({
       className="bg-white dark:bg-night-raised rounded-xl overflow-hidden mb-6 border border-line dark:border-night-line"
     >
       <View>
-        {/* Thumbnail with floating badges */}
-        <View className="relative w-full aspect-video bg-sand dark:bg-night">
-          <Image
-            source={{
-              uri: test.thumbnailUrl || Placeholder.LIVE,
-            }}
-            className="w-full h-full"
-            resizeMode="cover"
-          />
-
-          {/* Floating Status Badge */}
-          <View className="absolute top-4 left-4">
-            {isLive ? (
-              <View className="bg-red-500 px-3 py-1 rounded-md flex-row items-center border border-red-400 shadow-lg">
-                <BlinkingDot />
-                <Text className="text-white font-extrabold text-[10px] uppercase tracking-wider">
-                  LIVE
-                </Text>
-              </View>
-            ) : isEnded ? (
-              <View className="bg-ink px-3 py-1 rounded-md flex-row items-center border border-ink-soft shadow-lg">
-                <Feather
-                  name="check-circle"
-                  size={10}
-                  color="white"
-                  style={{ marginRight: 4 }}
-                />
-                <Text className="text-white font-extrabold text-[10px] uppercase tracking-wider">
-                  ENDED
-                </Text>
-              </View>
-            ) : (
-              <View className="bg-sky px-3 py-1 rounded-md flex-row items-center border border-sky shadow-lg">
-                <Feather
-                  name="clock"
-                  size={10}
-                  color="white"
-                  style={{ marginRight: 4 }}
-                />
-                <Text className="text-white font-extrabold text-[10px] uppercase tracking-wider">
-                  UPCOMING
-                </Text>
-              </View>
-            )}
+        <View className="px-3 pt-3">
+          <View className="w-full aspect-video rounded-xl overflow-hidden bg-sand dark:bg-night border border-line dark:border-night-line">
+            <Image
+              source={{ uri: test.thumbnailUrl || Placeholder.LIVE }}
+              className="w-full h-full"
+              resizeMode="cover"
+            />
           </View>
         </View>
 
         {/* Content Section */}
         <View className="p-4">
-          {/* Pills Row at Top of Content */}
-          <View className="flex-row items-center mb-3">
-            <View className="bg-peach-tint dark:bg-peach-night px-3 py-1.5 rounded-md border border-line/50 dark:border-night-line">
-              <Text
-                className="text-primary-deep dark:text-primary-light text-[10px] font-extrabold uppercase tracking-widest"
-                numberOfLines={1}
-              >
-                {test.examSlug?.replace(/-/g, " ").toUpperCase() || "MOCK TEST"}
-              </Text>
-            </View>
-            <View className="ml-2.5 bg-sky-tint dark:bg-sky-night px-3 py-1.5 rounded-md border border-line dark:border-night-line">
-              <Text className="text-sky dark:text-sky-light font-extrabold text-[10px] uppercase tracking-widest">
-                {test.language?.toUpperCase() || "ENGLISH"}
-              </Text>
-            </View>
+          <View className="flex-row items-center flex-wrap mb-2.5">
+            {isLive ? (
+              <View className="bg-peach-tint dark:bg-peach-night px-2 py-0.5 rounded-md flex-row items-center mr-2">
+                <BlinkingDot color={colorScheme === "dark" ? "#F7A982" : "#B23A1C"} />
+                <Text className="text-peach dark:text-peach-light font-extrabold text-[11px]">Live now</Text>
+              </View>
+            ) : isEnded ? (
+              <View className="bg-sand dark:bg-night px-2 py-0.5 rounded-md flex-row items-center mr-2">
+                <Feather name="check-circle" size={10} color={colorScheme === "dark" ? "#A9B0C2" : "#4A5063"} style={{ marginRight: 4 }} />
+                <Text className="text-ink-soft dark:text-night-soft font-extrabold text-[11px]">Ended</Text>
+              </View>
+            ) : (
+              <View className="bg-sky-tint dark:bg-sky-night px-2 py-0.5 rounded-md flex-row items-center mr-2">
+                <Feather name="clock" size={10} color={colorScheme === "dark" ? "#9CC8EE" : "#2E598A"} style={{ marginRight: 4 }} />
+                <Text className="text-sky dark:text-sky-light font-extrabold text-[11px]">Upcoming</Text>
+              </View>
+            )}
+            {test.examSlug ? (
+              <View className="bg-peach-tint dark:bg-peach-night px-2 py-0.5 rounded-md mr-2">
+                <Text numberOfLines={1} className="text-peach dark:text-peach-light text-[11px] font-extrabold">
+                  {test.examSlug.replace(/-/g, " ").toUpperCase()}
+                </Text>
+              </View>
+            ) : null}
+            {test.language ? (
+              <Text className="text-xs text-ink-soft dark:text-night-soft">{test.language}</Text>
+            ) : null}
           </View>
 
           <Text
@@ -123,36 +98,24 @@ const LiveTestCard = ({
             {test.title}
           </Text>
 
-          {/* Author & Rating Row */}
           <View className="flex-row items-center justify-between mb-4">
-            <View className="flex-row items-center flex-1">
-              <Text className="text-ink-soft dark:text-night-soft text-sm font-medium">
-                By:{" "}
-                <Text className="text-ink-soft dark:text-night-soft font-bold">
-                  {test.teacherName}
-                </Text>
+            <View className="flex-row items-center flex-1 mr-3">
+              <Text numberOfLines={1} className="text-ink-soft dark:text-night-soft text-[13px] font-semibold flex-shrink">
+                {test.teacherName}
               </Text>
               {test.teacherIsVerified && (
-                <MaterialIcons
-                  name="verified"
-                  size={14}
-                  color="#22C55E"
-                  style={{ marginLeft: 4 }}
-                />
+                <MaterialIcons name="verified" size={13} color="#1E6B4F" style={{ marginLeft: 3 }} />
               )}
             </View>
-
-            <View className="flex-row items-center bg-peach-tint dark:bg-peach-night px-2.5 py-1 rounded-lg border border-line dark:border-night-line/60">
-              <Feather name="star" size={12} color="#C08A1E" />
-              <Text className="ml-1 text-primary-deep dark:text-primary-light font-extrabold text-xs">
-                {test.rating || "5.0"}
-              </Text>
-              {test.reviewsCount !== undefined && (
-                <Text className="ml-1 text-ink-soft dark:text-night-soft font-bold text-[10px]">
-                  ({test.reviewsCount})
+            {Number(test.rating) > 0 && (test.reviewsCount ?? 0) > 0 ? (
+              <View className="flex-row items-center">
+                <MaterialIcons name="star" size={14} color="#C77C02" />
+                <Text className="ml-0.5 text-ink dark:text-white font-extrabold text-[13px]">
+                  {Number(test.rating).toFixed(1)}
                 </Text>
-              )}
-            </View>
+                <Text className="ml-1 text-ink-soft dark:text-night-soft text-xs">({test.reviewsCount})</Text>
+              </View>
+            ) : null}
           </View>
 
           {/* Grid Icon Stats (2x2) */}

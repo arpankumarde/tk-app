@@ -1,6 +1,7 @@
+import OfferPrice from "@/components/card/OfferPrice";
 import Placeholder from "@/constants/placeholder";
 import type { LiveCourseSummary } from "@/types/live";
-import { formatDay, formatRupees } from "@/utils/liveApi";
+import { formatDay } from "@/utils/liveApi";
 import Feather from "@react-native-vector-icons/feather";
 import { router } from "expo-router";
 import { useColorScheme } from "nativewind";
@@ -65,15 +66,8 @@ export default function LiveCourseCard({
             </Text>
           </View>
         </View>
-        <View className="mt-3 flex-row items-baseline">
-          <Text className="text-lg font-extrabold text-mint dark:text-mint-light">
-            {formatRupees(course.price)}
-          </Text>
-          {course.originalPrice != null && course.originalPrice > course.price && (
-            <Text className="ml-2 text-sm text-ink-soft dark:text-night-soft line-through">
-              {formatRupees(course.originalPrice)}
-            </Text>
-          )}
+        <View className="mt-3">
+          <OfferPrice price={course.price} listPrice={course.originalPrice} />
         </View>
       </View>
     </TouchableOpacity>

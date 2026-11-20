@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { Animated } from "react-native";
 
-const BlinkingDot = () => {
+const BlinkingDot = ({ color = "#FFFFFF" }: { color?: string }) => {
   const opacity = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
@@ -17,8 +17,8 @@ const BlinkingDot = () => {
 
   return (
     <Animated.View
-      style={{ opacity }}
-      className="w-1.5 h-1.5 rounded-full bg-white mr-1.5"
+      style={{ opacity, backgroundColor: color }}
+      className="w-1.5 h-1.5 rounded-full mr-1.5"
     />
   );
 };

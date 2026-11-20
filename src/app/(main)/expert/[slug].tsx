@@ -1,6 +1,7 @@
 import type { TeacherOfferings } from "@/types/live";
 import { formatRupees, liveGet } from "@/utils/liveApi";
-import { KindTint, tintColors } from "@/constants/theme";
+import { KindTint, tintColors, type TintName } from "@/constants/theme";
+import Blob from "@/components/Blob";
 import type { LiveTest } from "@/app/(main)/live/index";
 import BundleCard from "@/components/BundleCard";
 import CourseCard from "@/components/CourseCard";
@@ -10,7 +11,7 @@ import LiveTestCard from "@/components/LiveTestCard";
 import MockTestCard from "@/components/MockTestCard";
 import ProductCard from "@/components/ProductCard";
 import type { BundleListItem } from "@/types/bundle";
-import Feather from "@react-native-vector-icons/feather";
+import Feather, { type FeatherIconName } from "@react-native-vector-icons/feather";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import MaterialIcons from "@react-native-vector-icons/material-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -20,6 +21,8 @@ import {
   ActivityIndicator,
   Image,
   Linking,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   ScrollView,
   Share,
   StatusBar,
@@ -151,6 +154,26 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: "bundles", label: "Bundles" },
 ];
 
+// Cards render in batches as the student scrolls, so an educator with 85 test
+// series does not mount 85 cards at once.
+const PAGE = 10;
+
+const TAB_TINT: Record<TabKey, TintName> = {
+  tests: KindTint.test,
+  liveTests: KindTint.live,
+  products: KindTint.note,
+  courses: KindTint.course,
+  bundles: KindTint.bundle,
+};
+
+const TAB_ICON: Record<TabKey, FeatherIconName> = {
+  tests: "clipboard",
+  liveTests: "radio",
+  products: "book-open",
+  courses: "play-circle",
+  bundles: "package",
+};
+
 // Bundles come with teachers/profile. A server from before that field was added
 // omits it, so the screen then falls back to bundles/list filtered by the
 // teacher, which pages at 10 by default.
@@ -167,6 +190,7 @@ const ExpertDetails = () => {
   const [loading, setLoading] = useState(true);
   const [pickedTab, setActiveTab] = useState<TabKey | null>(null);
   const [mainTab, setMainTab] = useState<"content" | "about">("content");
+  const [batch, setBatch] = useState<{ tab: TabKey | null; n: number }>({ tab: null, n: PAGE });
   const [liveTestsCanonicalMap, setLiveTestsCanonicalMap] = useState<
     Record<number, Partial<LiveTest>>
   >({});
@@ -379,6 +403,14 @@ const ExpertDetails = () => {
   const tabsToShow = visibleTabs.length > 0 ? visibleTabs : TABS;
   const activeTab: TabKey =
     pickedTab && tabsToShow.some((t) => t.key === pickedTab) ? pickedTab : tabsToShow[0].key;
+  const limit = batch.tab === activeTab ? batch.n : PAGE;
+  const activeTotal = tabCounts[activeTab];
+  const showMore = () => setBatch({ tab: activeTab, n: limit + PAGE });
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (mainTab !== "content" || limit >= activeTotal) return;
+    const { layoutMeasurement, contentOffset, contentSize } = e.nativeEvent;
+    if (layoutMeasurement.height + contentOffset.y >= contentSize.height - 900) showMore();
+  };
 
   const rated = [
     ...(tests || []).map((t: any) => ({ r: Number(t.rating) || 0, n: Number(t.reviewsCount) || 0 })),
@@ -453,11 +485,21 @@ const ExpertDetails = () => {
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 48 }}
+          onScroll={onScroll}
+          scrollEventThrottle={250}
         >
           {/* ── Hero Card ─────────────────────────────── */}
           <View className="mx-5 mt-4 bg-white dark:bg-night-raised rounded-xl overflow-hidden border border-line dark:border-night-line shadow-sm">
             {/* Cover strip */}
-            <View className="h-20 bg-mint-tint dark:bg-mint-night">
+            <View className="h-20 overflow-hidden" style={{ backgroundColor: tintColors("rose", colorScheme).bg }}>
+              {(["butter", "mint", "lavender", "sky"] as const).map((t, i) => (
+                <View
+                  key={t}
+                  style={{ position: "absolute", top: [-18, 22, -10, 30][i], right: [150, 96, 34, -14][i] }}
+                >
+                  <Blob size={[64, 46, 70, 52][i]} variant={i} color={tintColors(t, colorScheme).blob} />
+                </View>
+              ))}
             </View>
 
             <View className="px-5 pb-6">
@@ -568,42 +610,6 @@ const ExpertDetails = () => {
               </View>
             </TouchableOpacity>
           )}
-
-          {/* ── Stats Row ─────────────────────────────── */}
-          <View className="mx-5 mt-4 flex-row" style={{ gap: 10 }}>
-            {[
-              {
-                label: "Tests",
-                value: tabCounts.tests + tabCounts.liveTests,
-                icon: "file-text" as const,
-              },
-              {
-                label: "Notes",
-                value: tabCounts.products,
-                icon: "book-open" as const,
-              },
-              {
-                label: "Courses",
-                value: tabCounts.courses,
-                icon: "play-circle" as const,
-              },
-            ].map((stat) => (
-              <View
-                key={stat.label}
-                className="flex-1 bg-white dark:bg-night-raised rounded-xl py-3 px-2 items-center border border-line dark:border-night-line shadow-sm"
-              >
-                <View className="w-8 h-8 rounded-lg bg-rose-tint dark:bg-rose-night items-center justify-center mb-1.5">
-                  <Feather name={stat.icon} size={15} color={kindFg} />
-                </View>
-                <Text className="text-lg font-extrabold text-ink dark:text-white leading-none">
-                  {stat.value}
-                </Text>
-                <Text className="text-[10px] font-bold text-ink-soft mt-0.5 uppercase tracking-wider">
-                  {stat.label}
-                </Text>
-              </View>
-            ))}
-          </View>
 
           {/* ── Main Tabs (Content / About) ───────────── */}
           <View
@@ -849,7 +855,11 @@ const ExpertDetails = () => {
           {/* ── Content Tabs ──────────────────────────── */}
           {mainTab === "content" && (
             <View className="mt-4">
-              {/* Tab Bar */}
+              {tabsToShow.length === 1 ? (
+                <Text className="px-5 mb-4 text-lg font-extrabold text-ink dark:text-white">
+                  {activeTotal} {TABS.find((t) => t.key === activeTab)?.label}
+                </Text>
+              ) : (
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -858,49 +868,49 @@ const ExpertDetails = () => {
               >
                 {tabsToShow.map((tab) => {
                   const isActive = activeTab === tab.key;
+                  const t = tintColors(TAB_TINT[tab.key], colorScheme);
                   return (
                     <TouchableOpacity
                       key={tab.key}
                       onPress={() => setActiveTab(tab.key)}
-                      className={`px-5 py-2.5 rounded-xl border flex-row items-center ${
-                        isActive
-                          ? "bg-primary-deep border-primary"
-                          : "bg-white dark:bg-night-raised border-line dark:border-night-line"
-                      }`}
+                      activeOpacity={0.85}
+                      className="w-[104px] rounded-2xl px-3 py-3 border"
+                      style={{
+                        backgroundColor: isActive ? t.bg : colorScheme === "dark" ? "#1E2331" : "#FFFFFF",
+                        borderColor: isActive ? t.fg : colorScheme === "dark" ? "#2F3546" : "#E3E5EB",
+                      }}
                     >
+                      <View
+                        className="w-8 h-8 rounded-full items-center justify-center"
+                        style={{ backgroundColor: isActive ? t.blob : t.bg }}
+                      >
+                        <Feather name={TAB_ICON[tab.key]} size={15} color={t.fg} />
+                      </View>
                       <Text
-                        className={`font-extrabold text-sm ${
-                          isActive
-                            ? "text-white"
-                            : "text-ink-soft dark:text-night-soft"
-                        }`}
+                        className={`mt-2 text-lg font-extrabold leading-none ${isActive ? "" : "text-ink dark:text-white"}`}
+                        style={isActive ? { color: t.fg } : undefined}
+                      >
+                        {tabCounts[tab.key]}
+                      </Text>
+                      <Text
+                        numberOfLines={1}
+                        className={`mt-1 text-xs font-bold ${isActive ? "" : "text-ink-soft dark:text-night-soft"}`}
+                        style={isActive ? { color: t.fg } : undefined}
                       >
                         {tab.label}
                       </Text>
-                      <View
-                        className={`ml-2 px-1.5 py-0.5 rounded-lg ${
-                          isActive
-                            ? "bg-white/20"
-                            : "bg-rose-tint dark:bg-rose-night"
-                        }`}
-                      >
-                        <Text
-                          className={`text-[10px] font-extrabold ${isActive ? "text-white" : "text-rose dark:text-rose-light"}`}
-                        >
-                          {tabCounts[tab.key]}
-                        </Text>
-                      </View>
                     </TouchableOpacity>
                   );
                 })}
               </ScrollView>
+              )}
 
               {/* Tab Content */}
               {activeTab === "tests" && (
                 <View>
                   {tests?.length > 0 ? (
-                    tests.map((test) => (
-                      <MockTestCard key={test.id} test={test} />
+                    tests.slice(0, limit).map((test) => (
+                      <MockTestCard key={test.id} test={test} hideTeacher />
                     ))
                   ) : (
                     <EmptyState label="No mock tests yet" />
@@ -912,7 +922,7 @@ const ExpertDetails = () => {
                 <View>
                   {liveTests?.length > 0 ? (
                     <View className="px-5">
-                      {liveTests.map((test) => (
+                      {liveTests.slice(0, limit).map((test) => (
                         <LiveTestCard
                           key={test.id}
                           test={mapToLiveCardTest(test)}
@@ -930,8 +940,8 @@ const ExpertDetails = () => {
                 <View>
                   {products?.length > 0 ? (
                     <View className="px-5">
-                      {products.map((product) => (
-                        <ProductCard key={product.id} product={product} />
+                      {products.slice(0, limit).map((product) => (
+                        <ProductCard key={product.id} product={product} hideTeacher />
                       ))}
                     </View>
                   ) : (
@@ -943,8 +953,8 @@ const ExpertDetails = () => {
               {activeTab === "courses" && (
                 <View className="px-5">
                   {courses?.length > 0 ? (
-                    courses.map((course) => (
-                      <CourseCard key={course.id} course={course} />
+                    courses.slice(0, limit).map((course) => (
+                      <CourseCard key={course.id} course={course} hideTeacher />
                     ))
                   ) : (
                     <EmptyState label="No courses yet" />
@@ -959,14 +969,27 @@ const ExpertDetails = () => {
                       <ActivityIndicator color="#3A9590" />
                     </View>
                   ) : bundles.length > 0 ? (
-                    bundles.map((bundle) => (
-                      <BundleCard key={bundle.id} bundle={bundle} />
+                    bundles.slice(0, limit).map((bundle) => (
+                      <BundleCard key={bundle.id} bundle={bundle} hideTeacher />
                     ))
                   ) : (
                     <EmptyState label="No bundles yet" />
                   )}
                 </View>
               )}
+
+              {limit < activeTotal ? (
+                <TouchableOpacity
+                  onPress={showMore}
+                  activeOpacity={0.85}
+                  className="mx-5 mt-1 h-12 rounded-xl border border-line dark:border-night-line bg-white dark:bg-night-raised flex-row items-center justify-center"
+                >
+                  <Text className="font-bold text-primary-deep dark:text-primary-light">
+                    Show more ({activeTotal - limit} left)
+                  </Text>
+                  <Feather name="chevron-down" size={16} color={colorScheme === "dark" ? "#86D0CA" : "#1F5C63"} style={{ marginLeft: 4 }} />
+                </TouchableOpacity>
+              ) : null}
             </View>
           )}
         </ScrollView>

@@ -389,23 +389,24 @@ const CourseDetails = () => {
                   className="w-full h-full"
                   resizeMode="cover"
                 />
-                {course.introVideoUrl && (
-                  <TouchableOpacity
-                    onPress={() => {
-                      setShowIntroVideo(true);
-                      introPlayer.play();
-                    }}
-                    className="absolute bottom-3 left-3 flex-row items-center bg-ink/90 rounded-full pl-2 pr-4 py-2"
-                  >
-                    <View className="w-8 h-8 rounded-full bg-white items-center justify-center mr-2">
-                      <Feather name="play" size={16} color="#21283B" />
-                    </View>
-                    <Text className="text-white font-bold text-sm">Watch intro</Text>
-                  </TouchableOpacity>
-                )}
               </>
             )}
           </View>
+          {course.introVideoUrl && !showIntroVideo ? (
+            <TouchableOpacity
+              onPress={() => {
+                setShowIntroVideo(true);
+                introPlayer.play();
+              }}
+              activeOpacity={0.85}
+              className="mt-3 self-start flex-row items-center rounded-full border border-line dark:border-night-line bg-white dark:bg-night-raised pl-1.5 pr-4 py-1.5"
+            >
+              <View className="w-7 h-7 rounded-full bg-lavender-tint dark:bg-lavender-night items-center justify-center mr-2">
+                <Feather name="play" size={13} color={colorScheme === "dark" ? "#BBA6F0" : "#6647AE"} />
+              </View>
+              <Text className="text-ink dark:text-white font-bold text-sm">Watch the intro</Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
 
         <DetailHero

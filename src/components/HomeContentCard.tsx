@@ -1,11 +1,12 @@
 import Blob from "@/components/Blob";
-import Placeholder from "@/constants/placeholder";
+import { KindChip, RatingInline, TeacherLine, Thumb } from "@/components/card/CardBits";
+import FactStrip from "@/components/card/FactStrip";
+import OfferPrice from "@/components/card/OfferPrice";
 import { KindTint, tintColors } from "@/constants/theme";
-import Feather from "@react-native-vector-icons/feather";
-import MaterialIcons from "@react-native-vector-icons/material-icons";
+import Feather, { type FeatherIconName } from "@react-native-vector-icons/feather";
 import { router } from "expo-router";
 import { useColorScheme } from "nativewind";
-import { Image, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 
 export type HomeContentKind = "course" | "test" | "note";
 
@@ -22,186 +23,84 @@ interface HomeContentItem {
   teacherName?: string;
   teacherIsVerified?: boolean;
   examName?: string | null;
+  totalTests?: number | null;
+  totalLessons?: number | null;
+  pageCount?: number | null;
+  studentsEnrolled?: number | null;
+  totalPurchases?: number | null;
 }
 
 const KIND_META: Record<
   HomeContentKind,
-  {
-    placeholder: string;
-    href: (item: HomeContentItem) => string;
-  }
+  { icon: FeatherIconName; label: string; href: (item: HomeContentItem) => string }
 > = {
-  course: {
-    placeholder: Placeholder.COURSE,
-    href: (item) => `/course/${item.slug}`,
-  },
-  test: {
-    placeholder: Placeholder.TEST,
-    href: (item) => `/tests/${item.slug}`,
-  },
-  note: {
-    placeholder: Placeholder.NOTE,
-    href: (item) => `/product/${item.slug}`,
-  },
+  course: { icon: "play-circle", label: "Course", href: (i) => `/course/${i.slug}` },
+  test: { icon: "clipboard", label: "Test series", href: (i) => `/tests/${i.slug}` },
+  note: { icon: "file-text", label: "Notes", href: (i) => `/product/${i.slug}` },
 };
 
-const formatInr = (amount: number) => amount.toLocaleString("en-IN");
-
-const HomeContentCard = ({
-  kind,
-  item,
-}: {
-  kind: HomeContentKind;
-  item: HomeContentItem;
-}) => {
+const HomeContentCard = ({ kind, item }: { kind: HomeContentKind; item: HomeContentItem }) => {
   const { colorScheme } = useColorScheme();
   const tint = tintColors(KindTint[kind], colorScheme);
   const meta = KIND_META[kind];
-  const showThumbnail = kind !== "note";
-  const isCourse = kind === "course";
-  const hasDiscount =
-    typeof item.discountPrice === "number" && item.discountPrice < item.price;
-  const actualPrice = hasDiscount ? (item.discountPrice as number) : item.price;
-  const isFree = actualPrice === 0;
-  const discountPercent =
-    hasDiscount && item.price > 0
-      ? Math.round(((item.price - actualPrice) / item.price) * 100)
-      : null;
-  const showExam =
-    kind === "test" && !!item.examName && item.examName !== "Unspecified";
-  const reviewCount = item.ratingsCount ?? item.reviewsCount ?? 0;
-  const rating = item.rating == null ? null : Number(item.rating);
-  const hasRatings = !!rating && rating > 0 && reviewCount > 0;
+  const price =
+    typeof item.discountPrice === "number" && item.discountPrice < item.price
+      ? item.discountPrice
+      : item.price;
+  const exam = item.examName && item.examName !== "Unspecified" ? item.examName : meta.label;
+  const learners = item.studentsEnrolled ?? item.totalPurchases ?? 0;
+  const count =
+    kind === "test"
+      ? item.totalTests && { icon: "layers" as const, label: `${item.totalTests} tests` }
+      : kind === "course"
+        ? item.totalLessons && { icon: "play-circle" as const, label: `${item.totalLessons} lessons` }
+        : item.pageCount && { icon: "file-text" as const, label: `${item.pageCount} pages` };
 
   return (
     <TouchableOpacity
       onPress={() => router.push(meta.href(item) as any)}
       activeOpacity={0.9}
-      className="w-[172px] bg-white dark:bg-night-raised rounded-xl overflow-hidden border border-line dark:border-night-line"
+      className="w-[188px] bg-white dark:bg-night-raised rounded-2xl p-2.5 border border-line dark:border-night-line"
     >
-      {showThumbnail && (
+      {kind === "note" || !item.thumbnailUrl ? (
         <View
-          className="w-full aspect-video relative"
-          style={{ backgroundColor: tint.bg }}
-        >
-          <Image
-            source={{ uri: item.thumbnailUrl || meta.placeholder }}
-            className="w-full h-full"
-            resizeMode="cover"
-          />
-
-          {discountPercent !== null && (
-            <View className="absolute top-2 left-2 bg-mint px-2 py-0.5 rounded-md">
-              <Text className="text-white text-[9px] font-extrabold">
-                {discountPercent}% OFF
-              </Text>
-            </View>
-          )}
-
-          {!isCourse && (
-            <View className="absolute top-2 right-2 bg-white/95 dark:bg-night/90 px-2 py-1 rounded-md">
-              {isFree ? (
-                <Text className="text-mint dark:text-mint-light text-[10px] font-extrabold">
-                  FREE
-                </Text>
-              ) : (
-                <Text className="text-mint dark:text-mint-light text-[10px] font-extrabold">
-                  ₹{formatInr(actualPrice)}
-                </Text>
-              )}
-            </View>
-          )}
-        </View>
-      )}
-
-      {!showThumbnail && (
-        <View
-          className="h-20 items-center justify-center"
+          className="aspect-video w-full rounded-lg items-center justify-center"
           style={{ backgroundColor: tint.bg }}
         >
           <Blob size={58} variant={item.id} color={tint.blob}>
-            <Feather name="file-text" size={22} color={tint.fg} />
+            <Feather name={meta.icon} size={22} color={tint.fg} />
           </Blob>
         </View>
+      ) : (
+        <Thumb uri={item.thumbnailUrl} rounded="rounded-lg" />
       )}
 
-      <View className="p-3">
-        {!showThumbnail && (
-          <View className="flex-row items-center justify-between mb-2">
-            {discountPercent !== null ? (
-              <View className="bg-mint px-2 py-0.5 rounded-md">
-                <Text className="text-white text-[9px] font-extrabold">
-                  {discountPercent}% OFF
-                </Text>
-              </View>
-            ) : (
-              <View />
-            )}
-            {isFree ? (
-              <Text className="text-mint dark:text-mint-light text-[10px] font-extrabold">
-                FREE
-              </Text>
-            ) : (
-              <Text className="text-mint dark:text-mint-light text-[10px] font-extrabold">
-                ₹{formatInr(actualPrice)}
-              </Text>
-            )}
-          </View>
-        )}
-        {showExam && (
-          <Text
-            className="text-[9px] font-extrabold uppercase tracking-widest mb-1"
-            style={{ color: tint.fg }}
-            numberOfLines={1}
-          >
-            {item.examName}
-          </Text>
-        )}
-
+      <View className="px-0.5 pt-2.5">
+        <View className="flex-row mb-1.5">
+          <KindChip label={exam} tint={KindTint[kind]} />
+        </View>
         <Text
-          className="text-sm font-extrabold text-ink dark:text-white leading-[18px] mb-2 h-9"
           numberOfLines={2}
+          className="text-sm font-extrabold text-ink dark:text-white leading-[18px] h-9"
         >
           {item.title}
         </Text>
-
-        <View className="flex-row items-center mb-2">
-          <Text
-            className="text-ink-soft dark:text-night-soft text-[11px] font-semibold flex-shrink"
-            numberOfLines={1}
-          >
-            {item.teacherName || "Testkart Expert"}
-          </Text>
-          {item.teacherIsVerified && (
-            <MaterialIcons
-              name="verified"
-              size={11}
-              color="#22C55E"
-              style={{ marginLeft: 3 }}
+        <View className="mt-1.5">
+          <TeacherLine name={item.teacherName} verified={item.teacherIsVerified} tint={KindTint[kind]} small />
+        </View>
+        <View className="mt-2 mb-2.5 flex-row items-center h-4">
+          <RatingInline rating={item.rating} count={item.ratingsCount ?? item.reviewsCount} small />
+          <View className={(item.ratingsCount ?? item.reviewsCount ?? 0) > 0 && Number(item.rating) > 0 ? "ml-2.5" : ""}>
+            <FactStrip
+              compact
+              facts={[
+                count || null,
+                !count && learners > 0 && { icon: "users", label: learners.toLocaleString("en-IN") },
+              ]}
             />
-          )}
+          </View>
         </View>
-
-        <View className="flex-row items-center justify-between">
-          {hasRatings ? (
-            <View className="flex-row items-center flex-shrink">
-              <Feather name="star" size={11} color="#B86E00" />
-              <Text className="ml-1 text-ink dark:text-white text-[11px] font-extrabold">
-                {rating!.toFixed(1)}
-              </Text>
-              <Text className="ml-0.5 text-ink-soft dark:text-night-soft text-[11px]">
-                ({reviewCount})
-              </Text>
-            </View>
-          ) : (
-            <View />
-          )}
-          {isCourse && (
-            <Text className="text-mint dark:text-mint-light text-[11px] font-extrabold flex-shrink-0">
-              {isFree ? "FREE" : `₹${formatInr(actualPrice)}`}
-            </Text>
-          )}
-        </View>
+        <OfferPrice price={price} listPrice={item.price} size="sm" reserveBadge />
       </View>
     </TouchableOpacity>
   );

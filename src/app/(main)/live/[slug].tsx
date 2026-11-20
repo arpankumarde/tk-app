@@ -553,28 +553,6 @@ const LiveTestDetails = () => {
                 className="w-full h-full"
                 resizeMode="cover"
               />
-              <View className="absolute top-4 left-4">
-                {isLive ? (
-                  <View className="bg-red-500 px-3 py-1.5 rounded-md flex-row items-center border border-red-400 shadow-lg">
-                    <BlinkingDot />
-                    <Text className="text-white font-extrabold text-[10px] uppercase tracking-wider">
-                      LIVE
-                    </Text>
-                  </View>
-                ) : (
-                  <View className="bg-sky px-3 py-1.5 rounded-md flex-row items-center border border-sky shadow-lg">
-                    <Feather
-                      name="clock"
-                      size={10}
-                      color="white"
-                      style={{ marginRight: 4 }}
-                    />
-                    <Text className="text-white font-extrabold text-[10px] uppercase tracking-wider">
-                      UPCOMING
-                    </Text>
-                  </View>
-                )}
-              </View>
             </View>
           </View>
 
@@ -597,18 +575,26 @@ const LiveTestDetails = () => {
 
           {/* Heading (same style language as tests screen) */}
           <View className="px-6">
-            <View className="flex-row items-center mb-4">
-              <View className="bg-peach-tint dark:bg-peach-night border border-line dark:border-night-line px-4 py-1.5 rounded-md">
-                <Text className="text-primary-deep dark:text-primary-light text-[11px] font-extrabold uppercase tracking-wider">
-                  {liveTest.examSlug?.replace(/-/g, " ").toUpperCase() ||
-                    "MOCK TEST"}
+            <View className="flex-row items-center flex-wrap mb-4">
+              {isLive ? (
+                <View className="bg-peach-tint dark:bg-peach-night px-2.5 py-1 rounded-md flex-row items-center mr-2">
+                  <BlinkingDot color={colorScheme === "dark" ? "#F7A982" : "#B23A1C"} />
+                  <Text className="text-peach dark:text-peach-light font-extrabold text-xs">Live now</Text>
+                </View>
+              ) : (
+                <View className="bg-sky-tint dark:bg-sky-night px-2.5 py-1 rounded-md flex-row items-center mr-2">
+                  <Feather name="clock" size={11} color={colorScheme === "dark" ? "#9CC8EE" : "#2E598A"} style={{ marginRight: 4 }} />
+                  <Text className="text-sky dark:text-sky-light font-extrabold text-xs">Upcoming</Text>
+                </View>
+              )}
+              <View className="bg-peach-tint dark:bg-peach-night px-2.5 py-1 rounded-md mr-2">
+                <Text className="text-peach dark:text-peach-light text-xs font-extrabold">
+                  {liveTest.examSlug?.replace(/-/g, " ").toUpperCase() || "Live test"}
                 </Text>
               </View>
-              <View className="ml-3 bg-sky-tint dark:bg-sky-night border border-line dark:border-night-line px-4 py-1.5 rounded-md">
-                <Text className="text-sky dark:text-sky-light font-extrabold text-[11px] uppercase tracking-wider">
-                  {liveTest.language?.toUpperCase() || "ENGLISH"}
-                </Text>
-              </View>
+              {liveTest.language ? (
+                <Text className="text-sm text-ink-soft dark:text-night-soft">{liveTest.language}</Text>
+              ) : null}
             </View>
 
             <Text className="text-ink dark:text-white text-3xl font-extrabold leading-tight mb-4">
