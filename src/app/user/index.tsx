@@ -34,6 +34,8 @@ import { useEnrolledBundles } from "./_hooks/useEnrolledBundles";
 import { useEnrolledCourses } from "./_hooks/useEnrolledCourses";
 import { useEnrolledTests } from "./_hooks/useEnrolledTests";
 import { usePurchasedProducts } from "./_hooks/usePurchasedProducts";
+import { useTcoins } from "./_hooks/useTcoins";
+import { CoinBadge } from "./wallet/_components/TcoinsCard";
 
 const version =
   Constants.expoConfig?.version ??
@@ -106,6 +108,9 @@ export default function ProfileScreen() {
 
   const { loading: loadingBundles, total: totalBundles } =
     useEnrolledBundles(token);
+
+  const { summary: tcoins } = useTcoins(token);
+  const coinBalance = tcoins?.enabled ? Math.floor(tcoins.balance) : 0;
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -278,6 +283,25 @@ export default function ProfileScreen() {
               </Text>
             </TouchableOpacity>
           </View>
+
+          {coinBalance > 0 && (
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={() => router.push("/user/wallet")}
+              className="mt-4 flex-row items-center rounded-3xl bg-butter-tint dark:bg-butter-night px-4 py-3.5"
+            >
+              <CoinBadge size={40} />
+              <View className="flex-1 ml-3">
+                <Text className="text-[17px] font-extrabold text-ink dark:text-white">
+                  {coinBalance.toLocaleString("en-IN")} T-coins
+                </Text>
+                <Text className="mt-0.5 text-sm text-butter dark:text-butter-light">
+                  Worth up to ₹{coinBalance.toLocaleString("en-IN")} off your next order
+                </Text>
+              </View>
+              <Feather name="chevron-right" size={20} color={colorScheme === "dark" ? "#EFCB6E" : "#8F4E0E"} />
+            </TouchableOpacity>
+          )}
 
           <View className="flex-row mt-6" style={{ gap: 12 }}>
             <TouchableOpacity

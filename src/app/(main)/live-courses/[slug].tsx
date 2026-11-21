@@ -28,7 +28,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 const CLOSED_TEXT: Record<string, string> = {
   full: "This live course is full.",
@@ -44,6 +44,7 @@ export default function LiveCourseDetail() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { token } = useAuth();
   const { colorScheme } = useColorScheme();
+  const insets = useSafeAreaInsets();
   const ensureCanBook = useLiveBookingGate();
   const now = useNow(30000);
   const accent = colorScheme === "dark" ? "#F7A982" : "#B23A1C";
@@ -313,7 +314,10 @@ export default function LiveCourseDetail() {
         </View>
       </ScrollView>
 
-      <View className="absolute bottom-0 left-0 right-0 px-5 pt-3 pb-6 bg-paper dark:bg-night border-t border-line dark:border-night-line">
+      <View
+        className="absolute bottom-0 left-0 right-0 px-5 pt-3 bg-paper dark:bg-night border-t border-line dark:border-night-line"
+        style={{ paddingBottom: insets.bottom + 12 }}
+      >
         {enrolled ? (
           <>
             <TouchableOpacity

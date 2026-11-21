@@ -16,6 +16,9 @@ import Feather, {
 import { useWithdrawals, Withdrawal } from "../../_hooks/useWithdrawals";
 import type { WalletTabHandle } from "../../types";
 
+// The server rejects requests under this amount (student/withdrawal/request).
+const MIN_WITHDRAWAL = 100;
+
 function formatCurrency(amount: number) {
   return `₹${amount.toLocaleString("en-IN")}`;
 }
@@ -157,7 +160,10 @@ export default function WalletWithdrawl({
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const hasPending = withdrawals.some((w) => w.status === "pending");
+  const pending = withdrawals.find((w) => w.status === "pending");
+  const hasPending = !!pending;
+  const belowMinimum = availableBalance < MIN_WITHDRAWAL;
+  const canRequest = !hasPending && !belowMinimum;
 
   const openModal = () => {
     if (hasPending) {
@@ -178,8 +184,8 @@ export default function WalletWithdrawl({
       Alert.alert("Invalid amount", "Enter a valid withdrawal amount.");
       return;
     }
-    if (num < 100) {
-      Alert.alert("Minimum amount", "Minimum withdrawal amount is ₹100.");
+    if (num < MIN_WITHDRAWAL) {
+      Alert.alert("Minimum amount", `Minimum withdrawal amount is ${formatCurrency(MIN_WITHDRAWAL)}.`);
       return;
     }
     if (num > availableBalance) {
@@ -238,15 +244,40 @@ export default function WalletWithdrawl({
         <Text className="text-base font-extrabold text-ink dark:text-white">
           Withdrawal Requests
         </Text>
-        <TouchableOpacity
-          activeOpacity={0.8}
-          onPress={openModal}
-          className="bg-primary-deep rounded-xl px-4 py-2 flex-row items-center"
-        >
-          <Feather name="plus" size={14} color="#fff" />
-          <Text className="text-white font-extrabold text-xs ml-1">Request</Text>
-        </TouchableOpacity>
+        {canRequest ? (
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={openModal}
+            className="bg-primary-deep rounded-xl px-4 py-2 flex-row items-center"
+          >
+            <Feather name="plus" size={14} color="#fff" />
+            <Text className="text-white font-extrabold text-xs ml-1">Request</Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
+
+      {!loading && !canRequest ? (
+        <View className="mb-4 flex-row items-start rounded-2xl border border-line dark:border-night-line bg-sand dark:bg-night-raised p-4">
+          <Feather
+            name={hasPending ? "clock" : "info"}
+            size={16}
+            color={colorScheme === "dark" ? "#A9B0C2" : "#4A5063"}
+            style={{ marginTop: 1 }}
+          />
+          <View className="flex-1 ml-3">
+            <Text className="text-sm font-bold text-ink dark:text-white">
+              {hasPending
+                ? `Your request for ${formatCurrency(pending!.amount)} is being processed`
+                : `Withdrawals open at ${formatCurrency(MIN_WITHDRAWAL)}`}
+            </Text>
+            <Text className="mt-0.5 text-xs leading-[18px] text-ink-soft dark:text-night-soft">
+              {hasPending
+                ? "You can request another once this one is completed or rejected."
+                : `Your available balance is ${formatCurrency(availableBalance)}.`}
+            </Text>
+          </View>
+        </View>
+      ) : null}
 
       {loading && withdrawals.length === 0 ? (
         <View className="py-10 items-center">
@@ -265,7 +296,9 @@ export default function WalletWithdrawl({
             No withdrawals yet
           </Text>
           <Text className="text-ink-soft font-bold text-xs mt-1 text-center">
-            Request a withdrawal from your available balance
+            {canRequest
+              ? "Request a withdrawal from your available balance"
+              : "Your withdrawals will show here"}
           </Text>
         </View>
       )}

@@ -1,17 +1,17 @@
+import Blob from "@/components/Blob";
 import BottomTabs from "@/components/BottomTabs";
 import LiveCourseCard from "@/components/LiveCourseCard";
-import { themeColors } from "@/constants/theme";
+import TutorCard, { subjectLabel } from "@/components/TutorCard";
+import { themeColors, tintColors, type TintName } from "@/constants/theme";
 import { useAuth } from "@/context/AuthContext";
 import type { LiveCourseSummary, Tutor } from "@/types/live";
-import { formatRupees, liveGet } from "@/utils/liveApi";
-import Feather from "@react-native-vector-icons/feather";
-import MaterialIcons from "@react-native-vector-icons/material-icons";
+import { liveGet } from "@/utils/liveApi";
+import Feather, { type FeatherIconName } from "@react-native-vector-icons/feather";
 import { router } from "expo-router";
 import { useColorScheme } from "nativewind";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Image,
   RefreshControl,
   ScrollView,
   StatusBar,
@@ -20,6 +20,26 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+
+const STEPS: { icon: FeatherIconName; tint: TintName; title: string; body: string }[] = [
+  { icon: "user-check", tint: "rose", title: "Pick a tutor", body: "By subject, language and price" },
+  { icon: "calendar", tint: "butter", title: "Choose a time", body: "25 or 50 min, any day in 3 weeks" },
+  { icon: "video", tint: "mint", title: "Join in the app", body: "Video, chat and whiteboard" },
+];
+
+const topSubjects = (tutors: Tutor[]) => {
+  const counts = new Map<string, number>();
+  for (const t of tutors) {
+    for (const s of new Set((t.expertiseAreas ?? []).map(subjectLabel))) {
+      counts.set(s, (counts.get(s) ?? 0) + 1);
+    }
+  }
+  return [...counts.entries()]
+    .filter(([, n]) => n > 1)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 8)
+    .map(([s]) => s);
+};
 
 // The live classes hub: tutors who take 1:1 trials, and live courses (the
 // group classes that replaced standalone group lessons on the web).
@@ -32,6 +52,12 @@ const OneOnOne = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [subject, setSubject] = useState<string | null>(null);
+  const subjects = topSubjects(tutors);
+  const shownTutors = subject
+    ? tutors.filter((t) => (t.expertiseAreas ?? []).map(subjectLabel).includes(subject))
+    : tutors;
+  const peach = tintColors("peach", colorScheme);
 
   const load = useCallback(async () => {
     const [t, l] = await Promise.allSettled([
@@ -76,25 +102,67 @@ const OneOnOne = () => {
           />
         }
       >
-        <View className="px-5 pt-6 pb-2">
-          <Text className="text-[28px] leading-9 font-extrabold text-ink dark:text-white">
-            Live classes
-          </Text>
-          <Text className="mt-2 text-[15px] leading-6 text-ink-soft dark:text-night-soft">
-            Book a 1:1 trial class with a tutor, or join a live course with a
-            group.
-          </Text>
-          {!!user && (
-            <TouchableOpacity
-              onPress={() => router.push("/user/live-teaching" as any)}
-              className="mt-4 flex-row items-center self-start px-4 h-10 rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-raised"
+        <View className="mx-5 mt-4 rounded-3xl overflow-hidden" style={{ backgroundColor: peach.bg }}>
+          {(["butter", "lavender", "mint"] as const).map((t, i) => (
+            <View
+              key={t}
+              style={{ position: "absolute", top: [-26, 54, 112][i], right: [-20, 70, -8][i] }}
             >
-              <Feather name="video" size={16} color={c.ink} />
-              <Text className="ml-2 font-bold text-ink dark:text-white">
-                My live classes
-              </Text>
-            </TouchableOpacity>
+              <Blob size={[96, 52, 64][i]} variant={i + 1} color={tintColors(t, colorScheme).blob} />
+            </View>
+          ))}
+          <View style={{ position: "absolute", top: 34, right: 26 }}>
+            <Blob size={58} variant={0} color={peach.blob}>
+              <Feather name="video" size={22} color={peach.fg} />
+            </Blob>
+          </View>
+          <View className="p-5 pr-28">
+            <Text className="text-[13px] font-extrabold" style={{ color: peach.fg }}>
+              Live classes
+            </Text>
+            <Text className="mt-1 text-[26px] leading-8 font-extrabold text-ink dark:text-white">
+              Learn face to face with a tutor
+            </Text>
+            <Text className="mt-2 text-sm leading-5 text-ink-soft dark:text-night-soft">
+              Start with a low-cost trial. Book 1:1 classes or join a live batch.
+            </Text>
+          </View>
+          {!!user && (
+            <View className="px-5 pb-5 -mt-1">
+              <TouchableOpacity
+                onPress={() => router.push("/user/live-teaching" as any)}
+                activeOpacity={0.85}
+                className="flex-row items-center self-start px-4 h-10 rounded-full bg-white dark:bg-night-raised border border-line dark:border-night-line"
+              >
+                <Feather name="calendar" size={15} color={c.ink} />
+                <Text className="ml-2 font-bold text-ink dark:text-white">My live classes</Text>
+                <Feather name="chevron-right" size={15} color={c.inkSoft} style={{ marginLeft: 2 }} />
+              </TouchableOpacity>
+            </View>
           )}
+        </View>
+
+        <View className="mx-5 mt-4 flex-row" style={{ gap: 8 }}>
+          {STEPS.map((step, i) => {
+            const t = tintColors(step.tint, colorScheme);
+            return (
+              <View
+                key={step.title}
+                className="flex-1 rounded-2xl p-3 bg-white dark:bg-night-raised border border-line dark:border-night-line"
+              >
+                <View className="flex-row items-center justify-between">
+                  <View className="w-8 h-8 rounded-full items-center justify-center" style={{ backgroundColor: t.bg }}>
+                    <Feather name={step.icon} size={15} color={t.fg} />
+                  </View>
+                  <Text className="text-xs font-extrabold text-ink-soft dark:text-night-soft">{i + 1}</Text>
+                </View>
+                <Text className="mt-2 text-[13px] font-extrabold text-ink dark:text-white">{step.title}</Text>
+                <Text className="mt-0.5 text-[11px] leading-[15px] text-ink-soft dark:text-night-soft">
+                  {step.body}
+                </Text>
+              </View>
+            );
+          })}
         </View>
 
         {loading ? (
@@ -118,65 +186,50 @@ const OneOnOne = () => {
           </View>
         ) : (
           <>
-            <Text className="px-5 mt-6 mb-3 text-xl font-extrabold text-ink dark:text-white">
-              1:1 tutors
-            </Text>
+            <View className="px-5 mt-8 flex-row items-baseline justify-between">
+              <Text className="text-xl font-extrabold text-ink dark:text-white">1:1 tutors</Text>
+              {tutors.length > 0 ? (
+                <Text className="text-sm text-ink-soft dark:text-night-soft">
+                  {shownTutors.length} {shownTutors.length === 1 ? "tutor" : "tutors"}
+                </Text>
+              ) : null}
+            </View>
+            {subjects.length > 0 ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
+                className="mt-3"
+              >
+                {[null, ...subjects].map((s) => {
+                  const active = subject === s;
+                  return (
+                    <TouchableOpacity
+                      key={s ?? "all"}
+                      onPress={() => setSubject(s)}
+                      activeOpacity={0.85}
+                      className={`h-9 px-4 rounded-full items-center justify-center border ${
+                        active
+                          ? "bg-primary-deep border-primary-deep"
+                          : "bg-white dark:bg-night-raised border-line dark:border-night-line"
+                      }`}
+                    >
+                      <Text className={`text-sm font-bold ${active ? "text-white" : "text-ink dark:text-white"}`}>
+                        {s ?? "All subjects"}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            ) : null}
             {tutors.length === 0 ? (
-              <Text className="px-5 text-sm text-ink-soft dark:text-night-soft">
+              <Text className="px-5 mt-3 text-sm text-ink-soft dark:text-night-soft">
                 No tutors are taking 1:1 classes right now.
               </Text>
             ) : (
-              <View className="mx-5 rounded-xl bg-white dark:bg-night-raised border border-line dark:border-night-line overflow-hidden">
-                {tutors.map((t, i) => (
-                  <TouchableOpacity
-                    key={t.id}
-                    onPress={() => router.push(`/tutor/${t.slug}` as any)}
-                    activeOpacity={0.7}
-                    className={`flex-row items-center px-4 py-4 ${
-                      i > 0 ? "border-t border-line dark:border-night-line" : ""
-                    }`}
-                  >
-                    <Image
-                      source={{
-                        uri:
-                          t.avatarUrl ||
-                          `https://ui-avatars.com/api/?name=${encodeURIComponent(t.displayName)}&background=1F5C63&color=fff`,
-                      }}
-                      className="w-12 h-12 rounded-full bg-sand"
-                    />
-                    <View className="flex-1 ml-3">
-                      <View className="flex-row items-center">
-                        <Text
-                          numberOfLines={1}
-                          className="shrink text-base font-bold text-ink dark:text-white"
-                        >
-                          {t.displayName}
-                        </Text>
-                        {t.isVerified && (
-                          <MaterialIcons
-                            name="verified"
-                            size={15}
-                            color="#1E6B4F"
-                            style={{ marginLeft: 4 }}
-                          />
-                        )}
-                      </View>
-                      {!!t.tagline && (
-                        <Text
-                          numberOfLines={1}
-                          className="mt-0.5 text-sm text-ink-soft dark:text-night-soft"
-                        >
-                          {t.tagline}
-                        </Text>
-                      )}
-                      {t.trialFrom != null && (
-                        <Text className="mt-1 text-sm font-bold text-mint dark:text-mint-light">
-                          Trial from {formatRupees(t.trialFrom)}
-                        </Text>
-                      )}
-                    </View>
-                    <Feather name="chevron-right" size={18} color={c.inkSoft} />
-                  </TouchableOpacity>
+              <View className="px-5 mt-4" style={{ gap: 12 }}>
+                {shownTutors.map((t) => (
+                  <TutorCard key={t.id} tutor={t} />
                 ))}
               </View>
             )}
@@ -198,7 +251,7 @@ const OneOnOne = () => {
                 No live courses are open right now.
               </Text>
             ) : (
-              <View className="px-5 gap-4">
+              <View className="px-5" style={{ gap: 12 }}>
                 {courses.map((course) => (
                   <LiveCourseCard key={course.id} course={course} />
                 ))}

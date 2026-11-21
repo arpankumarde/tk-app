@@ -24,6 +24,7 @@ import type { WalletTabHandle } from "../types";
 import WalletTransaction from "./_components/WalletTransaction";
 import WalletBank from "./_components/WalletBank";
 import WalletWithdrawl from "./_components/WalletWithdrawl";
+import TcoinsCard from "./_components/TcoinsCard";
 import { useTcoins } from "../_hooks/useTcoins";
 import { WalletArcs } from "@/components/AccountArt";
 import { themeColors } from "@/constants/theme";
@@ -115,80 +116,89 @@ export default function WalletScreen() {
           </View>
         ) : (
           <>
-            <View className="px-4 pt-5 pb-6">
-              <View
-                className="rounded-[28px] overflow-hidden"
-                style={{ backgroundColor: WALNUT }}
-              >
-                <View className="absolute right-0 top-0">
-                  <WalletArcs />
-                </View>
-                <View className="px-5 pt-5 flex-row items-start justify-between">
-                  <Text className="text-sm" style={{ color: WALNUT_SOFT }}>
-                    Wallet balance
-                  </Text>
-                  {tcoins?.enabled && (
-                    <View className="flex-row items-center rounded-full bg-wheat-tint px-3 py-1.5">
-                      <Feather name="disc" size={13} color="#8F4E0E" />
-                      <Text className="ml-1.5 text-xs font-bold text-wheat">
-                        {tcoins.balance.toLocaleString("en-IN")} T-coins
+            {tcoins?.enabled ? (
+              <View className="px-4 pt-5 pb-6">
+                <TcoinsCard summary={tcoins} onHowItWorks={() => showTcoinRules(tcoins)} />
+
+                <View className="mt-4 rounded-2xl bg-white dark:bg-night-raised border border-line dark:border-night-line p-4">
+                  <View className="flex-row items-center">
+                    <View className="w-9 h-9 rounded-full bg-sand dark:bg-night items-center justify-center">
+                      <Feather name="credit-card" size={16} color={c.inkSoft} />
+                    </View>
+                    <View className="flex-1 ml-3">
+                      <Text className="text-xs text-ink-soft dark:text-night-soft">Cash balance</Text>
+                      <Text className="text-xl font-extrabold text-ink dark:text-white">
+                        {formatCurrency(availableBalance)}
                       </Text>
                     </View>
-                  )}
-                </View>
-                <Text className="px-5 mt-1 text-[44px] font-bold text-white">
-                  {formatCurrency(availableBalance)}
-                </Text>
-                {!!tcoins?.enabled && tcoins.pendingCashback > 0 && (
-                  <Text className="px-5 text-xs" style={{ color: WALNUT_SOFT }}>
-                    {tcoins.pendingCashback} T-coins arrive once your pending
-                    payment clears
-                  </Text>
-                )}
-
-                <View
-                  className="mx-5 mt-5 border-t border-dashed"
-                  style={{ borderColor: "#6B5240" }}
-                />
-
-                <View className="flex-row px-5 pt-4 pb-5">
-                  {[
-                    { label: "Credited", value: balance?.totalCredits ?? 0 },
-                    { label: "Spent", value: balance?.totalPurchased ?? 0 },
-                    { label: "Withdrawn", value: balance?.totalWithdrawn ?? 0 },
-                  ].map((stat, i) => (
-                    <View
-                      key={stat.label}
-                      className={`flex-1 ${i > 0 ? "pl-4" : ""}`}
-                      style={
-                        i > 0
-                          ? { borderLeftWidth: 1, borderLeftColor: "#6B5240" }
-                          : undefined
-                      }
-                    >
-                      <Text className="text-xs" style={{ color: WALNUT_SOFT }}>
-                        {stat.label}
-                      </Text>
-                      <Text className="mt-1 text-base font-semibold text-white">
-                        {formatCurrency(stat.value)}
-                      </Text>
-                    </View>
-                  ))}
+                    <Text className="text-[11px] text-ink-soft dark:text-night-soft">Withdrawable</Text>
+                  </View>
+                  <View className="mt-3 pt-3 border-t border-line dark:border-night-line flex-row">
+                    {[
+                      { label: "Credited", value: balance?.totalCredits ?? 0 },
+                      { label: "Spent", value: balance?.totalPurchased ?? 0 },
+                      { label: "Withdrawn", value: balance?.totalWithdrawn ?? 0 },
+                    ].map((stat) => (
+                      <View key={stat.label} className="flex-1">
+                        <Text className="text-[11px] text-ink-soft dark:text-night-soft">{stat.label}</Text>
+                        <Text className="mt-0.5 text-sm font-bold text-ink dark:text-white">
+                          {formatCurrency(stat.value)}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
                 </View>
               </View>
-
-              {tcoins?.enabled && (
-                <TouchableOpacity
-                  onPress={() => showTcoinRules(tcoins)}
-                  className="mt-3 self-start flex-row items-center px-1"
+            ) : (
+              <View className="px-4 pt-5 pb-6">
+                <View
+                  className="rounded-[28px] overflow-hidden"
+                  style={{ backgroundColor: WALNUT }}
                 >
-                  <Feather name="info" size={14} color={c.inkSoft} />
-                  <Text className="ml-1.5 text-sm font-semibold text-ink-soft dark:text-night-soft">
-                    How T-coins work
+                  <View className="absolute right-0 top-0">
+                    <WalletArcs />
+                  </View>
+                  <View className="px-5 pt-5 flex-row items-start justify-between">
+                    <Text className="text-sm" style={{ color: WALNUT_SOFT }}>
+                      Wallet balance
+                    </Text>
+                  </View>
+                  <Text className="px-5 mt-1 text-[44px] font-bold text-white">
+                    {formatCurrency(availableBalance)}
                   </Text>
-                </TouchableOpacity>
-              )}
-            </View>
+
+                  <View
+                    className="mx-5 mt-5 border-t border-dashed"
+                    style={{ borderColor: "#6B5240" }}
+                  />
+
+                  <View className="flex-row px-5 pt-4 pb-5">
+                    {[
+                      { label: "Credited", value: balance?.totalCredits ?? 0 },
+                      { label: "Spent", value: balance?.totalPurchased ?? 0 },
+                      { label: "Withdrawn", value: balance?.totalWithdrawn ?? 0 },
+                    ].map((stat, i) => (
+                      <View
+                        key={stat.label}
+                        className={`flex-1 ${i > 0 ? "pl-4" : ""}`}
+                        style={
+                          i > 0
+                            ? { borderLeftWidth: 1, borderLeftColor: "#6B5240" }
+                            : undefined
+                        }
+                      >
+                        <Text className="text-xs" style={{ color: WALNUT_SOFT }}>
+                          {stat.label}
+                        </Text>
+                        <Text className="mt-1 text-base font-semibold text-white">
+                          {formatCurrency(stat.value)}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              </View>
+            )}
 
             <View className="px-4 mb-4">
               <View className="flex-row bg-sand dark:bg-night-raised rounded-2xl p-1">

@@ -48,6 +48,11 @@ export type Tutor = {
   rating: number | null;
   reviewsCount: number;
   lessonsCount: number;
+  studentsCount?: number;
+  yearsOfExperience?: number | null;
+  location?: string | null;
+  priceFull?: number | null;
+  trialPriceFull?: number | null;
 };
 
 export type CashfreeSession = {

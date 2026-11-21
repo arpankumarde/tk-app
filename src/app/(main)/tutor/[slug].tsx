@@ -31,7 +31,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 const SLOT_DAYS = 21;
 const LENGTHS = [25, 50] as const;
@@ -47,6 +47,7 @@ const trialPrice = (o: TeacherOfferings, minutes: number) =>
 // A trial first: the only 1:1 class sold on its own. After the trial the same
 // screen sells a weekly plan (LivePlanBuilder), paid by autopay.
 export default function TutorBooking() {
+  const insets = useSafeAreaInsets();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { token } = useAuth();
   const ensureCanBook = useLiveBookingGate();
@@ -428,7 +429,10 @@ export default function TutorBooking() {
       )}
 
       {stage === "trial" && !bookedAt && !loading && (
-        <View className="absolute bottom-0 left-0 right-0 px-5 pt-3 pb-6 bg-paper dark:bg-night border-t border-line dark:border-night-line">
+        <View
+        className="absolute bottom-0 left-0 right-0 px-5 pt-3 bg-paper dark:bg-night border-t border-line dark:border-night-line"
+        style={{ paddingBottom: insets.bottom + 12 }}
+      >
           {fromBalance > 0 && (
             <Text className="mb-2 text-sm text-ink-soft dark:text-night-soft">
               {formatRupees(fromBalance)} comes from your live class balance.
