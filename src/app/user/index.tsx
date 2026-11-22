@@ -406,7 +406,7 @@ export default function ProfileScreen() {
             <MenuRow
               icon="user"
               label="Edit profile"
-              detail="Name, bio and mobile number"
+              detail="Name, email and mobile number"
               onPress={() => router.push("/user/profile")}
             />
             <MenuRow

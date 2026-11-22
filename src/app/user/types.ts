@@ -296,6 +296,8 @@ export interface OrderItem {
   courseId?: number | null;
   digitalProductId?: number | null;
   bundleId?: number | null;
+  // Only on bundle items, so the item can link back to the bundle page
+  bundleSlug?: string | null;
 }
 
 export interface OrderSummary {
@@ -304,6 +306,8 @@ export interface OrderSummary {
   totalAmount: number | string;
   createdAt: string;
   itemCount: number;
+  // What was bought: the bundle's name, or the first item's with "and N more"
+  title?: string;
 }
 
 export interface Order {
@@ -313,6 +317,10 @@ export interface Order {
   createdAt: string;
   items: OrderItem[];
   paymentTransactionId?: string | null;
+  // Price breakdown from orders/details; subtotal = totalAmount + discountAmount
+  subtotal?: number;
+  discountAmount?: number;
+  promoCode?: string | null;
   // Sent by orders/details for failed and cancelled orders with a PayU reason on record
   paymentFailure?: { reason: string; message: string } | null;
   // Sent by orders/details for refunded orders; refundedAt is null for refunds made before it was recorded

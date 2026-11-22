@@ -37,7 +37,6 @@ export default function ProfileEditScreen() {
   const { colorScheme } = useColorScheme();
 
   const [displayName, setDisplayName] = useState(user?.displayName || "");
-  const [bio, setBio] = useState(user?.bio || "");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -51,16 +50,14 @@ export default function ProfileEditScreen() {
     refreshSession();
   }, [refreshSession]);
 
-  // Keep the editable fields in sync when the user record is refreshed.
+  // Keep the editable field in sync when the user record is refreshed.
   useEffect(() => {
     setDisplayName(user?.displayName || "");
-    setBio(user?.bio || "");
-  }, [user?.displayName, user?.bio]);
+  }, [user?.displayName]);
 
   if (!user) return null;
 
-  const hasChanges =
-    displayName !== (user.displayName || "") || bio !== (user.bio || "");
+  const hasChanges = displayName !== (user.displayName || "");
 
   const handleSave = async () => {
     if (!hasChanges) return;
@@ -70,8 +67,8 @@ export default function ProfileEditScreen() {
       return;
     }
 
-    if (bio.length > 500) {
-      Alert.alert("Error", "Bio must be 500 characters or less.");
+    if (displayName.trim().length > 80) {
+      Alert.alert("Error", "Display name must be 80 characters or less.");
       return;
     }
 
@@ -87,7 +84,6 @@ export default function ProfileEditScreen() {
         body: JSON.stringify({
           json: {
             displayName: displayName.trim(),
-            bio: bio.trim(),
           },
         }),
       });
@@ -209,7 +205,7 @@ export default function ProfileEditScreen() {
 
             <View className="bg-white dark:bg-night rounded-2xl border border-line dark:border-night-line p-5 mb-6">
               {/* Display Name */}
-              <View className="mb-5">
+              <View>
                 <Text className="text-sm font-bold text-ink-soft dark:text-night-soft mb-2">
                   Display Name
                 </Text>
@@ -217,41 +213,15 @@ export default function ProfileEditScreen() {
                   value={displayName}
                   onChangeText={setDisplayName}
                   placeholder="Enter your name"
+                  maxLength={80}
                   placeholderTextColor={
                     colorScheme === "dark" ? "#4A5063" : "#7C8396"
                   }
                   className="bg-sand dark:bg-night-raised rounded-xl px-4 py-3.5 text-ink dark:text-white font-bold text-base border border-line dark:border-night-line"
                 />
-              </View>
-
-              {/* Bio */}
-              <View>
-                <View className="flex-row items-center justify-between mb-2">
-                  <Text className="text-sm font-bold text-ink-soft dark:text-night-soft">
-                    Bio
-                  </Text>
-                  <Text
-                    className={`text-xs font-bold ${
-                      bio.length > 500
-                        ? "text-red-500"
-                        : "text-ink-soft dark:text-night-soft"
-                    }`}
-                  >
-                    {bio.length}/500
-                  </Text>
-                </View>
-                <TextInput
-                  value={bio}
-                  onChangeText={setBio}
-                  placeholder="Tell us about yourself..."
-                  placeholderTextColor={
-                    colorScheme === "dark" ? "#4A5063" : "#7C8396"
-                  }
-                  multiline
-                  numberOfLines={4}
-                  textAlignVertical="top"
-                  className="bg-sand dark:bg-night-raised rounded-xl px-4 py-3.5 text-ink dark:text-white font-bold text-base border border-line dark:border-night-line min-h-[120px]"
-                />
+                <Text className="text-xs text-ink-soft dark:text-night-soft mt-2">
+                  Your name is shown on your reviews and test leaderboards.
+                </Text>
               </View>
             </View>
 
