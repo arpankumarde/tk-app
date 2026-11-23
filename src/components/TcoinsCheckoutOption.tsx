@@ -17,7 +17,11 @@ interface Props {
   promoApplied: boolean;
 }
 
-/** Renders nothing while Tcoins are switched off. */
+/**
+ * Renders nothing while Tcoins are switched off. With no coins to spend there
+ * is no checkbox, only the cashback note (or nothing when there is no cashback
+ * either).
+ */
 const TcoinsCheckoutOption = ({
   summary,
   orderValue,
@@ -33,14 +37,25 @@ const TcoinsCheckoutOption = ({
   const isOn = checked && canUse;
   const cashback = tcoinsCashbackFor(summary, amountToPay);
 
+  const cashbackNote =
+    cashback > 0 ? (
+      <View className="rounded-lg bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 px-3 py-2">
+        <Text className="text-sm font-bold text-green-700 dark:text-green-400 text-center">
+          You earn {cashback} Tcoins cashback on this order
+        </Text>
+      </View>
+    ) : null;
+
+  if (summary.balance < 1) {
+    return cashbackNote ? <View className="mb-3">{cashbackNote}</View> : null;
+  }
+
   const hint =
     promoApplied && redeemable > 0
       ? "Tcoins can't be combined with a promo code. Remove the code to use them."
-      : summary.balance <= 0
-        ? "You have no Tcoins yet. Earn them as cashback on paid orders."
-        : canUse
-          ? `Balance ${summary.balance} Tcoins. Pay up to ${summary.redeemPercent}% of an order (at most ${summary.maxRedeem} Tcoins) with Tcoins.`
-          : `Balance ${summary.balance} Tcoins. This order is too small to use them.`;
+      : canUse
+        ? `Balance ${summary.balance} Tcoins. Pay up to ${summary.redeemPercent}% of an order (at most ${summary.maxRedeem} Tcoins) with Tcoins.`
+        : `Balance ${summary.balance} Tcoins. This order is too small to use them.`;
 
   return (
     <View className="mb-3 rounded-xl border border-line dark:border-night-line bg-sand dark:bg-night-line/40 p-4">
@@ -75,13 +90,7 @@ const TcoinsCheckoutOption = ({
           </Text>
         </View>
       </TouchableOpacity>
-      {cashback > 0 && (
-        <View className="mt-3 rounded-lg bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 px-3 py-2">
-          <Text className="text-sm font-bold text-green-700 dark:text-green-400 text-center">
-            You earn {cashback} Tcoins cashback on this order
-          </Text>
-        </View>
-      )}
+      {cashbackNote && <View className="mt-3">{cashbackNote}</View>}
     </View>
   );
 };

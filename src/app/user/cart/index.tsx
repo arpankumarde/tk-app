@@ -641,14 +641,6 @@ const Cart = () => {
                   </>
                 )}
               </TouchableOpacity>
-
-              {/* Secure Transaction */}
-              <View className="flex-row items-center justify-center mt-4">
-                <Feather name="shield" size={14} color="#7C8396" />
-                <Text className="ml-1.5 text-sm text-ink-soft dark:text-night-soft font-bold">
-                  Secure Transaction
-                </Text>
-              </View>
             </View>
           </View>
         </ScrollView>
