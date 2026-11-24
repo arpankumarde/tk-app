@@ -114,6 +114,8 @@ const Signup = () => {
           ? result.error.map((e: any) => e.message ?? e).join("\n")
           : String(result.error);
         Alert.alert("Error", msg);
+      } else if (!res.ok) {
+        Alert.alert("Error", "Failed to send OTP. Please try again.");
       } else {
         setOtpSent(true);
       }

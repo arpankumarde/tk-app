@@ -18,7 +18,7 @@ import EnrolledCourseCard from "../_components/EnrolledCourseCard";
 export default function EnrolledCoursesScreen() {
   const { token } = useAuth();
   const { colorScheme } = useColorScheme();
-  const { courses, loading, refetch } = useEnrolledCourses(token, {
+  const { courses, loading, error, refetch } = useEnrolledCourses(token, {
     limit: 50,
   });
 
@@ -50,6 +50,18 @@ export default function EnrolledCoursesScreen() {
             courses.map((course) => (
               <EnrolledCourseCard key={course.id} course={course} />
             ))
+          ) : error ? (
+            <View className="items-center rounded-3xl bg-sand dark:bg-night-raised px-6 py-10">
+              <View className="w-14 h-14 rounded-2xl bg-white dark:bg-night items-center justify-center">
+                <Feather name="wifi-off" size={24} color="#3A9590" />
+              </View>
+              <Text className="mt-4 text-base font-semibold text-ink dark:text-white">
+                Could not load your courses
+              </Text>
+              <Text className="mt-1 text-sm text-center text-ink-soft dark:text-night-soft">
+                Check your connection and pull down to try again.
+              </Text>
+            </View>
           ) : (
             <View className="items-center rounded-3xl bg-sand dark:bg-night-raised px-6 py-10">
               <View className="w-14 h-14 rounded-2xl bg-white dark:bg-night items-center justify-center">

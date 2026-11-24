@@ -94,17 +94,24 @@ export default function ProfileScreen() {
   const { user, token, loading: authLoading, logout } = useAuth();
   const { colorScheme } = useColorScheme();
 
-  const { loading: loadingCourses, total: totalCourses } =
-    useEnrolledCourses(token);
+  const {
+    loading: loadingCourses,
+    total: totalCourses,
+    error: coursesFailed,
+  } = useEnrolledCourses(token, { withProgress: false });
 
   const {
     tests: enrolledTests,
     loading: loadingTests,
     total: totalTests,
+    error: testsFailed,
   } = useEnrolledTests(token);
 
-  const { loading: loadingProducts, total: totalProducts } =
-    usePurchasedProducts(token, { limit: 5 });
+  const {
+    loading: loadingProducts,
+    total: totalProducts,
+    error: productsFailed,
+  } = usePurchasedProducts(token, { limit: 5 });
 
   const { loading: loadingBundles, total: totalBundles } =
     useEnrolledBundles(token);
@@ -150,8 +157,10 @@ export default function ProfileScreen() {
     (sum, t) => sum + (t.completedItems || 0),
     0,
   );
-  const count = (loading: boolean, value: number) =>
-    loading ? "-" : String(value);
+  // A dash while a number is loading or could not be loaded, so a failed
+  // request never reads as "0".
+  const count = (pending: boolean, value: number) =>
+    pending ? "-" : String(value);
   const initials =
     (user.displayName || "")
       .split(" ")
@@ -164,7 +173,10 @@ export default function ProfileScreen() {
     let message = `Hello, I need help. I'm ${user?.displayName || "a user"}.`;
     if (user?.email) message += ` Email: ${user.email}`;
     const supportUrl = process.env.EXPO_PUBLIC_SUPPORT_URL;
-    Linking.openURL(`${supportUrl}?text=${encodeURIComponent(message)}`);
+    if (!supportUrl) return;
+    Linking.openURL(`${supportUrl}?text=${encodeURIComponent(message)}`).catch(
+      () => Alert.alert("Error", "Could not open support chat."),
+    );
   };
 
   return (
@@ -279,7 +291,7 @@ export default function ProfileScreen() {
                 </View>
               </View>
               <Text className="w-[84px] pr-6 text-right text-[44px] font-light text-ink dark:text-white">
-                {count(loadingTests, completedTests)}
+                {count(loadingTests || testsFailed, completedTests)}
               </Text>
             </TouchableOpacity>
           </View>
@@ -314,7 +326,7 @@ export default function ProfileScreen() {
                   My tests
                 </Text>
                 <Text className="mt-0.5 text-sm text-ink-soft dark:text-night-soft">
-                  {count(loadingTests, totalTests)} enrolled
+                  {count(loadingTests || testsFailed, totalTests)} enrolled
                 </Text>
               </View>
               <View className="absolute right-0 bottom-0">
@@ -331,7 +343,7 @@ export default function ProfileScreen() {
                   My courses
                 </Text>
                 <Text className="mt-0.5 text-sm text-ink-soft dark:text-night-soft">
-                  {count(loadingCourses, totalCourses)} enrolled
+                  {count(loadingCourses || coursesFailed, totalCourses)} enrolled
                 </Text>
               </View>
               <View className="absolute right-0 bottom-0">
@@ -350,7 +362,7 @@ export default function ProfileScreen() {
                 My notes
               </Text>
               <Text className="mt-0.5 text-sm text-ink-soft dark:text-night-soft">
-                {count(loadingProducts, totalProducts)} purchased
+                {count(loadingProducts || productsFailed, totalProducts)} purchased
               </Text>
             </View>
             <NotesStack />

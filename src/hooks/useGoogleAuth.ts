@@ -18,8 +18,11 @@ export function useGoogleAuth() {
       const authorizeRes = await fetch(authorizeUrl, {
         credentials: "omit",
       });
+      if (!authorizeRes.ok) {
+        throw new Error(`Sign-in could not start (${authorizeRes.status})`);
+      }
       const authorizeBody = await authorizeRes.json();
-      const { redirectUrl } = authorizeBody;
+      const { redirectUrl } = authorizeBody?.json ?? authorizeBody ?? {};
 
       if (!redirectUrl) {
         throw new Error("No redirect URL from server");
@@ -30,13 +33,7 @@ export function useGoogleAuth() {
         redirectUri,
       );
 
-      if (result.type !== "success") {
-        console.log(
-          "[useGoogleAuth] auth cancelled or failed, type:",
-          result.type,
-        );
-        return;
-      }
+      if (result.type !== "success") return;
 
       const url = new URL(result.url);
       const token = url.searchParams.get("token");
@@ -51,12 +48,15 @@ export function useGoogleAuth() {
         },
         credentials: "omit",
       });
+      if (!sessionRes.ok) {
+        throw new Error(`Session could not be loaded (${sessionRes.status})`);
+      }
       const sessionBody = await sessionRes.json();
-      const { user } = sessionBody.json ?? sessionBody;
+      const { user } = sessionBody?.json ?? sessionBody ?? {};
 
       if (!user) throw new Error("Failed to get user session");
 
-      setAuth(user, token);
+      await setAuth(user, token);
     } catch (err) {
       console.error("[useGoogleAuth] Google sign-in error:", err);
       throw err;

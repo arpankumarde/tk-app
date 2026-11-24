@@ -7,6 +7,7 @@ export const useEnrolledTests = (token: string | null) => {
   const [tests, setTests] = useState<EnrolledTest[]>([]);
   const [loading, setLoading] = useState(false);
   const [total, setTotal] = useState(0);
+  const [error, setError] = useState(false);
 
   const fetchTests = useCallback(async () => {
     if (!token) return;
@@ -37,8 +38,10 @@ export const useEnrolledTests = (token: string | null) => {
 
       setTests(baseTests);
       setTotal(payload.total || baseTests.length);
+      setError(false);
     } catch (error) {
       console.error("Error fetching enrolled tests:", error);
+      setError(true);
     } finally {
       setLoading(false);
     }
@@ -48,7 +51,7 @@ export const useEnrolledTests = (token: string | null) => {
     fetchTests();
   }, [fetchTests]);
 
-  return { tests, loading, total, refetch: fetchTests };
+  return { tests, loading, total, error, refetch: fetchTests };
 };
 
 export default useEnrolledTests;

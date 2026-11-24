@@ -17,6 +17,7 @@ import {
   getYouTubeEmbedUrl,
   getYouTubePlayerHTML,
   isYouTubeUrl,
+  mediaSrc,
 } from "@/utils/video";
 import Placeholder from "@/constants/placeholder";
 import { useAuth } from "@/context/AuthContext";
@@ -291,7 +292,7 @@ const CourseDetails = () => {
     video { width: 100%; max-height: 100vh; outline: none; }
   </style>
 </head><body>
-  <video autoplay playsinline src="${url}"></video>
+  <video autoplay playsinline src="${mediaSrc(url)}"></video>
 </body></html>`;
 
   const toggleModule = (index: number) => {

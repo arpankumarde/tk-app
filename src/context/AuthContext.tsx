@@ -8,6 +8,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import { AppState } from "react-native";
@@ -61,12 +62,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  // The token of the session in use, so a check started for an earlier
+  // session cannot sign out the one that replaced it.
+  const tokenRef = useRef<string | null>(null);
 
   const clearStoredAuth = useCallback(async () => {
+    tokenRef.current = null;
     setUser(null);
     setToken(null);
-    await SecureStore.deleteItemAsync("auth_token");
-    await SecureStore.deleteItemAsync("auth_user");
+    await Promise.allSettled([
+      SecureStore.deleteItemAsync("auth_token"),
+      SecureStore.deleteItemAsync("auth_user"),
+    ]);
   }, []);
 
   const invalidateSession = useCallback(async () => {
@@ -91,7 +98,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
 
         const sessionRejected = res.ok && payload != null && !payload.user;
-        if (isAuthError(res.status, payload) || sessionRejected) {
+        if (
+          (isAuthError(res.status, payload) || sessionRejected) &&
+          tokenRef.current === authToken
+        ) {
           await invalidateSession();
         }
       } catch (e) {
@@ -107,18 +117,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const savedToken = await SecureStore.getItemAsync("auth_token");
         const savedUser = await SecureStore.getItemAsync("auth_user");
         if (savedToken && savedUser) {
+          const savedProfile = JSON.parse(savedUser) as User;
+          tokenRef.current = savedToken;
           setToken(savedToken);
-          setUser(JSON.parse(savedUser));
+          setUser(savedProfile);
           validateSession(savedToken);
         }
       } catch (e) {
+        // An unreadable saved session would leave a token with no user.
         console.error("Failed to load auth", e);
+        await clearStoredAuth().catch(() => {});
       } finally {
         setLoading(false);
       }
     };
     loadAuth();
-  }, [validateSession]);
+  }, [validateSession, clearStoredAuth]);
 
   // Re-validate when the app returns to the foreground.
   useEffect(() => {
@@ -134,14 +148,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (user.avatarUrl?.includes("/svg?")) {
       user = { ...user, avatarUrl: user.avatarUrl.replace("/svg?", "/png?") };
     }
+    tokenRef.current = token;
     setUser(user);
     setToken(token);
-    await SecureStore.setItemAsync("auth_token", token);
-    await SecureStore.setItemAsync("auth_user", JSON.stringify(user));
+    // A failed write must not break sign-in: the session still works until the
+    // app is closed.
+    try {
+      await SecureStore.setItemAsync("auth_token", token);
+      await SecureStore.setItemAsync("auth_user", JSON.stringify(user));
+    } catch (e) {
+      console.warn("Failed to save the session:", e);
+    }
   };
 
   const refreshSession = useCallback(async (): Promise<User | null> => {
-    const authToken = await SecureStore.getItemAsync("auth_token");
+    const authToken = tokenRef.current;
     if (!authToken) return null;
     try {
       const res = await fetch(SESSION_CHECK_URL, {
@@ -157,6 +178,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         payload = undefined;
       }
 
+      if (tokenRef.current !== authToken) return null;
       if (
         isAuthError(res.status, payload) ||
         (res.ok && payload && !payload.user)

@@ -88,7 +88,6 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
     itemCount: 0,
   });
   const [loading, setLoading] = useState(false);
-  const [appliedPromoDiscount, setAppliedPromoDiscount] = useState(0);
   const [appliedPromoCode, setAppliedPromoCode] = useState<string | null>(null);
   const [appliedPromoCodeId, setAppliedPromoCodeId] = useState<number | null>(
     null,
@@ -98,14 +97,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
   const fetchCart = useCallback(
     async (silent = false) => {
       if (!token) {
-        setCart({
-          items: [],
-          subtotal: 0,
-          discount: 0,
-          promoDiscount: 0,
-          total: 0,
-          itemCount: 0,
-        });
+        setCart(computeTotals([]));
+        setAppliedPromoCode(null);
+        setAppliedPromoCodeId(null);
+        setEligibleItemIds([]);
         return;
       }
 
@@ -144,22 +139,30 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
           };
         });
 
-        setCart(computeTotals(items, appliedPromoDiscount));
+        setCart((prev) => computeTotals(items, prev.promoDiscount));
       } catch (error) {
         console.error("Error fetching cart:", error);
       } finally {
         if (!silent) setLoading(false);
       }
     },
-    [token, appliedPromoDiscount, invalidateSession],
+    [token, invalidateSession],
   );
 
   const removeItem = useCallback(
     async (itemId: number) => {
       if (!token) return;
 
-      setAppliedPromoDiscount(0);
+      // The promo was validated against the old item list, so it goes with the
+      // item. It is put back if the removal fails.
+      const promo = {
+        code: appliedPromoCode,
+        id: appliedPromoCodeId,
+        eligible: eligibleItemIds,
+        discount: cart.promoDiscount,
+      };
       setAppliedPromoCode(null);
+      setAppliedPromoCodeId(null);
       setEligibleItemIds([]);
       setCart((prev) =>
         computeTotals(prev.items.filter((i) => i.id !== itemId)),
@@ -180,10 +183,21 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
         await fetchCart(true);
       } catch (error) {
         console.error("Error removing cart item:", error);
+        setAppliedPromoCode(promo.code);
+        setAppliedPromoCodeId(promo.id);
+        setEligibleItemIds(promo.eligible);
+        setCart((prev) => computeTotals(prev.items, promo.discount));
         await fetchCart(true);
       }
     },
-    [token, fetchCart],
+    [
+      token,
+      fetchCart,
+      appliedPromoCode,
+      appliedPromoCodeId,
+      eligibleItemIds,
+      cart.promoDiscount,
+    ],
   );
 
   const applyPromoCode = useCallback(
@@ -223,7 +237,6 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
         }
 
         const discount = payload.discountAmount ?? 0;
-        setAppliedPromoDiscount(discount);
         setAppliedPromoCode(code.toUpperCase());
         setAppliedPromoCodeId(payload.promoCodeId ?? null);
         setEligibleItemIds(payload.eligibleItemIds ?? []);
@@ -244,7 +257,6 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const clearPromo = useCallback(() => {
-    setAppliedPromoDiscount(0);
     setAppliedPromoCode(null);
     setAppliedPromoCodeId(null);
     setEligibleItemIds([]);
@@ -371,10 +383,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
         return { success: false, error: errMsg };
       }
 
-      setAppliedPromoDiscount(0);
       setAppliedPromoCode(null);
       setAppliedPromoCodeId(null);
       setEligibleItemIds([]);
+      setCart((prev) => computeTotals(prev.items, 0));
       await fetchCart(true);
 
       return {

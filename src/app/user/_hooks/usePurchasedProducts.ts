@@ -13,6 +13,7 @@ export const usePurchasedProducts = (
   const [products, setProducts] = useState<PurchasedProduct[]>([]);
   const [loading, setLoading] = useState(false);
   const [total, setTotal] = useState(0);
+  const [error, setError] = useState(false);
 
   const fetchProducts = useCallback(async () => {
     if (!token) return;
@@ -32,8 +33,10 @@ export const usePurchasedProducts = (
       const payload = data.json || data;
       setProducts(payload.purchases || []);
       setTotal(payload.total || (payload.purchases || []).length);
+      setError(false);
     } catch (error) {
       console.error("Error fetching purchased products:", error);
+      setError(true);
     } finally {
       setLoading(false);
     }
@@ -43,7 +46,7 @@ export const usePurchasedProducts = (
     fetchProducts();
   }, [fetchProducts]);
 
-  return { products, loading, total, refetch: fetchProducts };
+  return { products, loading, total, error, refetch: fetchProducts };
 };
 
 export default usePurchasedProducts;

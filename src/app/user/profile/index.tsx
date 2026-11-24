@@ -125,7 +125,6 @@ export default function ProfileEditScreen() {
       "utm_campaign=close_account",
       "utm_content=profile_settings",
     ];
-    if (token) params.push(`token=${encodeURIComponent(token)}`);
     const url = `${CLOSE_ACCOUNT_URL}?${params.join("&")}`;
 
     Alert.alert(
