@@ -5,7 +5,7 @@ const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
 export interface Withdrawal {
   id: number;
   amount: number;
-  status: "pending" | "completed" | "rejected" | "failed";
+  status: "pending" | "completed" | "rejected" | "failed" | "cancelled";
   requestedDate?: string;
   processedDate?: string | null;
   notes?: string | null;

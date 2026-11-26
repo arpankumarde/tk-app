@@ -14,6 +14,7 @@ import PriceBar from "@/components/detail/PriceBar";
 import TeacherCard from "@/components/detail/TeacherCard";
 import Placeholder from "@/constants/placeholder";
 import { useAuth } from "@/context/AuthContext";
+import { usePurchaseDetailsGate } from "@/context/PurchaseDetailsContext";
 import { useCartContext } from "@/context/CartContext";
 import { useBuildShareUrl } from "@/hooks/useBuildShareUrl";
 import {
@@ -94,6 +95,7 @@ const BundleDetailsScreen = () => {
   const { colorScheme } = useColorScheme();
   const kindFg = tintColors(KindTint.bundle, colorScheme).fg;
   const { token, user, setAuth } = useAuth();
+  const ensurePurchaseDetails = usePurchaseDetailsGate();
   const buildShareUrl = useBuildShareUrl();
   // Payment verification is shared with the cart flow — same PayU transaction
   // endpoint, keyed by txnid.
@@ -304,6 +306,8 @@ const BundleDetailsScreen = () => {
       router.push("/user/bundles" as any);
       return;
     }
+
+    if (bundle.price > 0 && !(await ensurePurchaseDetails())) return;
 
     // A promo code can only be redeemed through the redirect checkout page.
     if (promo?.valid && promo.promoCodeId != null) {

@@ -1,7 +1,9 @@
 import ForceUpdate from "@/components/ForceUpdate";
-import SpinWinLauncher from "@/components/spin-win/SpinWinLauncher";
+// Spin and Win is paused; restore this import and the launcher below to bring it back.
+// import SpinWinLauncher from "@/components/spin-win/SpinWinLauncher";
 import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
+import { PurchaseDetailsProvider } from "@/context/PurchaseDetailsContext";
 import { EnrollmentProvider } from "@/context/EnrollmentContext";
 import { useForceUpdate } from "@/hooks/useForceUpdate";
 import { restoreThemePreference } from "@/utils/themePreference";
@@ -48,8 +50,10 @@ export default function RootLayout() {
       <AuthProvider>
         <EnrollmentProvider>
           <CartProvider>
-            <Stack screenOptions={{ headerShown: false }} />
-            <SpinWinLauncher />
+            <PurchaseDetailsProvider>
+              <Stack screenOptions={{ headerShown: false }} />
+              {/* <SpinWinLauncher /> */}
+            </PurchaseDetailsProvider>
           </CartProvider>
         </EnrollmentProvider>
       </AuthProvider>

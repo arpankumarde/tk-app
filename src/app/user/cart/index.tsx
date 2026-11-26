@@ -22,7 +22,8 @@ import { WebView } from "react-native-webview";
 import DetailHeader from "@/components/DetailHeader";
 import BottomTabs from "@/components/BottomTabs";
 import { useAuth } from "@/context/AuthContext";
-import { useCartContext, CartItem } from "@/context/CartContext";
+import { useCartContext, CartItem, cartItemKey } from "@/context/CartContext";
+import { usePurchaseDetailsGate } from "@/context/PurchaseDetailsContext";
 import Placeholder from "@/constants/placeholder";
 import { useWallet } from "@/app/user/_hooks/useWallet";
 import { useTcoins } from "@/app/user/_hooks/useTcoins";
@@ -42,7 +43,7 @@ const Cart = () => {
     applyPromoCode,
     clearPromo,
     appliedPromoCode,
-    eligibleItemIds,
+    eligibleItemKeys,
     initiatePayment,
     verifyPayment,
     walletPurchase,
@@ -50,6 +51,7 @@ const Cart = () => {
   const { balance: walletBalance, refetch: refetchWallet } = useWallet(token);
   const { summary: tcoins, refetch: refetchTcoins } = useTcoins(token);
   const [wantsTcoins, setWantsTcoins] = useState(false);
+  const ensurePurchaseDetails = usePurchaseDetailsGate();
 
   const [promoExpanded, setPromoExpanded] = useState(false);
   const [promoCode, setPromoCode] = useState("");
@@ -80,10 +82,15 @@ const Cart = () => {
     wantsTcoins,
     appliedPromoCode !== null,
   );
+  // Tcoins replace every coupon, the automatic teacher offers included.
+  const teacherDiscount = tcoinsUsed > 0 ? 0 : cart.teacherDiscount;
   const payable = Math.max(
     0,
-    Math.round((cart.total - tcoinsUsed) * 100) / 100,
+    Math.round(
+      (cart.total + cart.teacherDiscount - teacherDiscount - tcoinsUsed) * 100,
+    ) / 100,
   );
+  const offerCodes = cart.teacherOffers.map((o) => o.code).join(", ");
 
   const availableWalletBalance = walletBalance?.availableBalance ?? 0;
   const hasWallet = availableWalletBalance > 0;
@@ -123,6 +130,7 @@ const Cart = () => {
   };
 
   const handleProceedToPayment = async () => {
+    if (payable > 0 && !(await ensurePurchaseDetails())) return;
     setOrderLoading(true);
     const result = await initiatePayment(tcoinsUsed > 0);
     setOrderLoading(false);
@@ -141,6 +149,7 @@ const Cart = () => {
 
   const handleWalletPurchase = async () => {
     if (!canPayWithWallet || walletLoading) return;
+    if (!(await ensurePurchaseDetails())) return;
     setWalletLoading(true);
     const result = await walletPurchase(tcoinsUsed > 0);
     setWalletLoading(false);
@@ -233,7 +242,7 @@ const Cart = () => {
     }
   };
 
-  const itemDiscount = cart.discount - cart.promoDiscount;
+  const itemDiscount = cart.itemDiscount;
   const discountPercent =
     cart.subtotal > 0 ? Math.round((itemDiscount / cart.subtotal) * 100) : 0;
 
@@ -387,7 +396,7 @@ const Cart = () => {
                   onRemove={() => handleRemoveItem(item)}
                   removing={removingId === item.id}
                   colorScheme={colorScheme}
-                  promoEligible={eligibleItemIds.includes(item.resourceId)}
+                  promoEligible={eligibleItemKeys.includes(cartItemKey(item))}
                 />
               ))}
             </View>
@@ -427,6 +436,20 @@ const Cart = () => {
                 </View>
               )}
 
+              {teacherDiscount > 0 && (
+                <View className="flex-row items-center justify-between mb-3">
+                  <Text
+                    className="flex-1 mr-3 text-base text-green-600 dark:text-green-400 font-bold"
+                    numberOfLines={1}
+                  >
+                    Teacher offer ({offerCodes})
+                  </Text>
+                  <Text className="text-base text-green-600 dark:text-green-400 font-extrabold">
+                    -₹{teacherDiscount.toFixed(2)}
+                  </Text>
+                </View>
+              )}
+
               {/* Promo Discount */}
               {appliedPromoCode && cart.promoDiscount > 0 && (
                 <View className="flex-row items-center justify-between mb-3">
@@ -448,6 +471,13 @@ const Cart = () => {
                     -₹{tcoinsUsed.toFixed(2)}
                   </Text>
                 </View>
+              )}
+
+              {tcoinsUsed > 0 && cart.teacherDiscount > 0 && (
+                <Text className="text-sm text-ink-soft dark:text-night-soft font-bold mb-3">
+                  Tcoins replace the teacher offer {offerCodes}, which saves ₹
+                  {cart.teacherDiscount.toFixed(2)}. Untick Tcoins to get it back.
+                </Text>
               )}
 
               {/* Divider */}

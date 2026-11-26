@@ -6,6 +6,7 @@ import RichText from "@/components/RichText";
 import Placeholder from "@/constants/placeholder";
 import { useAuth } from "@/context/AuthContext";
 import { useLiveBookingGate } from "@/hooks/useLiveBookingGate";
+import { usePurchaseDetailsGate } from "@/context/PurchaseDetailsContext";
 import { useNow } from "@/hooks/useNow";
 import type { CashfreeSession, LiveCourseResponse } from "@/types/live";
 import {
@@ -46,6 +47,7 @@ export default function LiveCourseDetail() {
   const { colorScheme } = useColorScheme();
   const insets = useSafeAreaInsets();
   const ensureCanBook = useLiveBookingGate();
+  const ensurePurchaseDetails = usePurchaseDetailsGate();
   const now = useNow(30000);
   const accent = colorScheme === "dark" ? "#F7A982" : "#B23A1C";
 
@@ -79,6 +81,7 @@ export default function LiveCourseDetail() {
   const buy = async () => {
     if (!data) return;
     if (!(await ensureCanBook(`/live-courses/${slug}`))) return;
+    if (!(await ensurePurchaseDetails())) return;
     setBuying(true);
     try {
       const s = await livePost<CashfreeSession>(

@@ -5,6 +5,7 @@ import DetailHeader from "@/components/DetailHeader";
 import LivePlanBuilder from "@/components/LivePlanBuilder";
 import { useAuth } from "@/context/AuthContext";
 import { useLiveBookingGate } from "@/hooks/useLiveBookingGate";
+import { usePurchaseDetailsGate } from "@/context/PurchaseDetailsContext";
 import type {
   CashfreeSession,
   LiveSlot,
@@ -51,6 +52,7 @@ export default function TutorBooking() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { token } = useAuth();
   const ensureCanBook = useLiveBookingGate();
+  const ensurePurchaseDetails = usePurchaseDetailsGate();
 
   const [offerings, setOfferings] = useState<TeacherOfferings | null>(null);
   const [loading, setLoading] = useState(true);
@@ -141,6 +143,7 @@ export default function TutorBooking() {
   const book = async () => {
     if (!offerings || !picked) return;
     if (!(await ensureCanBook(`/tutor/${slug}`))) return;
+    if (!(await ensurePurchaseDetails())) return;
     setBooking(true);
     try {
       const result = await livePost<TrialPurchaseResult>(

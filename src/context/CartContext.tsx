@@ -4,6 +4,7 @@ import React, {
   useState,
   useEffect,
   useCallback,
+  useRef,
 } from "react";
 import { useAuth } from "./AuthContext";
 import { isAuthError } from "@/utils/authError";
@@ -24,11 +25,23 @@ export interface CartItem {
   discount: number;
 }
 
+/** An automatic teacher offer. Checkout applies it by itself unless Tcoins are used. */
+export interface TeacherOffer {
+  promoCodeId: number;
+  code: string;
+  discountAmount: number;
+}
+
 export interface CartData {
   items: CartItem[];
   subtotal: number;
-  discount: number;
+  /** Sale prices against list prices. */
+  itemDiscount: number;
+  /** The automatic teacher offers, as the server charges them. */
+  teacherDiscount: number;
+  teacherOffers: TeacherOffer[];
   promoDiscount: number;
+  discount: number;
   total: number;
   itemCount: number;
 }
@@ -44,8 +57,9 @@ interface CartContextType {
   ) => Promise<{ success: boolean; message: string }>;
   clearPromo: () => void;
   appliedPromoCode: string | null;
-  eligibleItemIds: number[];
-  /** `useTcoins` pays part of the order with Tcoins; the server rejects it alongside a promo code. */
+  /** `cartItemKey` values of the items the applied promo code covers. */
+  eligibleItemKeys: string[];
+  /** `useTcoins` pays part of the order with Tcoins; Tcoins replace every coupon, teacher offers included. */
   initiatePayment: (useTcoins?: boolean) => Promise<any>;
   verifyPayment: (params: any) => Promise<any>;
   walletPurchase: (useTcoins?: boolean) => Promise<{
@@ -57,21 +71,49 @@ interface CartContextType {
   }>;
 }
 
-const computeTotals = (items: CartItem[], promoDiscount = 0): CartData => {
-  const subtotal = items.reduce((sum, item) => sum + item.originalPrice, 0);
-  const itemDiscount =
-    subtotal - items.reduce((sum, item) => sum + item.price, 0);
-  const discount = itemDiscount + promoDiscount;
-  const total = subtotal - discount;
+const roundPaise = (amount: number) => Math.round(amount * 100) / 100;
+
+export const cartItemKey = (item: Pick<CartItem, "type" | "resourceId">) =>
+  `${item.type}:${item.resourceId}`;
+
+const toOffers = (raw: unknown): TeacherOffer[] =>
+  Array.isArray(raw)
+    ? raw
+        .filter((o) => o && Number(o.promoCodeId) > 0)
+        .map((o) => ({
+          promoCodeId: Number(o.promoCodeId),
+          code: String(o.code ?? ""),
+          discountAmount: Number(o.discountAmount) || 0,
+        }))
+    : [];
+
+const computeTotals = (
+  items: CartItem[],
+  promoDiscount = 0,
+  teacherOffers: TeacherOffer[] = [],
+  teacherDiscount = teacherOffers.reduce((sum, o) => sum + o.discountAmount, 0),
+): CartData => {
+  const subtotal = roundPaise(
+    items.reduce((sum, item) => sum + item.originalPrice, 0),
+  );
+  const itemDiscount = roundPaise(
+    subtotal - items.reduce((sum, item) => sum + item.price, 0),
+  );
+  const discount = roundPaise(itemDiscount + teacherDiscount + promoDiscount);
   return {
     items,
     subtotal,
-    discount,
+    itemDiscount,
+    teacherDiscount: roundPaise(teacherDiscount),
+    teacherOffers,
     promoDiscount,
-    total,
+    discount,
+    total: Math.max(0, roundPaise(subtotal - discount)),
     itemCount: items.length,
   };
 };
+
+const EMPTY_CART = computeTotals([]);
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
@@ -79,28 +121,69 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const { token, invalidateSession } = useAuth();
-  const [cart, setCart] = useState<CartData>({
-    items: [],
-    subtotal: 0,
-    discount: 0,
-    promoDiscount: 0,
-    total: 0,
-    itemCount: 0,
-  });
+  const [cart, setCart] = useState<CartData>(EMPTY_CART);
   const [loading, setLoading] = useState(false);
   const [appliedPromoCode, setAppliedPromoCode] = useState<string | null>(null);
   const [appliedPromoCodeId, setAppliedPromoCodeId] = useState<number | null>(
     null,
   );
-  const [eligibleItemIds, setEligibleItemIds] = useState<number[]>([]);
+  const [eligibleItemKeys, setEligibleItemKeys] = useState<string[]>([]);
+  // Read by fetchCart, which must not change identity when the promo does.
+  const promoIdRef = useRef<number | null>(null);
+
+  const setPromo = useCallback(
+    (promo: { code: string; id: number; eligible: string[] } | null) => {
+      promoIdRef.current = promo?.id ?? null;
+      setAppliedPromoCode(promo?.code ?? null);
+      setAppliedPromoCodeId(promo?.id ?? null);
+      setEligibleItemKeys(promo?.eligible ?? []);
+    },
+    [],
+  );
+
+  /** `POST cart/quote`: the cart as checkout will charge it, the chosen coupon on top of the teacher offers. */
+  const fetchQuote = useCallback(
+    async (ref: { promoCodeId?: number; code?: string }) => {
+      const response = await fetch(`${BASE_URL}/_api/cart/quote`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ json: ref }),
+      });
+      const data = await response.json().catch(() => null);
+      const payload = data?.json || data;
+      if (!response.ok || !payload || payload.error) {
+        throw new Error(
+          typeof payload?.error === "string"
+            ? payload.error
+            : "Could not price your cart. Please try again.",
+        );
+      }
+      return payload;
+    },
+    [token],
+  );
+
+  const quoteTotals = (items: CartItem[], quote: any) =>
+    computeTotals(
+      items,
+      Number(quote?.chosen?.discountAmount) || 0,
+      toOffers(quote?.autoOffers),
+      Number(quote?.teacherDiscount) || 0,
+    );
+
+  const quoteEligible = (quote: any): string[] =>
+    Array.isArray(quote?.chosen?.eligibleItems)
+      ? quote.chosen.eligibleItems.map((i: any) => `${i.kind}:${i.id}`)
+      : [];
 
   const fetchCart = useCallback(
     async (silent = false) => {
       if (!token) {
-        setCart(computeTotals([]));
-        setAppliedPromoCode(null);
-        setAppliedPromoCodeId(null);
-        setEligibleItemIds([]);
+        setCart(EMPTY_CART);
+        setPromo(null);
         return;
       }
 
@@ -139,31 +222,45 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
           };
         });
 
-        setCart((prev) => computeTotals(items, prev.promoDiscount));
+        // An applied code is priced again, since the cart may have changed under it.
+        const promoId = promoIdRef.current;
+        if (promoId != null && items.length > 0) {
+          try {
+            const quote = await fetchQuote({ promoCodeId: promoId });
+            if (quote.chosen?.promoCodeId === promoId) {
+              setEligibleItemKeys(quoteEligible(quote));
+              setCart(quoteTotals(items, quote));
+              return;
+            }
+          } catch (error) {
+            console.error("Error re-pricing the promo code:", error);
+          }
+        }
+        if (promoId != null) setPromo(null);
+        setCart(computeTotals(items, 0, toOffers(payload?.autoCoupons)));
       } catch (error) {
         console.error("Error fetching cart:", error);
       } finally {
         if (!silent) setLoading(false);
       }
     },
-    [token, invalidateSession],
+    [token, invalidateSession, fetchQuote, setPromo],
   );
 
   const removeItem = useCallback(
     async (itemId: number) => {
       if (!token) return;
 
-      // The promo was validated against the old item list, so it goes with the
-      // item. It is put back if the removal fails.
-      const promo = {
-        code: appliedPromoCode,
-        id: appliedPromoCodeId,
-        eligible: eligibleItemIds,
-        discount: cart.promoDiscount,
+      // The code was priced against the old item list, so it goes with the item.
+      // Both are put back if the removal fails.
+      const previous = {
+        cart,
+        promo:
+          appliedPromoCode && appliedPromoCodeId != null
+            ? { code: appliedPromoCode, id: appliedPromoCodeId, eligible: eligibleItemKeys }
+            : null,
       };
-      setAppliedPromoCode(null);
-      setAppliedPromoCodeId(null);
-      setEligibleItemIds([]);
+      setPromo(null);
       setCart((prev) =>
         computeTotals(prev.items.filter((i) => i.id !== itemId)),
       );
@@ -183,20 +280,19 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
         await fetchCart(true);
       } catch (error) {
         console.error("Error removing cart item:", error);
-        setAppliedPromoCode(promo.code);
-        setAppliedPromoCodeId(promo.id);
-        setEligibleItemIds(promo.eligible);
-        setCart((prev) => computeTotals(prev.items, promo.discount));
+        setPromo(previous.promo);
+        setCart(previous.cart);
         await fetchCart(true);
       }
     },
     [
       token,
       fetchCart,
+      cart,
       appliedPromoCode,
       appliedPromoCodeId,
-      eligibleItemIds,
-      cart.promoDiscount,
+      eligibleItemKeys,
+      setPromo,
     ],
   );
 
@@ -205,63 +301,65 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
       if (!token) return { success: false, message: "Not authenticated" };
 
       try {
-        const items = cart.items.map((item) => ({
-          id: item.resourceId,
-          type: item.type === "digitalProduct" ? "digital_product" : item.type,
-          price: item.price,
-        }));
-        const totalAmount = cart.items.reduce(
-          (sum, item) => sum + item.price,
-          0,
-        );
-
-        const response = await fetch(`${BASE_URL}/_api/promo-codes/validate`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            json: { code, items, totalAmount },
-          }),
-        });
-
-        const data = await response.json();
-        const payload = data.json || data;
-
-        if (!payload.valid) {
+        const quote = await fetchQuote({ code: code.trim() });
+        const chosen = quote.chosen;
+        if (!chosen) {
           return {
             success: false,
-            message: payload.message || "Invalid promo code",
+            message: quote.chosenError || "This code cannot be used on this cart",
           };
         }
 
-        const discount = payload.discountAmount ?? 0;
-        setAppliedPromoCode(code.toUpperCase());
-        setAppliedPromoCodeId(payload.promoCodeId ?? null);
-        setEligibleItemIds(payload.eligibleItemIds ?? []);
-        setCart((prev) => computeTotals(prev.items, discount));
+        setPromo({
+          code: String(chosen.code || code).toUpperCase(),
+          id: chosen.promoCodeId,
+          eligible: quoteEligible(quote),
+        });
+        setCart((prev) => quoteTotals(prev.items, quote));
 
+        const saving = `₹${(Number(chosen.discountAmount) || 0).toFixed(2)}`;
+        const onTopOfOffer =
+          toOffers(quote.autoOffers).length > 0 &&
+          (chosen.replacesAutoOnItems?.length ?? 0) === 0;
         return {
           success: true,
-          message:
-            payload.message ||
-            `Promo applied! You saved ₹${discount.toFixed(2)}`,
+          message: onTopOfOffer
+            ? `Code applied. You save ${saving} more on top of the teacher offer.`
+            : `Code applied. You save ${saving}.`,
         };
       } catch (error) {
         console.error("Error applying promo code:", error);
-        return { success: false, message: "Failed to apply promo code" };
+        return {
+          success: false,
+          message:
+            error instanceof Error && error.message
+              ? error.message
+              : "Failed to apply promo code",
+        };
       }
     },
-    [token, cart.items],
+    [token, fetchQuote, setPromo],
   );
 
   const clearPromo = useCallback(() => {
-    setAppliedPromoCode(null);
-    setAppliedPromoCodeId(null);
-    setEligibleItemIds([]);
-    setCart((prev) => computeTotals(prev.items, 0));
-  }, []);
+    setPromo(null);
+    void fetchCart(true);
+  }, [setPromo, fetchCart]);
+
+  // The server picks and prices the teacher offers itself; the ids only let it
+  // stop when an offer changed since the cart was shown.
+  const offerFields = useCallback(
+    (useTcoins: boolean) => {
+      const body: Record<string, any> = {};
+      if (useTcoins) body.useTcoins = true;
+      else if (appliedPromoCodeId != null) body.promoCodeId = appliedPromoCodeId;
+      if (!useTcoins && cart.teacherOffers.length > 0) {
+        body.autoPromoCodeIds = cart.teacherOffers.map((o) => o.promoCodeId);
+      }
+      return body;
+    },
+    [appliedPromoCodeId, cart.teacherOffers],
+  );
 
   const initiatePayment = useCallback(async (useTcoins = false) => {
     if (!token) return { success: false, error: "Not authenticated" };
@@ -269,9 +367,8 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
     try {
       const body: Record<string, any> = {
         deepLinkUrl: "testkart://payment/callback",
+        ...offerFields(useTcoins),
       };
-      if (appliedPromoCodeId != null) body.promoCodeId = appliedPromoCodeId;
-      if (useTcoins) body.useTcoins = true;
 
       const reqBody = { json: body };
       const response = await fetch(`${BASE_URL}/_api/payment/payu/initiate`, {
@@ -288,6 +385,8 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
       const payload = data.json || data;
 
       if (!response.ok || payload.error) {
+        // A changed teacher offer: show the new prices before the student pays.
+        void fetchCart(true);
         return {
           success: false,
           error:
@@ -314,7 +413,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
       console.error("Error initiating payment:", error);
       return { success: false, error: "Something went wrong" };
     }
-  }, [token, appliedPromoCodeId]);
+  }, [token, offerFields, fetchCart]);
 
   const verifyPayment = useCallback(
     async (params: { txnid: string } | { orderId: number }) => {
@@ -359,10 +458,6 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
     if (!token) return { success: false, error: "Not authenticated" };
 
     try {
-      const body: Record<string, any> = {};
-      if (appliedPromoCodeId != null) body.promoCodeId = appliedPromoCodeId;
-      if (useTcoins) body.useTcoins = true;
-
       const response = await fetch(`${BASE_URL}/_api/student/wallet/purchase`, {
         method: "POST",
         headers: {
@@ -370,23 +465,21 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
           Authorization: `Bearer ${token}`,
           ...clientHeaders(),
         },
-        body: JSON.stringify({ json: body }),
+        body: JSON.stringify({ json: offerFields(useTcoins) }),
       });
 
       const data = await response.json();
       const payload = data.json || data;
 
       if (!response.ok || payload.error) {
+        void fetchCart(true);
         const errMsg = Array.isArray(payload.error)
           ? payload.error.map((e: any) => e.message).join(", ")
           : payload.error || "Failed to complete wallet purchase";
         return { success: false, error: errMsg };
       }
 
-      setAppliedPromoCode(null);
-      setAppliedPromoCodeId(null);
-      setEligibleItemIds([]);
-      setCart((prev) => computeTotals(prev.items, 0));
+      setPromo(null);
       await fetchCart(true);
 
       return {
@@ -399,7 +492,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
       console.error("Error during wallet purchase:", error);
       return { success: false, error: "Something went wrong" };
     }
-  }, [token, appliedPromoCodeId, fetchCart]);
+  }, [token, offerFields, fetchCart, setPromo]);
 
   useEffect(() => {
     fetchCart();
@@ -416,7 +509,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
         applyPromoCode,
         clearPromo,
         appliedPromoCode,
-        eligibleItemIds,
+        eligibleItemKeys,
         initiatePayment,
         verifyPayment,
         walletPurchase,

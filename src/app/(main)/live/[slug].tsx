@@ -5,6 +5,7 @@ import DetailHeader from "@/components/DetailHeader";
 import RichText from "@/components/RichText";
 import Placeholder from "@/constants/placeholder";
 import { useAuth } from "@/context/AuthContext";
+import { usePurchaseDetailsGate } from "@/context/PurchaseDetailsContext";
 import { useBuildShareUrl } from "@/hooks/useBuildShareUrl";
 import { useCountdown } from "@/hooks/useCountdown";
 import { useNow } from "@/hooks/useNow";
@@ -212,6 +213,7 @@ const LiveTestDetails = () => {
     useState<LeaderboardData | null>(null);
   const [leaderboardLoading, setLeaderboardLoading] = useState(false);
   const { user, token, setAuth } = useAuth();
+  const ensurePurchaseDetails = usePurchaseDetailsGate();
   const [enrolling, setEnrolling] = useState(false);
   const [enrollResult, setEnrollResult] = useState<{
     visible: boolean;
@@ -370,6 +372,7 @@ const LiveTestDetails = () => {
       router.push("/login");
       return;
     }
+    if (!(await ensurePurchaseDetails())) return;
 
     try {
       setPurchaseLoading(true);

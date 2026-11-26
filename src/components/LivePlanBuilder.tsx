@@ -1,6 +1,7 @@
 import CashfreeCheckout, { type CashfreeOutcome } from "@/components/CashfreeCheckout";
 import { useAuth } from "@/context/AuthContext";
 import { useLiveBookingGate } from "@/hooks/useLiveBookingGate";
+import { usePurchaseDetailsGate } from "@/context/PurchaseDetailsContext";
 import type { LivePrices, MandateSession } from "@/types/live";
 import { classLengthName, formatRupees, livePost } from "@/utils/liveApi";
 import Feather from "@react-native-vector-icons/feather";
@@ -35,6 +36,7 @@ export default function LivePlanBuilder({
 }) {
   const { token } = useAuth();
   const ensureCanBook = useLiveBookingGate();
+  const ensurePurchaseDetails = usePurchaseDetailsGate();
   const options = Array.from(
     { length: Math.max(0, Math.min(maxClassesPerWeek, PACKAGE_MAX_CLASSES_PER_WEEK)) },
     (_, i) => i + 1,
@@ -66,6 +68,7 @@ export default function LivePlanBuilder({
 
   const start = async () => {
     if (!(await ensureCanBook(`/tutor/${teacherSlug}`))) return;
+    if (!(await ensurePurchaseDetails())) return;
     setStarting(true);
     try {
       const session = await livePost<MandateSession>(

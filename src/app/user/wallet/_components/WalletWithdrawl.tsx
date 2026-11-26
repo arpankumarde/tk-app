@@ -17,7 +17,7 @@ import { useWithdrawals, Withdrawal } from "../../_hooks/useWithdrawals";
 import type { WalletTabHandle } from "../../types";
 
 // The server rejects requests under this amount (student/withdrawal/request).
-const MIN_WITHDRAWAL = 100;
+const MIN_WITHDRAWAL = 50;
 
 function formatCurrency(amount: number) {
   return `₹${amount.toLocaleString("en-IN")}`;
@@ -60,9 +60,23 @@ const STATUS_STYLE: Record<
     text: "#B91C1C",
     icon: "x-circle",
   },
+  cancelled: {
+    label: "Cancelled",
+    bg: "#E3E5EB",
+    text: "#4A5063",
+    icon: "slash",
+  },
 };
 
-function WithdrawalItem({ item }: { item: Withdrawal }) {
+function WithdrawalItem({
+  item,
+  cancelling,
+  onCancel,
+}: {
+  item: Withdrawal;
+  cancelling: boolean;
+  onCancel: () => void;
+}) {
   const style = STATUS_STYLE[item.status] ?? STATUS_STYLE.pending;
 
   return (
@@ -128,6 +142,22 @@ function WithdrawalItem({ item }: { item: Withdrawal }) {
           Txn ID: {item.transactionId}
         </Text>
       )}
+      {item.status === "pending" && (
+        <TouchableOpacity
+          onPress={onCancel}
+          disabled={cancelling}
+          activeOpacity={0.7}
+          className="self-start mt-2 ml-[52px] flex-row items-center rounded-lg border border-line dark:border-night-line px-3 py-1.5"
+        >
+          {cancelling ? (
+            <ActivityIndicator size="small" color="#3A9590" />
+          ) : (
+            <Text className="text-xs font-extrabold text-ink dark:text-white">
+              Cancel request
+            </Text>
+          )}
+        </TouchableOpacity>
+      )}
     </View>
   );
 }
@@ -159,6 +189,61 @@ export default function WalletWithdrawl({
   const [amount, setAmount] = useState("");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [cancellingId, setCancellingId] = useState<number | null>(null);
+
+  const cancelWithdrawal = async (item: Withdrawal) => {
+    try {
+      setCancellingId(item.id);
+      const res = await fetch(
+        `${process.env.EXPO_PUBLIC_BASE_URL}/_api/student/withdrawal/cancel`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ json: { withdrawalId: item.id } }),
+        },
+      );
+      const data = await res.json().catch(() => ({}));
+      const payload = data.json || data;
+      if (!res.ok || payload?.error) {
+        Alert.alert(
+          "Could not cancel",
+          typeof payload?.error === "string"
+            ? payload.error
+            : "Please refresh and try again.",
+        );
+      } else {
+        Alert.alert(
+          "Request cancelled",
+          `${formatCurrency(Math.abs(item.amount))} is back in your available balance.`,
+        );
+      }
+    } catch (error) {
+      console.error("Withdrawal cancel error:", error);
+      Alert.alert("Network error", "Could not cancel the request. Try again.");
+    } finally {
+      setCancellingId(null);
+      refetchWithdrawals();
+      onWithdrawalCreated?.();
+    }
+  };
+
+  const confirmCancel = (item: Withdrawal) => {
+    Alert.alert(
+      "Cancel this withdrawal?",
+      `${formatCurrency(Math.abs(item.amount))} goes back to your available balance.`,
+      [
+        { text: "Keep it", style: "cancel" },
+        {
+          text: "Cancel request",
+          style: "destructive",
+          onPress: () => void cancelWithdrawal(item),
+        },
+      ],
+    );
+  };
 
   const pending = withdrawals.find((w) => w.status === "pending");
   const hasPending = !!pending;
@@ -272,7 +357,7 @@ export default function WalletWithdrawl({
             </Text>
             <Text className="mt-0.5 text-xs leading-[18px] text-ink-soft dark:text-night-soft">
               {hasPending
-                ? "You can request another once this one is completed or rejected."
+                ? "You can request another once it is paid, or cancel it below."
                 : `Your available balance is ${formatCurrency(availableBalance)}.`}
             </Text>
           </View>
@@ -286,7 +371,12 @@ export default function WalletWithdrawl({
       ) : withdrawals.length > 0 ? (
         <View className="bg-white dark:bg-night rounded-3xl px-5 border border-line dark:border-night-line">
           {withdrawals.map((w) => (
-            <WithdrawalItem key={w.id} item={w} />
+            <WithdrawalItem
+              key={w.id}
+              item={w}
+              cancelling={cancellingId === w.id}
+              onCancel={() => confirmCancel(w)}
+            />
           ))}
         </View>
       ) : (
@@ -349,7 +439,7 @@ export default function WalletWithdrawl({
             </Text>
 
             <Text className="text-ink dark:text-night-soft text-sm font-bold mb-2">
-              Amount (min ₹100)
+              Amount (min {formatCurrency(MIN_WITHDRAWAL)})
             </Text>
             <TextInput
               value={amount}
