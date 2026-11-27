@@ -1,4 +1,15 @@
 import type { TeacherOfferings } from "@/types/live";
+import {
+  ORG_TYPE_LABELS,
+  type FollowResult,
+  type TeacherOrganization,
+  type TeacherPost,
+  type TeacherPostsResponse,
+} from "@/types/organisation";
+import { followTeacher, socialRequest } from "@/components/teacher/api";
+import FollowButton from "@/components/teacher/FollowButton";
+import PostList from "@/components/teacher/PostList";
+import { useSocialAction } from "@/components/teacher/useSocialAction";
 import { formatRupees, liveGet } from "@/utils/liveApi";
 import { KindTint, tintColors, type TintName } from "@/constants/theme";
 import Blob from "@/components/Blob";
@@ -132,6 +143,9 @@ interface Data {
   })[];
   products: Product[];
   bundles?: ProfileBundle[];
+  followerCount?: number;
+  isFollowing?: boolean;
+  organization?: TeacherOrganization | null;
 }
 
 interface ProfileBundle {
@@ -145,6 +159,7 @@ interface ProfileBundle {
 }
 
 type TabKey = "tests" | "liveTests" | "products" | "courses" | "bundles";
+type MainTab = "content" | "posts" | "about";
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: "tests", label: "Mock Tests" },
@@ -189,8 +204,13 @@ const ExpertDetails = () => {
   const [trialFrom, setTrialFrom] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [pickedTab, setActiveTab] = useState<TabKey | null>(null);
-  const [mainTab, setMainTab] = useState<"content" | "about">("content");
+  const [mainTab, setMainTab] = useState<MainTab>("content");
   const [batch, setBatch] = useState<{ tab: TabKey | null; n: number }>({ tab: null, n: PAGE });
+  const [posts, setPosts] = useState<TeacherPost[]>([]);
+  const [postLimit, setPostLimit] = useState(PAGE);
+  const [follow, setFollow] = useState<FollowResult | null>(null);
+  const [followBusy, setFollowBusy] = useState(false);
+  const { token, requireToken, fail } = useSocialAction(`/expert/${slug}`);
   const [liveTestsCanonicalMap, setLiveTestsCanonicalMap] = useState<
     Record<number, Partial<LiveTest>>
   >({});
@@ -200,24 +220,47 @@ const ExpertDetails = () => {
   >(null);
 
   useEffect(() => {
+    let cancelled = false;
+    // Refetched when the token changes, so isFollowing is right after sign-in.
     const fetchExpertDetails = async () => {
       try {
-        setLoading(true);
         const response = await fetch(
           `${BASE_URL}/_api/teachers/profile?teacherSlug=${slug}`,
+          token ? { headers: { Authorization: `Bearer ${token}` } } : undefined,
         );
         const json = await response.json();
         const payload = json.json || json;
+        if (cancelled) return;
         setData(payload);
+        setFollow(null);
       } catch (error: any) {
         console.error("Error fetching expert details:", error);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     if (slug) fetchExpertDetails();
-  }, [slug]);
+    return () => {
+      cancelled = true;
+    };
+  }, [slug, token]);
+
+  useEffect(() => {
+    if (!slug) return;
+    let cancelled = false;
+    socialRequest<TeacherPostsResponse>(
+      `teachers/posts?teacherSlug=${encodeURIComponent(String(slug))}`,
+      token,
+    )
+      .then((res) => {
+        if (!cancelled) setPosts(res.posts || []);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [slug, token]);
 
   useEffect(() => {
     const ids = (data?.liveTests || []).map((t) => t.id).filter(Boolean);
@@ -407,9 +450,26 @@ const ExpertDetails = () => {
   const activeTotal = tabCounts[activeTab];
   const showMore = () => setBatch({ tab: activeTab, n: limit + PAGE });
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    if (mainTab !== "content" || limit >= activeTotal) return;
     const { layoutMeasurement, contentOffset, contentSize } = e.nativeEvent;
-    if (layoutMeasurement.height + contentOffset.y >= contentSize.height - 900) showMore();
+    if (layoutMeasurement.height + contentOffset.y < contentSize.height - 900) return;
+    if (mainTab === "content" && limit < activeTotal) showMore();
+    if (mainTab === "posts" && postLimit < posts.length) setPostLimit(postLimit + PAGE);
+  };
+
+  const mainTabs: MainTab[] = posts.length > 0 ? ["content", "posts", "about"] : ["content", "about"];
+  const isFollowing = follow?.isFollowing ?? !!data.isFollowing;
+
+  const toggleFollow = async () => {
+    const authToken = requireToken();
+    if (!authToken || followBusy) return;
+    setFollowBusy(true);
+    try {
+      setFollow(await followTeacher(authToken, teacher.id, !isFollowing));
+    } catch (error) {
+      fail(error);
+    } finally {
+      setFollowBusy(false);
+    }
   };
 
   const rated = [
@@ -422,7 +482,7 @@ const ExpertDetails = () => {
   const enrollments =
     (tests || []).reduce((sum: number, t: any) => sum + (Number(t.studentsEnrolled) || 0), 0) +
     (products || []).reduce((sum: number, p: any) => sum + (Number(p.totalPurchases) || 0), 0);
-  const followers = Number((data as any)?.followerCount) || 0;
+  const followers = follow?.followerCount ?? (Number(data.followerCount) || 0);
   const years = Number((teacher as any).yearsOfExperience) || 0;
   const trustBits = [
     enrollments > 0 ? `${enrollments.toLocaleString("en-IN")} enrollments` : null,
@@ -504,7 +564,7 @@ const ExpertDetails = () => {
 
             <View className="px-5 pb-6">
               {/* Avatar */}
-              <View className="-mt-10 mb-4">
+              <View className="-mt-10 mb-4 flex-row items-end justify-between">
                 <View className="w-20 h-20 rounded-xl border-4 border-white dark:border-night-line overflow-hidden bg-sand dark:bg-night-line shadow-md">
                   <Image
                     source={{
@@ -516,6 +576,7 @@ const ExpertDetails = () => {
                     resizeMode="cover"
                   />
                 </View>
+                <FollowButton following={isFollowing} busy={followBusy} onPress={toggleFollow} />
               </View>
 
               {/* Name & verified badge */}
@@ -545,6 +606,25 @@ const ExpertDetails = () => {
                   {teacher.tagline}
                 </Text>
               )}
+
+              {data.organization ? (
+                <TouchableOpacity
+                  onPress={() => router.push(`/organisation/${data.organization!.slug}` as any)}
+                  activeOpacity={0.8}
+                  accessibilityRole="link"
+                  className="flex-row items-center self-start mb-3 px-3 py-2 rounded-lg bg-lavender-tint dark:bg-lavender-night"
+                >
+                  <Feather name="home" size={14} color={tintColors("lavender", colorScheme).fg} />
+                  <Text
+                    numberOfLines={1}
+                    className="ml-1.5 text-sm font-bold flex-shrink"
+                    style={{ color: tintColors("lavender", colorScheme).fg }}
+                  >
+                    {ORG_TYPE_LABELS[data.organization.orgType] ?? "Organisation"}: {data.organization.name}
+                  </Text>
+                  <Feather name="chevron-right" size={14} color={tintColors("lavender", colorScheme).fg} />
+                </TouchableOpacity>
+              ) : null}
 
               {(avgRating !== null || trustBits.length > 0) && (
                 <View className="flex-row items-center flex-wrap mb-3">
@@ -622,7 +702,7 @@ const ExpertDetails = () => {
               padding: 4,
             }}
           >
-            {(["content", "about"] as const).map((key) => {
+            {mainTabs.map((key) => {
               const isActive = mainTab === key;
               return (
                 <TouchableOpacity
@@ -659,12 +739,29 @@ const ExpertDetails = () => {
                           : "#4A5063",
                     }}
                   >
-                    {key === "content" ? "Content" : "About"}
+                    {key === "content" ? "Content" : key === "posts" ? "Posts" : "About"}
                   </Text>
                 </TouchableOpacity>
               );
             })}
           </View>
+
+          {mainTab === "posts" && posts.length > 0 && (
+            <View className="mx-5 mt-6">
+              <PostList posts={posts} returnTo={`/expert/${slug}`} limit={postLimit} />
+              {postLimit < posts.length ? (
+                <TouchableOpacity
+                  onPress={() => setPostLimit(postLimit + PAGE)}
+                  activeOpacity={0.85}
+                  className="h-12 rounded-xl border border-line dark:border-night-line bg-white dark:bg-night-raised items-center justify-center"
+                >
+                  <Text className="font-bold text-primary-deep dark:text-primary-light">
+                    Show more
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          )}
 
           {mainTab === "about" && !!teacher.bio && (
             <View className="mx-5 mt-6">

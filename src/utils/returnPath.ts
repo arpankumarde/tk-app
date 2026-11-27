@@ -4,7 +4,7 @@
 export function safeReturnPath(raw: unknown): string | null {
   const value = Array.isArray(raw) ? raw[0] : raw;
   if (typeof value !== "string") return null;
-  if (!/^\/(user|tutor|live-courses)(\/|\?|$)/.test(value)) return null;
+  if (!/^\/(user|tutor|live-courses|pay|expert|organisation)(\/|\?|$)/.test(value)) return null;
   if (value.includes("//") || value.includes("\\") || value.includes("://")) {
     return null;
   }

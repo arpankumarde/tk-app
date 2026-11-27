@@ -1,8 +1,8 @@
 import DetailHeader from "@/components/DetailHeader";
 import { useAuth } from "@/context/AuthContext";
 import Feather from "@react-native-vector-icons/feather";
-import * as Application from "expo-application";
-import { router } from "expo-router";
+import { useAvatarUpload } from "@/hooks/useAvatarUpload";
+import { router, type Href } from "expo-router";
 import { useColorScheme } from "nativewind";
 import { useEffect, useState } from "react";
 import {
@@ -10,7 +10,6 @@ import {
   Alert,
   Image,
   KeyboardAvoidingView,
-  Linking,
   Platform,
   ScrollView,
   StatusBar,
@@ -21,10 +20,10 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import EmailVerification from "./_components/EmailVerification";
+import GoogleLink from "./_components/GoogleLink";
 import MobileVerification from "./_components/MobileVerification";
 
 const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL ?? "https://testkart.in";
-const CLOSE_ACCOUNT_URL = `${BASE_URL}/close-account`;
 
 export default function ProfileEditScreen() {
   const {
@@ -35,6 +34,7 @@ export default function ProfileEditScreen() {
     refreshSession,
   } = useAuth();
   const { colorScheme } = useColorScheme();
+  const avatar = useAvatarUpload();
 
   const [displayName, setDisplayName] = useState(user?.displayName || "");
   const [saving, setSaving] = useState(false);
@@ -117,37 +117,17 @@ export default function ProfileEditScreen() {
     }
   };
 
-  const handleCloseAccount = () => {
-    const source = Application.applicationId ?? "testkart";
-    const params = [
-      `utm_source=${encodeURIComponent(source)}`,
-      "utm_medium=app",
-      "utm_campaign=close_account",
-      "utm_content=profile_settings",
-    ];
-    const url = `${CLOSE_ACCOUNT_URL}?${params.join("&")}`;
-
-    Alert.alert(
-      "Close Account",
-      "You'll be taken to the Testkart website to permanently close your account. This cannot be undone.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Continue",
-          style: "destructive",
-          onPress: () => {
-            Linking.openURL(url).catch(() => {
-              Alert.alert(
-                "Error",
-                "Couldn't open the browser. Please visit " +
-                  CLOSE_ACCOUNT_URL +
-                  " manually.",
-              );
-            });
-          },
-        },
-      ],
-    );
+  const handleAvatarPress = () => {
+    if (avatar.busy) return;
+    if (!user.avatarUrl) {
+      avatar.pickAndUpload();
+      return;
+    }
+    Alert.alert("Profile photo", undefined, [
+      { text: "Change photo", onPress: avatar.pickAndUpload },
+      { text: "Remove photo", style: "destructive", onPress: avatar.removePhoto },
+      { text: "Cancel", style: "cancel" },
+    ]);
   };
 
   return (
@@ -172,18 +152,33 @@ export default function ProfileEditScreen() {
         >
           {/* Avatar Section */}
           <View className="items-center pt-8 pb-6">
-            <View className="w-28 h-28 rounded-full bg-primary-tint dark:bg-primary-night border-4 border-white dark:border-night-line shadow-xl items-center justify-center overflow-hidden">
-              {user.avatarUrl ? (
-                <Image
-                  source={{ uri: user.avatarUrl }}
-                  className="w-full h-full"
-                />
-              ) : (
-                <Text className="text-5xl font-extrabold text-primary-deep dark:text-primary-light">
-                  {user.displayName?.charAt(0).toUpperCase() || "P"}
-                </Text>
-              )}
-            </View>
+            <TouchableOpacity
+              onPress={handleAvatarPress}
+              disabled={avatar.busy}
+              accessibilityRole="button"
+              accessibilityLabel="Change profile photo"
+            >
+              <View className="w-28 h-28 rounded-full bg-primary-tint dark:bg-primary-night border-4 border-white dark:border-night-line shadow-xl items-center justify-center overflow-hidden">
+                {user.avatarUrl ? (
+                  <Image
+                    source={{ uri: user.avatarUrl }}
+                    className="w-full h-full"
+                  />
+                ) : (
+                  <Text className="text-5xl font-extrabold text-primary-deep dark:text-primary-light">
+                    {user.displayName?.charAt(0).toUpperCase() || "P"}
+                  </Text>
+                )}
+                {avatar.busy && (
+                  <View className="absolute inset-0 items-center justify-center bg-black/50">
+                    <ActivityIndicator color="#FFFFFF" />
+                  </View>
+                )}
+              </View>
+              <View className="absolute bottom-0 right-0 w-9 h-9 rounded-full bg-primary-deep border-2 border-white dark:border-night items-center justify-center">
+                <Feather name="camera" size={16} color="#FFFFFF" />
+              </View>
+            </TouchableOpacity>
             <Text className="text-2xl font-extrabold text-ink dark:text-white mt-4">
               {user.displayName || "User"}
             </Text>
@@ -257,6 +252,8 @@ export default function ProfileEditScreen() {
             <View className="bg-white dark:bg-night rounded-2xl border border-line dark:border-night-line overflow-hidden mb-6">
               <EmailVerification />
 
+              <GoogleLink />
+
               <MobileVerification />
 
               {user.location && (
@@ -282,7 +279,7 @@ export default function ProfileEditScreen() {
             </Text>
 
             <TouchableOpacity
-              onPress={handleCloseAccount}
+              onPress={() => router.push("/user/close-account" as Href)}
               className="flex-row items-center bg-red-50 dark:bg-red-950/10 rounded-2xl border border-red-100 dark:border-red-900/20 p-5"
             >
               <View className="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-900/20 items-center justify-center mr-4">
@@ -293,7 +290,7 @@ export default function ProfileEditScreen() {
                   Close Account
                 </Text>
                 <Text className="text-xs text-ink-soft dark:text-night-soft mt-1">
-                  Permanently delete your account and data on the web.
+                  This deletes your account and everything in it. It cannot be undone.
                 </Text>
               </View>
             </TouchableOpacity>

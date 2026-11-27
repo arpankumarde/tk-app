@@ -325,6 +325,8 @@ export interface Order {
   paymentFailure?: { reason: string; message: string } | null;
   // Sent by orders/details for refunded orders; refundedAt is null for refunds made before it was recorded
   refund?: { refundedAt: string | null; reason: string | null } | null;
+  // True when Retry Payment pays this same order again through orders/retry-payment
+  retryInPlace?: boolean;
 }
 
 export interface OrdersListResponse {

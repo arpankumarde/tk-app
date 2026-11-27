@@ -6,10 +6,18 @@ export function redirectSystemPath({
   initial: boolean;
 }): string {
   try {
-    const { pathname, search } = parsePath(path);
+    const { pathname, search, hash } = parsePath(path);
     const segments = pathname.split("/").filter(Boolean);
     const [first, second] = segments;
     const out = (target: string) => `${target}${search}`;
+
+    // The sign-in token travels in the fragment, which routes cannot read.
+    if (first === "login-link") {
+      const token = hash || new URLSearchParams(search).get("token") || "";
+      return `/login-link?token=${encodeURIComponent(token)}`;
+    }
+
+    if (first === "order" && second) return out(`/user/orders/${second}`);
 
     if (first === "course" && !second) return out("/courses");
     if (first === "course" && second === "live") return out("/live-courses");
@@ -45,6 +53,10 @@ export function redirectSystemPath({
       if (!second || second === "dashboard") return out("/user");
       if (second === "shop") return out("/user/products");
       if (second === "live-courses") return out("/user/live-teaching");
+      if (second === "live") return out("/user/live-tests");
+      if (second === "tests" && segments[3] === "leaderboard" && segments[4]) {
+        return out(`/user/tests/leaderboard/${segments[4]}`);
+      }
       return out(`/user/${segments.slice(1).join("/")}`);
     }
 
@@ -54,7 +66,7 @@ export function redirectSystemPath({
   }
 }
 
-function parsePath(input: string): { pathname: string; search: string } {
+function parsePath(input: string): { pathname: string; search: string; hash: string } {
   let s = input;
   const protoIdx = s.indexOf("://");
   if (protoIdx >= 0) {
@@ -72,5 +84,6 @@ function parsePath(input: string): { pathname: string; search: string } {
   return {
     pathname: s.slice(0, endIdx) || "/",
     search: qIdx >= 0 ? s.slice(qIdx, hIdx >= 0 ? hIdx : undefined) : "",
+    hash: hIdx >= 0 ? s.slice(hIdx + 1) : "",
   };
 }

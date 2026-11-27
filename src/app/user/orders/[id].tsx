@@ -21,6 +21,8 @@ import Placeholder from "@/constants/placeholder";
 import { KindTint, tintColors } from "@/constants/theme";
 import { formatAmount } from "@/utils/money";
 import ReviewSheet, { ReviewTarget } from "@/components/detail/ReviewSheet";
+import PayuSheet from "@/components/PayuSheet";
+import { canRetryOrder, useRetryPayment } from "../_hooks/useRetryPayment";
 import { OrderItem, OrderItemType, OrderStatus } from "../types";
 
 const statusColors: Record<
@@ -121,7 +123,8 @@ export default function OrderDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { token, user } = useAuth();
   const { colorScheme } = useColorScheme();
-  const { order, loading, error } = useOrderDetails(token, Number(id));
+  const { order, loading, error, refetch } = useOrderDetails(token, Number(id));
+  const retry = useRetryPayment(order, refetch);
   const { download, downloading } = useOrderInvoice(Number(id));
 
   const [copied, setCopied] = useState(false);
@@ -467,6 +470,31 @@ export default function OrderDetailsScreen() {
 
         {/* Actions */}
         <View className="px-6 mt-6">
+          {canRetryOrder(order) && (
+            <TouchableOpacity
+              onPress={retry.retry}
+              disabled={retry.busy || retry.verifying}
+              activeOpacity={0.85}
+              className="flex-row items-center justify-center bg-primary-deep rounded-2xl py-4 mb-3"
+              style={{ opacity: retry.busy || retry.verifying ? 0.7 : 1 }}
+            >
+              {retry.busy || retry.verifying ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <>
+                  <Feather name="refresh-cw" size={18} color="#fff" />
+                  <Text className="text-white font-extrabold text-base ml-2">
+                    Retry payment
+                  </Text>
+                </>
+              )}
+            </TouchableOpacity>
+          )}
+          {retry.verifying && (
+            <Text className="text-center text-sm font-bold text-ink-soft dark:text-night-soft mb-3">
+              Checking your payment...
+            </Text>
+          )}
           {invoiceAvailable && (
             <TouchableOpacity
               onPress={download}
@@ -515,6 +543,8 @@ export default function OrderDetailsScreen() {
           </TouchableOpacity>
         </View>
       </ScrollView>
+
+      <PayuSheet source={retry.payuSource} onDone={retry.onPayuDone} />
 
       {reviewing && (
         <ReviewSheet

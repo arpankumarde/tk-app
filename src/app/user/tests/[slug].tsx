@@ -380,7 +380,20 @@ const EnrolledTestDetails = () => {
             <Text className="text-lg font-extrabold text-ink dark:text-white">
               Included Tests
             </Text>
-            <View className="ml-3 flex-1 h-[1px] bg-sand dark:bg-night-raised" />
+            <View className="mx-3 flex-1 h-[1px] bg-sand dark:bg-night-raised" />
+            <TouchableOpacity
+              onPress={() =>
+                router.push({
+                  pathname: "/user/tests/leaderboards",
+                  params: { series: String(test.id) },
+                })
+              }
+              hitSlop={8}
+            >
+              <Text className="text-sm font-bold text-primary-deep dark:text-primary-light">
+                All leaderboards
+              </Text>
+            </TouchableOpacity>
           </View>
 
           {test.testItems && test.testItems.length > 0 ? (
@@ -445,6 +458,9 @@ const EnrolledTestDetails = () => {
                           <Text className="text-primary-deep dark:text-primary-light">
                             {formatScore(item.bestScore)}
                           </Text>
+                          {!isScheduled
+                            ? ` - ${item.attemptsCount} attempt${item.attemptsCount === 1 ? "" : "s"}`
+                            : ""}
                         </Text>
                       )}
                     </View>
@@ -460,12 +476,31 @@ const EnrolledTestDetails = () => {
                   </View>
 
                   <View className="flex-row items-center justify-between pt-3 border-t border-line dark:border-night-line">
-                    <View className="flex-row items-center">
-                      <Feather name="repeat" size={14} color="#7C8396" />
-                      <Text className="text-ink-soft font-bold text-xs ml-1.5">
-                        {item.attemptsCount || 0} Attempts
-                      </Text>
-                    </View>
+                    {isScheduled ? (
+                      <View className="flex-row items-center">
+                        <Feather name="repeat" size={14} color="#7C8396" />
+                        <Text className="text-ink-soft font-bold text-xs ml-1.5">
+                          {item.attemptsCount || 0} Attempts
+                        </Text>
+                      </View>
+                    ) : (
+                      <TouchableOpacity
+                        onPress={() =>
+                          router.push({
+                            pathname: "/user/tests/leaderboard/[testItemId]",
+                            params: { testItemId: String(item.id), title: item.title },
+                          })
+                        }
+                        hitSlop={8}
+                        accessibilityLabel={`Leaderboard for ${item.title}`}
+                        className="flex-row items-center"
+                      >
+                        <Feather name="award" size={14} color="#3A9590" />
+                        <Text className="text-primary-deep dark:text-primary-light font-bold text-xs ml-1.5">
+                          Leaderboard
+                        </Text>
+                      </TouchableOpacity>
+                    )}
 
                     {opensLabel ? (
                       <View

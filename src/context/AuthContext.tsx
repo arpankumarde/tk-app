@@ -21,6 +21,8 @@ export type User = {
   bio: string | null;
   displayName: string;
   email: string;
+  /** The exams the student is preparing for (exam-focus/save). */
+  examFocus?: { id: number; examName: string; examSlug: string }[];
   emailVerified?: boolean;
   expertiseAreas: string[];
   id: number;

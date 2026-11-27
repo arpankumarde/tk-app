@@ -379,6 +379,18 @@ export default function ProfileScreen() {
               onPress={() => router.push("/user/live-teaching" as any)}
             />
             <MenuRow
+              icon="radio"
+              label="Live tests"
+              detail="Upcoming tests and your results"
+              onPress={() => router.push("/user/live-tests" as any)}
+            />
+            <MenuRow
+              icon="award"
+              label="Leaderboards"
+              detail="Your rank in each test"
+              onPress={() => router.push("/user/tests/leaderboards" as any)}
+            />
+            <MenuRow
               icon="shopping-bag"
               label="Orders"
               detail="Payments and receipts"
@@ -420,6 +432,12 @@ export default function ProfileScreen() {
               label="Edit profile"
               detail="Name, email and mobile number"
               onPress={() => router.push("/user/profile")}
+            />
+            <MenuRow
+              icon="flag"
+              label="Your exams"
+              detail="The exams you are preparing for"
+              onPress={() => router.push("/user/exam-focus" as any)}
             />
             <MenuRow
               icon="headphones"

@@ -32,6 +32,21 @@ export interface TeacherOffer {
   discountAmount: number;
 }
 
+/** A Testkart coupon the student can pick (cart/quote `coupons`), priced against this cart. */
+export interface PickableCoupon {
+  promoCodeId: number;
+  code: string;
+  source: "spin" | "platform";
+  discountType: "percentage" | "fixed";
+  discountValue: number;
+  minOrderValue: number | null;
+  maxDiscountAmount: number | null;
+  expiresAt: string | null;
+  /** What it would take off, or null when it cannot apply (see reason). */
+  estimate: number | null;
+  reason: string | null;
+}
+
 export interface CartData {
   items: CartItem[];
   subtotal: number;
@@ -55,6 +70,10 @@ interface CartContextType {
   applyPromoCode: (
     code: string,
   ) => Promise<{ success: boolean; message: string }>;
+  applyCoupon: (
+    promoCodeId: number,
+  ) => Promise<{ success: boolean; message: string }>;
+  coupons: PickableCoupon[];
   clearPromo: () => void;
   appliedPromoCode: string | null;
   /** `cartItemKey` values of the items the applied promo code covers. */
@@ -128,6 +147,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
     null,
   );
   const [eligibleItemKeys, setEligibleItemKeys] = useState<string[]>([]);
+  const [coupons, setCoupons] = useState<PickableCoupon[]>([]);
   // Read by fetchCart, which must not change identity when the promo does.
   const promoIdRef = useRef<number | null>(null);
 
@@ -184,6 +204,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
       if (!token) {
         setCart(EMPTY_CART);
         setPromo(null);
+        setCoupons([]);
         return;
       }
 
@@ -222,19 +243,29 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
           };
         });
 
-        // An applied code is priced again, since the cart may have changed under it.
+        if (items.length === 0) {
+          if (promoIdRef.current != null) setPromo(null);
+          setCoupons([]);
+          setCart(EMPTY_CART);
+          return;
+        }
+
+        // The quote lists the coupons to pick from, and prices an applied code
+        // again, since the cart may have changed under it.
         const promoId = promoIdRef.current;
-        if (promoId != null && items.length > 0) {
-          try {
-            const quote = await fetchQuote({ promoCodeId: promoId });
-            if (quote.chosen?.promoCodeId === promoId) {
-              setEligibleItemKeys(quoteEligible(quote));
-              setCart(quoteTotals(items, quote));
-              return;
-            }
-          } catch (error) {
-            console.error("Error re-pricing the promo code:", error);
+        try {
+          const quote = await fetchQuote(promoId != null ? { promoCodeId: promoId } : {});
+          setCoupons(Array.isArray(quote.coupons) ? quote.coupons : []);
+          if (promoId != null && quote.chosen?.promoCodeId === promoId) {
+            setEligibleItemKeys(quoteEligible(quote));
+            setCart(quoteTotals(items, quote));
+            return;
           }
+          if (promoId != null) setPromo(null);
+          setCart(quoteTotals(items, { ...quote, chosen: null }));
+          return;
+        } catch (error) {
+          console.error("Error pricing the cart:", error);
         }
         if (promoId != null) setPromo(null);
         setCart(computeTotals(items, 0, toOffers(payload?.autoCoupons)));
@@ -296,12 +327,14 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
     ],
   );
 
-  const applyPromoCode = useCallback(
-    async (code: string) => {
+  const applyRef = useCallback(
+    async (ref: { code: string } | { promoCodeId: number }) => {
       if (!token) return { success: false, message: "Not authenticated" };
 
       try {
-        const quote = await fetchQuote({ code: code.trim() });
+        const quote = await fetchQuote(
+          "code" in ref ? { code: ref.code.trim() } : ref,
+        );
         const chosen = quote.chosen;
         if (!chosen) {
           return {
@@ -311,7 +344,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
         }
 
         setPromo({
-          code: String(chosen.code || code).toUpperCase(),
+          code: String(chosen.code).toUpperCase(),
           id: chosen.promoCodeId,
           eligible: quoteEligible(quote),
         });
@@ -339,6 +372,16 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
       }
     },
     [token, fetchQuote, setPromo],
+  );
+
+  const applyPromoCode = useCallback(
+    (code: string) => applyRef({ code }),
+    [applyRef],
+  );
+
+  const applyCoupon = useCallback(
+    (promoCodeId: number) => applyRef({ promoCodeId }),
+    [applyRef],
   );
 
   const clearPromo = useCallback(() => {
@@ -507,6 +550,8 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
         refreshCart: fetchCart,
         removeItem,
         applyPromoCode,
+        applyCoupon,
+        coupons,
         clearPromo,
         appliedPromoCode,
         eligibleItemKeys,

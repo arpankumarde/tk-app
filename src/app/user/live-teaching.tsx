@@ -1,4 +1,9 @@
+import ClassReviewSheet, {
+  loadClassRatings,
+  type ClassReviewTarget,
+} from "@/components/ClassReviewSheet";
 import DetailHeader from "@/components/DetailHeader";
+import Stars from "@/components/detail/Stars";
 import RescheduleSheet from "@/components/RescheduleSheet";
 import { useAuth } from "@/context/AuthContext";
 import { useNow } from "@/hooks/useNow";
@@ -17,7 +22,7 @@ import {
 } from "@/utils/liveApi";
 import Feather from "@react-native-vector-icons/feather";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -45,11 +50,13 @@ const joinOpen = (startIso: string, minutes: number, now: number) => {
 
 // The student's live classes: class balance, shortcuts to tutors and live
 // courses, weekly plans, upcoming 1:1 and live course classes with Join, Move
-// and Cancel, their live courses, and recent past 1:1 classes, where a class
-// the teacher missed can be reported.
-// Join opens the classroom inside the app (app/user/classroom.tsx).
+// and Cancel, their live courses, and recent past 1:1 classes, which can be
+// rated once completed or reported when the teacher missed them.
+// Join opens the classroom inside the app (app/user/classroom.tsx); coming
+// back from a 1:1 class that has since been completed asks for a rating.
 export default function MyLiveClasses() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
+  const userId = user?.id;
   const now = useNow(30000);
 
   const [bookings, setBookings] = useState<LiveBooking[]>([]);
@@ -63,6 +70,9 @@ export default function MyLiveClasses() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<LiveBooking | null>(null);
+  const [ratings, setRatings] = useState<Record<string, number>>({});
+  const [reviewing, setReviewing] = useState<ClassReviewTarget | null>(null);
+  const joinedRef = useRef<{ id: string; endsAt: number } | null>(null);
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -83,7 +93,22 @@ export default function MyLiveClasses() {
       ),
     ]);
     const [b, c, p, old] = results;
-    if (old.status === "fulfilled") setPast(old.value.bookings ?? []);
+    const given = userId ? await loadClassRatings(userId) : {};
+    setRatings(given);
+    if (old.status === "fulfilled") {
+      const pastList = old.value.bookings ?? [];
+      setPast(pastList);
+      const joined = joinedRef.current;
+      if (joined) {
+        const done = pastList.find((x) => x.id === joined.id && x.status === "completed");
+        if (done) {
+          joinedRef.current = null;
+          if (!given[done.id]) setReviewing(reviewTarget(done));
+        } else if (Date.now() > joined.endsAt + 60 * 60000) {
+          joinedRef.current = null;
+        }
+      }
+    }
     if (b.status === "fulfilled") setBookings(b.value.bookings ?? []);
     if (c.status === "fulfilled") {
       setCourses((c.value.courses ?? []).filter((x) => x.enrollmentStatus === "enrolled"));
@@ -95,7 +120,7 @@ export default function MyLiveClasses() {
     }
     setLoading(false);
     setRefreshing(false);
-  }, [token]);
+  }, [token, userId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -103,8 +128,10 @@ export default function MyLiveClasses() {
     }, [load]),
   );
 
-  const join = (kind: "booking" | "group", id: string) =>
+  const join = (kind: "booking" | "group", id: string, endsAt?: number) => {
+    if (kind === "booking" && endsAt) joinedRef.current = { id, endsAt };
     router.push({ pathname: "/user/classroom", params: { kind, id } } as any);
+  };
 
   const plans = packages?.packages ?? [];
   const followUps = packages?.trialFollowUps ?? [];
@@ -253,7 +280,13 @@ export default function MyLiveClasses() {
                       startIso={b.scheduledAt}
                       minutes={b.durationMinutes}
                       now={now}
-                      onJoin={() => join("booking", b.id)}
+                      onJoin={() =>
+                        join(
+                          "booking",
+                          b.id,
+                          new Date(b.scheduledAt).getTime() + b.durationMinutes * 60000,
+                        )
+                      }
                       onMove={!started && b.freeChange ? () => setMoving(b) : undefined}
                       onCancel={!started ? () => setCancelling(b) : undefined}
                     />
@@ -308,6 +341,7 @@ export default function MyLiveClasses() {
               <View className="rounded-3xl border border-line dark:border-night-line bg-white dark:bg-night-raised overflow-hidden">
                 {past.map((b, i) => {
                   const status = pastStatus(b);
+                  const given = ratings[b.id];
                   return (
                     <View
                       key={b.id}
@@ -330,6 +364,27 @@ export default function MyLiveClasses() {
                           )}
                         </View>
                       </View>
+                      {b.status === "completed" && !!given && (
+                        <TouchableOpacity
+                          onPress={() => setReviewing(reviewTarget(b))}
+                          accessibilityLabel={`You rated this class ${given} out of 5. Change rating`}
+                          className="ml-2 px-2 h-9 justify-center"
+                        >
+                          <Stars rating={given} size={13} />
+                        </TouchableOpacity>
+                      )}
+                      {b.status === "completed" && !given && (
+                        <TouchableOpacity
+                          onPress={() => setReviewing(reviewTarget(b))}
+                          accessibilityLabel="Rate this class"
+                          className="ml-2 flex-row items-center px-3 h-9 rounded-full bg-primary-tint dark:bg-primary-night"
+                        >
+                          <Feather name="star" size={14} color="#1F5C63" />
+                          <Text className="ml-1.5 text-sm font-semibold text-primary-deep dark:text-primary-light">
+                            Rate
+                          </Text>
+                        </TouchableOpacity>
+                      )}
                       {!b.issue && b.canReport && (
                         <TouchableOpacity
                           onPress={() => setReporting(b)}
@@ -358,6 +413,15 @@ export default function MyLiveClasses() {
         onMoved={() => {
           setMoving(null);
           load();
+        }}
+      />
+      <ClassReviewSheet
+        target={reviewing}
+        initialRating={reviewing ? (ratings[reviewing.id] ?? 0) : 0}
+        onClose={() => setReviewing(null)}
+        onRated={(id, rating) => {
+          setRatings((r) => ({ ...r, [id]: rating }));
+          setReviewing(null);
         }}
       />
       <ReportSheet
@@ -657,6 +721,13 @@ function CancelSheet({
     </Modal>
   );
 }
+
+const reviewTarget = (b: LiveBooking): ClassReviewTarget => ({
+  kind: "booking",
+  id: b.id,
+  teacherName: b.teacherName,
+  startIso: b.scheduledAt,
+});
 
 const pastStatus = (b: LiveBooking): { label: string; tone: Tone } => {
   if (b.status === "completed") return { label: "Done", tone: "good" };

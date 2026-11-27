@@ -2,6 +2,7 @@ import { KindTint, tintColors } from "@/constants/theme";
 import BottomTabs from "@/components/BottomTabs";
 import DetailHeader from "@/components/DetailHeader";
 import BundleCrossSell from "@/components/BundleCrossSell";
+import LeaderboardCta from "@/components/leaderboard/LeaderboardCta";
 import CheckList from "@/components/detail/CheckList";
 import DetailHero from "@/components/detail/DetailHero";
 import DetailSection from "@/components/detail/DetailSection";
@@ -87,6 +88,8 @@ interface Package {
   requirements: string[];
   longDescription: string;
   disclaimer: string | null;
+  isExpired?: boolean;
+  canViewLeaderboard?: boolean;
 }
 
 interface PackageResponse {
@@ -550,6 +553,16 @@ const TestDetails = () => {
             <ExpandableRichText content={test.longDescription} />
           </DetailSection>
         ) : null}
+
+        <DetailSection title="Leaderboard">
+          <LeaderboardCta
+            seriesId={test.id}
+            signedIn={!!user && !!token}
+            canViewLeaderboard={!!test.canViewLeaderboard || isEnrolled}
+            canEnrol={!test.isExpired}
+            onEnrol={onCta}
+          />
+        </DetailSection>
 
         <View onLayout={(e) => (reviewsY.current = e.nativeEvent.layout.y)}>
           <ReviewsSection

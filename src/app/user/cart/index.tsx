@@ -41,6 +41,8 @@ const Cart = () => {
     loading,
     removeItem,
     applyPromoCode,
+    applyCoupon,
+    coupons,
     clearPromo,
     appliedPromoCode,
     eligibleItemKeys,
@@ -122,6 +124,20 @@ const Cart = () => {
       setWantsTcoins(false);
     }
   };
+
+  const handlePickCoupon = async (promoCodeId: number) => {
+    setPromoLoading(true);
+    setPromoMessage(null);
+    const result = await applyCoupon(promoCodeId);
+    setPromoMessage({ text: result.message, success: result.success });
+    setPromoLoading(false);
+    if (result.success) {
+      setPromoExpanded(false);
+      setWantsTcoins(false);
+    }
+  };
+
+  const usableCoupons = coupons.filter((c) => c.estimate != null && c.estimate > 0);
 
   const handleClearPromo = () => {
     clearPromo();
@@ -524,7 +540,9 @@ const Cart = () => {
                     <View className="flex-row items-center">
                       <Feather name="tag" size={18} color="#3A9590" />
                       <Text className="ml-2 text-primary-deep dark:text-primary-light font-extrabold text-base">
-                        Have a Promo Code?
+                        {usableCoupons.length > 0
+                          ? `${usableCoupons.length} coupon${usableCoupons.length > 1 ? "s" : ""} available`
+                          : "Have a Promo Code?"}
                       </Text>
                     </View>
                     <Feather
@@ -567,6 +585,38 @@ const Cart = () => {
                         >
                           {promoMessage.text}
                         </Text>
+                      )}
+                      {usableCoupons.length > 0 && (
+                        <View className="mt-4">
+                          <Text className="text-sm font-extrabold text-ink dark:text-white mb-2">
+                            Coupons for this cart
+                          </Text>
+                          {usableCoupons.map((coupon) => (
+                            <View
+                              key={coupon.promoCodeId}
+                              className="flex-row items-center rounded-xl border border-line dark:border-night-line bg-white dark:bg-night px-4 py-3 mb-2"
+                            >
+                              <View className="flex-1 mr-3">
+                                <Text className="text-base font-extrabold text-ink dark:text-white">
+                                  {coupon.code}
+                                </Text>
+                                <Text className="text-xs font-bold text-ink-soft dark:text-night-soft mt-0.5">
+                                  {coupon.source === "spin" ? "Spin and Win reward - " : ""}
+                                  Save ₹{coupon.estimate!.toFixed(2)}
+                                </Text>
+                              </View>
+                              <TouchableOpacity
+                                onPress={() => handlePickCoupon(coupon.promoCodeId)}
+                                disabled={promoLoading}
+                                className="bg-primary-tint dark:bg-primary-night rounded-lg px-4 py-2"
+                              >
+                                <Text className="text-sm font-extrabold text-primary-deep dark:text-primary-light">
+                                  Apply
+                                </Text>
+                              </TouchableOpacity>
+                            </View>
+                          ))}
+                        </View>
                       )}
                     </View>
                   )}

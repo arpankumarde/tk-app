@@ -19,6 +19,7 @@ import { WebView } from "react-native-webview";
 import { useAuth } from "@/context/AuthContext";
 import { getAttemptStats, isQuestionAttempted } from "@/utils/attemptStats";
 import PostTestReviewScreen from "@/components/PostTestReviewScreen";
+import SubjectBreakdown from "./_components/SubjectBreakdown";
 import {
   EnrolledTest,
   LatestAttemptResultItem,
@@ -27,6 +28,11 @@ import {
 } from "../../types";
 
 const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
+
+type ReviewFilter = "all" | "correct" | "incorrect" | "skipped";
+
+const questionStatus = (item: LatestAttemptResultItem): Exclude<ReviewFilter, "all"> =>
+  !isQuestionAttempted(item) ? "skipped" : item.isCorrect ? "correct" : "incorrect";
 
 type EnrolledTestsApiPayload = {
   enrolledTests?: EnrolledTest[];
@@ -162,6 +168,7 @@ const ResultsScreen = () => {
     Record<number, boolean>
   >({});
   const [isReviewVisible, setIsReviewVisible] = useState(false);
+  const [reviewFilter, setReviewFilter] = useState<ReviewFilter>("all");
   // Only the visit that follows a submit prompts; reading the flag once keeps later refetches from prompting.
   const reviewPromptPending = useRef(
     (Array.isArray(justSubmitted) ? justSubmitted[0] : justSubmitted) === "1",
@@ -244,18 +251,6 @@ const ResultsScreen = () => {
         }
       }
 
-      // TODO: remove — temporary first-question results logger
-      const first = payload.results?.[0];
-      if (first) {
-        console.log("[Results] First question:");
-        console.log("  questionId:", first.questionId);
-        console.log("  questionText:", first.questionText);
-        console.log("  optionA:", first.optionA);
-        console.log("  optionB:", first.optionB);
-        console.log("  optionC:", first.optionC);
-        console.log("  optionD:", first.optionD);
-        console.log("  explanation:", first.explanation);
-      }
     } catch (err: any) {
       setError(err.message || "Unable to load test results.");
     } finally {
@@ -353,6 +348,20 @@ const ResultsScreen = () => {
       ),
     [correctCount, resultData],
   );
+
+  const numberedResults = (resultData?.results ?? []).map((item, index) => ({
+    item,
+    number: index + 1,
+    status: questionStatus(item),
+  }));
+  const filterCounts = numberedResults.reduce(
+    (acc, r) => ({ ...acc, [r.status]: acc[r.status] + 1 }),
+    { all: numberedResults.length, correct: 0, incorrect: 0, skipped: 0 },
+  );
+  const visibleResults =
+    reviewFilter === "all"
+      ? numberedResults
+      : numberedResults.filter((r) => r.status === reviewFilter);
 
   if (loading) {
     return (
@@ -517,12 +526,77 @@ const ResultsScreen = () => {
             </View>
           </View>
 
+          <TouchableOpacity
+            onPress={() =>
+              router.push({
+                pathname: "/user/tests/leaderboard/[testItemId]",
+                params: { testItemId: String(testItemNumericId) },
+              })
+            }
+            className="mb-4 flex-row items-center rounded-2xl bg-white dark:bg-night border border-line dark:border-night-line px-4 py-3"
+          >
+            <View className="w-10 h-10 rounded-xl bg-butter-tint dark:bg-butter-night items-center justify-center">
+              <Feather name="award" size={18} color={isDark ? "#EFCB6E" : "#8F4E0E"} />
+            </View>
+            <Text className="ml-3 flex-1 text-base font-extrabold text-ink dark:text-white">
+              See your rank
+            </Text>
+            <Feather name="chevron-right" size={20} color={isDark ? "#A9B0C2" : "#4A5063"} />
+          </TouchableOpacity>
+
+          <SubjectBreakdown
+            testItemId={testItemNumericId}
+            token={token}
+            results={resultData.results}
+          />
+
           <View>
             <Text className="text-ink dark:text-white font-extrabold text-2xl mb-2">
               Question Review
             </Text>
 
-            {resultData.results.map((item: LatestAttemptResultItem, index) => {
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 8 }}
+              className="mb-3"
+            >
+              {(
+                [
+                  { key: "all", label: "All" },
+                  { key: "correct", label: "Correct" },
+                  { key: "incorrect", label: "Incorrect" },
+                  { key: "skipped", label: "Not attempted" },
+                ] as const
+              ).map((opt) => {
+                const active = reviewFilter === opt.key;
+                return (
+                  <TouchableOpacity
+                    key={opt.key}
+                    onPress={() => setReviewFilter(opt.key)}
+                    className={`h-9 px-4 rounded-full flex-row items-center border ${
+                      active
+                        ? "bg-primary-deep border-primary-deep"
+                        : "bg-white dark:bg-night border-line dark:border-night-line"
+                    }`}
+                  >
+                    <Text
+                      className={`text-sm font-bold ${active ? "text-white" : "text-ink dark:text-white"}`}
+                    >
+                      {opt.label} {filterCounts[opt.key]}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+
+            {visibleResults.length === 0 ? (
+              <Text className="text-ink-soft dark:text-night-soft text-sm font-semibold py-6 text-center">
+                No questions match this filter.
+              </Text>
+            ) : null}
+
+            {visibleResults.map(({ item, number }) => {
               const answerText =
                 item.selectedOption ||
                 (item.selectedOptions
@@ -565,12 +639,12 @@ const ResultsScreen = () => {
 
               return (
                 <View
-                  key={`${item.questionId}-${index}`}
+                  key={`${item.questionId}-${number}`}
                   className="bg-white dark:bg-night border border-line dark:border-night-line rounded-2xl p-3 mb-3"
                 >
                   <View className="flex-row items-center justify-between mb-2">
                     <Text className="text-primary-deep dark:text-primary-light font-extrabold text-2xl">
-                      {index + 1}.
+                      {number}.
                     </Text>
                     <Text
                       className={`font-extrabold text-sm ${
