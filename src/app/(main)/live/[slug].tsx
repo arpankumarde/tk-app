@@ -32,6 +32,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import { clientHeaders } from "@/utils/clientHeaders";
+import CashfreeCheckout, { type CashfreeOutcome } from "@/components/CashfreeCheckout";
+import type { CashfreeSession } from "@/types/live";
 
 const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
 
@@ -222,6 +224,7 @@ const LiveTestDetails = () => {
   }>({ visible: false, success: false });
   const [payuData, setPayuData] = useState<any>(null);
   const [webViewVisible, setWebViewVisible] = useState(false);
+  const [cashfreeSession, setCashfreeSession] = useState<CashfreeSession | null>(null);
   const [purchaseLoading, setPurchaseLoading] = useState(false);
   const buildShareUrl = useBuildShareUrl();
 
@@ -402,6 +405,11 @@ const LiveTestDetails = () => {
         return;
       }
 
+      // The server picks the gateway (admin Settings), so either can come back.
+      if (payload.gateway === "cashfree" && payload.cashfree) {
+        setCashfreeSession(payload.cashfree as CashfreeSession);
+        return;
+      }
       setPayuData(payload);
       setWebViewVisible(true);
     } catch (err) {
@@ -439,6 +447,20 @@ const LiveTestDetails = () => {
       );
     } else {
       Alert.alert("Payment Failed", paymentFailureMessage(params.reason));
+    }
+  };
+
+  const handleCashfreeDone = (outcome: CashfreeOutcome) => {
+    setCashfreeSession(null);
+    if (outcome.status === "completed") {
+      setLiveTest((prev) => (prev ? { ...prev, isEnrolled: true } : null));
+      setEnrollResult({
+        visible: true,
+        success: true,
+        message: "Payment successful! You are now enrolled in this live test.",
+      });
+    } else {
+      Alert.alert(outcome.status === "pending" ? "Payment Pending" : "Payment Failed", outcome.message);
     }
   };
 
@@ -1388,6 +1410,15 @@ const LiveTestDetails = () => {
             </View>
           </View>
         </Modal>
+
+        {token && (
+          <CashfreeCheckout
+            session={cashfreeSession}
+            token={token}
+            purpose="order"
+            onDone={handleCashfreeDone}
+          />
+        )}
 
         {/* ── PayU Payment WebView ─────────────────────── */}
         {payuData && (

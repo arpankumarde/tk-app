@@ -4,7 +4,7 @@ import { HIDE_WEBVIEW_UA_JS } from "@/utils/paymentWebView";
 import { isPaymentAppUrl, openPaymentApp } from "@/utils/upiIntent";
 import Feather from "@react-native-vector-icons/feather";
 import { useColorScheme } from "nativewind";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Modal,
@@ -32,9 +32,13 @@ type Props = {
   mandate?: MandateSession | null;
   token: string;
   onDone: (outcome: CashfreeOutcome) => void;
+  /** "order" for cart, bundle, live test and retry payments; changes where the messages point. */
+  purpose?: "live" | "order";
 };
 
-// Live classes are paid through Cashfree, not PayU. The web opens Cashfree's
+// Live classes are always paid through Cashfree; cart, bundle, live test and
+// retry payments are when it is the gateway set in admin Settings (the server
+// then answers with a Cashfree session instead of PayU's form). The web opens Cashfree's
 // SDK on a server page only because of its own Content Security Policy; here
 // the SDK runs in a local page whose origin is the site (baseUrl), which is
 // the domain Cashfree has whitelisted. Cashfree finishes by sending the page
@@ -78,10 +82,18 @@ export default function CashfreeCheckout({
   mandate,
   token,
   onDone,
+  purpose = "live",
 }: Props) {
   const { colorScheme } = useColorScheme();
+  const where = purpose === "order" ? "your orders" : "your live classes";
   const [verifying, setVerifying] = useState(false);
   const settled = useRef(false);
+
+  // A screen can open a second checkout after the first one ends; each starts unsettled.
+  const sessionKey = mandate?.subsSessionId ?? session?.paymentSessionId ?? null;
+  useEffect(() => {
+    settled.current = false;
+  }, [sessionKey]);
 
   const verifyOrder = async (
     orderId: number,
@@ -98,12 +110,12 @@ export default function CashfreeCheckout({
         ? {
             status: "pending",
             message:
-              "Your payment is still being confirmed. Check your live classes in a minute.",
+              `Your payment is still being confirmed. Check ${where} in a minute.`,
           }
         : {
             status: "failed",
             message:
-              "The payment was not completed. If money left your account, it will show in your live classes within a few minutes.",
+              `The payment was not completed. If money left your account, it will show in ${where} within a few minutes.`,
           };
     }
     if (result.orderStatus === "refunded") {
@@ -168,7 +180,7 @@ export default function CashfreeCheckout({
         status: "pending",
         message:
           e?.message ||
-          "Could not check the payment. Check your live classes in a minute.",
+          `Could not check the payment. Check ${where} in a minute.`,
       });
     } finally {
       setVerifying(false);

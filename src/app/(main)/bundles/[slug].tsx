@@ -23,6 +23,9 @@ import {
 } from "@/hooks/useBundleCheckout";
 import type { BundleDetails, BundleItem, BundleItemType } from "@/types/bundle";
 import { buildPayuForm } from "@/utils/payuForm";
+import CashfreeCheckout, { type CashfreeOutcome } from "@/components/CashfreeCheckout";
+import type { CashfreeSession } from "@/types/live";
+import { cashfreeReturnOrderId, verifyCashfreeOrder } from "@/utils/cashfreeReturn";
 import { paymentFailureMessage } from "@/utils/paymentFailure";
 import { tcoinsToSpend } from "@/utils/tcoins";
 import { useTcoins } from "@/app/user/_hooks/useTcoins";
@@ -126,6 +129,7 @@ const BundleDetailsScreen = () => {
     null,
   );
   const [checkoutVisible, setCheckoutVisible] = useState(false);
+  const [cashfreeSession, setCashfreeSession] = useState<CashfreeSession | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [claiming, setClaiming] = useState(false);
   const finishingRef = useRef(false);
@@ -274,6 +278,44 @@ const BundleDetailsScreen = () => {
     }
   };
 
+  const showCashfreeOutcome = (outcome: CashfreeOutcome) => {
+    if (outcome.status === "completed") {
+      markEnrolled();
+      Alert.alert("Payment Successful", "Your bundle is ready!", [
+        { text: "OK", onPress: goToMyBundles },
+      ]);
+    } else {
+      Alert.alert(outcome.status === "pending" ? "Payment Pending" : "Payment Failed", outcome.message);
+    }
+  };
+
+  const handleCashfreeDone = (outcome: CashfreeOutcome) => {
+    setCashfreeSession(null);
+    showCashfreeOutcome(outcome);
+  };
+
+  /** The promo checkout page went to Cashfree and came back to the site's return. */
+  const handleCashfreeReturn = async (orderId: number) => {
+    if (finishingRef.current || !token) return;
+    finishingRef.current = true;
+    closeCheckout();
+    setVerifying(true);
+    try {
+      const result = await verifyCashfreeOrder(orderId, token);
+      showCashfreeOutcome(
+        result.orderStatus === "completed"
+          ? { status: "completed" }
+          : result.orderStatus === "pending"
+            ? { status: "pending", message: "Your payment is still being confirmed. Check your orders in a minute." }
+            : { status: "failed", message: result.message || "Your payment could not be completed." },
+      );
+    } catch (e: any) {
+      showCashfreeOutcome({ status: "pending", message: e?.message || "Could not check the payment. Check your orders in a minute." });
+    } finally {
+      setVerifying(false);
+    }
+  };
+
   const claimFreeBundle = async () => {
     if (!bundle) return;
     setClaiming(true);
@@ -337,6 +379,12 @@ const BundleDetailsScreen = () => {
 
     if (outcome.status === "free") {
       await claimFreeBundle();
+      return;
+    }
+
+    // The server picks the gateway (admin Settings), so either can come back.
+    if (outcome.status === "cashfree") {
+      setCashfreeSession(outcome.session);
       return;
     }
 
@@ -721,7 +769,16 @@ const BundleDetailsScreen = () => {
 
       <BottomTabs />
 
-      {/* PayU checkout WebView */}
+      {token && (
+        <CashfreeCheckout
+          session={cashfreeSession}
+          token={token}
+          purpose="order"
+          onDone={handleCashfreeDone}
+        />
+      )}
+
+      {/* PayU checkout WebView, or the promo checkout page (PayU or Cashfree) */}
       {checkoutSource && (
         <Modal
           visible={checkoutVisible}
@@ -748,6 +805,12 @@ const BundleDetailsScreen = () => {
               source={checkoutSource}
               onShouldStartLoadWithRequest={(request) => {
                 const { url } = request;
+                // The promo checkout page went to Cashfree and is coming back.
+                const cashfreeOrderId = cashfreeReturnOrderId(url);
+                if (cashfreeOrderId !== null) {
+                  handleCashfreeReturn(cashfreeOrderId);
+                  return false;
+                }
                 // Intercept deep link redirect from payment callback
                 if (url.startsWith("testkart://")) {
                   const queryString = url.split("?")[1] || "";

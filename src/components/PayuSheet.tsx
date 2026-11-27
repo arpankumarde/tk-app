@@ -7,21 +7,26 @@ import { useEffect, useRef } from "react";
 import { isPaymentAppUrl, openPaymentApp } from "@/utils/upiIntent";
 import { HIDE_WEBVIEW_UA_JS } from "@/utils/paymentWebView";
 
-/** Where PayU posts back; the checkout is over once the page reaches it, on any host. */
-const CALLBACK_PATH = "/_api/payment/payu/callback";
+/**
+ * Where a checkout ends, on any host: PayU posts back to its callback; a pay
+ * link that went to Cashfree passes through Cashfree's return (which settles the
+ * order without a session) and lands on /pay-status.
+ */
+const DONE_PATHS = ["/_api/payment/payu/callback", "/pay-status"];
 
 /**
- * A PayU checkout for flows whose return URL is the website's callback rather
- * than the app's deep link (order retry, pay links). `source` is the
- * auto-submitting form from buildPayuForm, or a server page that posts it.
- * `onDone` runs once, when PayU hands back or the student closes the sheet;
- * the caller then asks the server how the order ended.
+ * A checkout for flows whose return URL is the website's rather than the app's
+ * deep link (order retry on PayU, pay links). `source` is the auto-submitting
+ * form from buildPayuForm, or a server page that opens PayU or Cashfree,
+ * whichever admin Settings names. `onDone` runs once, when the gateway hands
+ * back or the student closes the sheet; the caller then asks the server how the
+ * order ended.
  */
 export default function PayuSheet({
   source,
   onDone,
 }: {
-  source: { html: string; baseUrl?: string } | { uri: string } | null;
+  source: { html: string; baseUrl?: string } | { uri: string; headers?: Record<string, string> } | null;
   onDone: () => void;
 }) {
   const { colorScheme } = useColorScheme();
@@ -67,7 +72,7 @@ export default function PayuSheet({
             return true;
           }}
           onNavigationStateChange={({ url }) => {
-            if (url?.includes(CALLBACK_PATH)) finish();
+            if (url && DONE_PATHS.some((path) => url.includes(path))) finish();
           }}
           // Card and netbanking flows pass through bank 3-D Secure domains.
           originWhitelist={["*"]}

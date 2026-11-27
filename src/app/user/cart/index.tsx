@@ -31,6 +31,8 @@ import TcoinsCheckoutOption from "@/components/TcoinsCheckoutOption";
 import { tcoinsToSpend } from "@/utils/tcoins";
 import { buildPayuForm } from "@/utils/payuForm";
 import { paymentFailureMessage } from "@/utils/paymentFailure";
+import CashfreeCheckout, { type CashfreeOutcome } from "@/components/CashfreeCheckout";
+import type { CashfreeSession } from "@/types/live";
 
 const Cart = () => {
   const { colorScheme } = useColorScheme();
@@ -49,6 +51,7 @@ const Cart = () => {
     initiatePayment,
     verifyPayment,
     walletPurchase,
+    refreshCart,
   } = useCartContext();
   const { balance: walletBalance, refetch: refetchWallet } = useWallet(token);
   const { summary: tcoins, refetch: refetchTcoins } = useTcoins(token);
@@ -75,6 +78,7 @@ const Cart = () => {
     ReturnType<typeof initiatePayment>
   > | null>(null);
   const [webViewVisible, setWebViewVisible] = useState(false);
+  const [cashfreeSession, setCashfreeSession] = useState<CashfreeSession | null>(null);
 
   // Coins cover a share of the order value before any promo code.
   const orderValue = cart.items.reduce((sum, item) => sum + item.price, 0);
@@ -159,8 +163,28 @@ const Cart = () => {
       return;
     }
 
+    // The server picks the gateway (admin Settings), so either can come back.
+    if (result.gateway === "cashfree") {
+      setCashfreeSession(result.cashfree);
+      return;
+    }
     setPayuData(result);
     setWebViewVisible(true);
+  };
+
+  const handleCashfreeDone = async (outcome: CashfreeOutcome) => {
+    setCashfreeSession(null);
+    if (outcome.status === "completed") {
+      setWantsTcoins(false);
+      await Promise.all([refreshCart(), refetchTcoins()]);
+      Alert.alert("Payment Successful", "Your order has been placed!", [
+        { text: "OK", onPress: () => router.replace("/user") },
+      ]);
+    } else if (outcome.status === "pending") {
+      Alert.alert("Payment Pending", outcome.message);
+    } else {
+      Alert.alert("Payment Failed", outcome.message);
+    }
   };
 
   const handleWalletPurchase = async () => {
@@ -726,6 +750,15 @@ const Cart = () => {
         </ScrollView>
       </SafeAreaView>
       <BottomTabs />
+
+      {token && (
+        <CashfreeCheckout
+          session={cashfreeSession}
+          token={token}
+          purpose="order"
+          onDone={handleCashfreeDone}
+        />
+      )}
 
       {/* PayU Payment WebView */}
       {payuData && payuData.success && (

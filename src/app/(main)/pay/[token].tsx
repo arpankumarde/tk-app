@@ -6,6 +6,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import DetailHeader from "@/components/DetailHeader";
 import PayuSheet from "@/components/PayuSheet";
 import { formatAmount } from "@/utils/money";
+import { clientHeaders } from "@/utils/clientHeaders";
 
 const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
 
@@ -161,7 +162,10 @@ export default function PayLinkScreen() {
       <PayuSheet
         source={
           paying
-            ? { uri: `${BASE_URL}/_api/pay-link/redirect?token=${encodeURIComponent(token ?? "")}` }
+            ? {
+                uri: `${BASE_URL}/_api/pay-link/redirect?token=${encodeURIComponent(token ?? "")}`,
+                headers: clientHeaders(),
+              }
             : null
         }
         onDone={() => {

@@ -22,6 +22,7 @@ import { KindTint, tintColors } from "@/constants/theme";
 import { formatAmount } from "@/utils/money";
 import ReviewSheet, { ReviewTarget } from "@/components/detail/ReviewSheet";
 import PayuSheet from "@/components/PayuSheet";
+import CashfreeCheckout from "@/components/CashfreeCheckout";
 import { canRetryOrder, useRetryPayment } from "../_hooks/useRetryPayment";
 import { OrderItem, OrderItemType, OrderStatus } from "../types";
 
@@ -545,6 +546,14 @@ export default function OrderDetailsScreen() {
       </ScrollView>
 
       <PayuSheet source={retry.payuSource} onDone={retry.onPayuDone} />
+      {retry.token && (
+        <CashfreeCheckout
+          session={retry.cashfreeSession}
+          token={retry.token}
+          purpose="order"
+          onDone={retry.onCashfreeDone}
+        />
+      )}
 
       {reviewing && (
         <ReviewSheet

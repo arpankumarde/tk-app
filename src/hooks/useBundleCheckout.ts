@@ -1,5 +1,6 @@
 import { useAuth } from "@/context/AuthContext";
 import type { BundlePaymentData, EnrolledBundle } from "@/types/bundle";
+import type { CashfreeSession } from "@/types/live";
 import { isAuthError } from "@/utils/authError";
 import { clientHeaders } from "@/utils/clientHeaders";
 import { useCallback, useState } from "react";
@@ -9,6 +10,7 @@ const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
 export type BundlePurchaseResult =
   | { status: "free" }
   | { status: "paid"; paymentData: BundlePaymentData }
+  | { status: "cashfree"; session: CashfreeSession }
   | { status: "alreadyEnrolled" }
   | { status: "error"; message: string };
 
@@ -37,15 +39,18 @@ const readError = (payload: any, fallback: string): string => {
  * Bundle checkout. Bundles never go through the cart — the backend has no
  * `bundleId` on cart items — so this is always a single-item direct checkout.
  *
- * Payment itself works exactly like the cart's: the PayU form is posted from a
- * WebView, a `testkart://` deep link is intercepted when the callback sends
- * one, and `payment/payu/verify-and-complete` (via `CartContext.verifyPayment`)
- * settles the result by txnid otherwise. Two ways to reach that WebView:
- *  - no promo code → `POST /_api/bundles/purchase` returns the PayU field set
- *    we post ourselves (JSON + Bearer, the documented native path).
- *  - promo code applied → `GET /_api/payment/payu/bundle-redirect`, the only
+ * The gateway is whichever admin Settings names. With PayU, payment works like
+ * the cart's: the PayU form is posted from a WebView, a `testkart://` deep link
+ * is intercepted when the callback sends one, and
+ * `payment/payu/verify-and-complete` (via `CartContext.verifyPayment`) settles
+ * the result by txnid otherwise. With Cashfree, `purchase` returns a session for
+ * `CashfreeCheckout`. Two ways in:
+ *  - no promo code: `POST /_api/bundles/purchase` returns the PayU field set
+ *    we post ourselves, or a Cashfree session.
+ *  - promo code applied: `GET /_api/payment/payu/bundle-redirect`, the only
  *    endpoint that actually redeems a promo code against a bundle. It answers
- *    with an auto-submitting HTML page, so it has to be loaded in the WebView.
+ *    with an HTML page that opens PayU or Cashfree, so it is loaded in the
+ *    WebView; Cashfree ends at `/_api/payment/cashfree/return?order_id=`.
  */
 export const useBundleCheckout = () => {
   const { token, invalidateSession } = useAuth();
@@ -96,6 +101,11 @@ export const useBundleCheckout = () => {
         }
 
         if (payload?.isFree) return { status: "free" };
+
+        // The server picks the gateway (admin Settings); Cashfree comes back as a session.
+        if (payload?.cashfree?.paymentSessionId) {
+          return { status: "cashfree", session: payload.cashfree as CashfreeSession };
+        }
 
         const paymentData = payload?.paymentData;
         if (!paymentData?.payuUrl || !paymentData?.hash) {

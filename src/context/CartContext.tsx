@@ -9,6 +9,7 @@ import React, {
 import { useAuth } from "./AuthContext";
 import { isAuthError } from "@/utils/authError";
 import { clientHeaders } from "@/utils/clientHeaders";
+import type { CashfreeSession } from "@/types/live";
 
 const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
 
@@ -437,8 +438,18 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
         };
       }
 
+      // The server picks the gateway (admin Settings); Cashfree comes back as a session.
+      if (payload.gateway === "cashfree" && payload.cashfree) {
+        return {
+          success: true,
+          gateway: "cashfree" as const,
+          cashfree: payload.cashfree as CashfreeSession,
+        };
+      }
+
       return {
         success: true,
+        gateway: "payu" as const,
         key: payload.key as string,
         txnid: payload.txnid as string,
         amount: payload.amount as string,

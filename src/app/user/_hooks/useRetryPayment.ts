@@ -5,7 +5,10 @@ import { useAuth } from "@/context/AuthContext";
 import { useCartContext } from "@/context/CartContext";
 import { usePurchaseDetailsGate } from "@/context/PurchaseDetailsContext";
 import { buildPayuForm, type PayuFormData } from "@/utils/payuForm";
+import { clientHeaders } from "@/utils/clientHeaders";
 import { formatAmount } from "@/utils/money";
+import type { CashfreeSession } from "@/types/live";
+import type { CashfreeOutcome } from "@/components/CashfreeCheckout";
 import type { Order } from "../types";
 
 const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
@@ -31,7 +34,8 @@ export const canRetryOrder = (order: Order) =>
 
 /**
  * The web order page's Retry Payment. A failed order the server can charge again
- * in place goes straight to PayU under a new txnid (orders/retry-payment); when
+ * in place goes straight to the gateway admin Settings names (PayU's form or a
+ * Cashfree session) under a new txnid (orders/retry-payment); when
  * its price has changed the student confirms the new amount first. Any other
  * order starts again from the cart, or from the bundle page for a bundle.
  */
@@ -42,6 +46,7 @@ export function useRetryPayment(order: Order | null, onSettled: () => void) {
   const [busy, setBusy] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [payuSource, setPayuSource] = useState<{ html: string } | null>(null);
+  const [cashfreeSession, setCashfreeSession] = useState<CashfreeSession | null>(null);
 
   const post = async (path: string, body: object) => {
     const res = await fetch(`${BASE_URL}/_api/${path}`, {
@@ -49,6 +54,7 @@ export function useRetryPayment(order: Order | null, onSettled: () => void) {
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
+        ...clientHeaders(),
       },
       body: JSON.stringify({ json: body }),
     });
@@ -83,6 +89,11 @@ export function useRetryPayment(order: Order | null, onSettled: () => void) {
           },
         ],
       );
+      return;
+    }
+    // The server picks the gateway (admin Settings), so either can come back.
+    if (payload.kind === "cashfree" && payload.cashfree) {
+      setCashfreeSession(payload.cashfree as CashfreeSession);
       return;
     }
     setPayuSource({ html: buildPayuForm(payload.payu as PayuFormData) });
@@ -158,5 +169,16 @@ export function useRetryPayment(order: Order | null, onSettled: () => void) {
     }
   };
 
-  return { retry, busy, verifying, payuSource, onPayuDone };
+  /** CashfreeCheckout verified the order itself; report and refresh the order. */
+  const onCashfreeDone = (outcome: CashfreeOutcome) => {
+    setCashfreeSession(null);
+    onSettled();
+    if (outcome.status === "completed") {
+      Alert.alert("Payment successful", "Your purchase is ready in your account.");
+    } else {
+      Alert.alert(outcome.status === "pending" ? "Payment pending" : "Payment failed", outcome.message);
+    }
+  };
+
+  return { retry, busy, verifying, payuSource, onPayuDone, cashfreeSession, onCashfreeDone, token };
 }

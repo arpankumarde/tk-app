@@ -1,4 +1,5 @@
 import { isAuthError } from "@/utils/authError";
+import { clientHeaders } from "@/utils/clientHeaders";
 
 const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
 
@@ -33,7 +34,10 @@ async function request<T>(
 ): Promise<T> {
   const headers: Record<string, string> = {};
   if (init.token) headers.Authorization = `Bearer ${init.token}`;
-  if (init.method === "POST") headers["Content-Type"] = "application/json";
+  if (init.method === "POST") {
+    headers["Content-Type"] = "application/json";
+    Object.assign(headers, clientHeaders());
+  }
 
   const res = await fetch(`${BASE_URL}/_api/${path}`, {
     method: init.method,
