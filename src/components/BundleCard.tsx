@@ -1,10 +1,7 @@
-import Blob from "@/components/Blob";
-import { ArtTile, GoButton, KindChip, TeacherLine, Thumb } from "@/components/card/CardBits";
+import { GoButton, KindChip, TeacherLine, Thumb } from "@/components/card/CardBits";
 import FactStrip from "@/components/card/FactStrip";
 import OfferPrice, { inr } from "@/components/card/OfferPrice";
-import { tintColors } from "@/constants/theme";
-import Feather from "@react-native-vector-icons/feather";
-import { useColorScheme } from "nativewind";
+import ContentCover from "@/components/card/ContentCover";
 import type { BundleListItem } from "@/types/bundle";
 import { router } from "expo-router";
 import { memo } from "react";
@@ -12,8 +9,8 @@ import { Text, TouchableOpacity, View } from "react-native";
 
 interface BundleCardProps {
   bundle: BundleListItem;
-  /** "rail" is the compact variant used in horizontal home rails. */
-  variant?: "list" | "rail";
+  /** "rail" is the compact card of the horizontal home rails; "grid" is the same card filling a grid cell. */
+  variant?: "list" | "rail" | "grid";
   hideTeacher?: boolean;
 }
 
@@ -25,42 +22,42 @@ export const bundleSavings = (price: number, originalPrice: number) => {
 };
 
 const BundleCard = ({ bundle, variant = "list", hideTeacher = false }: BundleCardProps) => {
-  const { colorScheme } = useColorScheme();
-  const tint = tintColors("sky", colorScheme);
   const { savings } = bundleSavings(bundle.price, bundle.originalPrice);
   const itemCount = bundle.itemCount ?? 0;
   const itemLabel = `${itemCount} ${itemCount === 1 ? "item" : "items"}`;
   const open = () => router.push(`/bundles/${bundle.slug}` as any);
 
-  if (variant === "rail") {
+  if (variant !== "list") {
+    const fill = variant === "grid";
     return (
       <TouchableOpacity
         onPress={open}
         activeOpacity={0.9}
-        className="w-[188px] bg-white dark:bg-night-raised rounded-2xl p-2.5 border border-line dark:border-night-line"
+        className={`${fill ? "flex-1" : "w-[188px]"} bg-white dark:bg-night-raised rounded-2xl p-2.5 border border-line dark:border-night-line`}
       >
         {bundle.thumbnailUrl ? (
           <Thumb uri={bundle.thumbnailUrl} rounded="rounded-lg" />
         ) : (
-          <View className="aspect-video w-full rounded-lg items-center justify-center" style={{ backgroundColor: tint.bg }}>
-            <Blob size={58} variant={bundle.id} color={tint.blob}>
-              <Feather name="package" size={22} color={tint.fg} />
-            </Blob>
-          </View>
+          <ContentCover size={fill ? "grid" : "rail"} seed={bundle.id} kind="bundle" title={bundle.title} label={fill ? itemLabel : `Bundle · ${itemLabel}`} />
         )}
-        <View className="px-0.5 pt-2.5">
-          <View className="flex-row mb-1.5">
-            <KindChip label={`Bundle · ${itemLabel}`} tint="bundle" />
-          </View>
-          <Text
-            numberOfLines={2}
-            className="text-sm font-extrabold text-ink dark:text-white leading-[18px] h-9"
-          >
-            {bundle.title}
-          </Text>
-          <View className="mt-1.5 mb-2.5">
+        <View className={`px-0.5 pt-2.5 ${fill ? "flex-1" : ""}`}>
+          {bundle.thumbnailUrl ? (
+            <>
+              <View className="flex-row mb-1.5">
+                <KindChip label={`Bundle · ${itemLabel}`} tint="bundle" />
+              </View>
+              <Text
+                numberOfLines={2}
+                className="text-sm font-extrabold text-ink dark:text-white leading-[18px] h-9"
+              >
+                {bundle.title}
+              </Text>
+            </>
+          ) : null}
+          <View className={bundle.thumbnailUrl ? "mt-1.5 mb-2.5" : "mb-2.5"}>
             <TeacherLine name={bundle.teacherName} verified={bundle.teacherIsVerified} tint="bundle" small />
           </View>
+          {fill ? <View className="flex-1" /> : null}
           <OfferPrice price={bundle.price} listPrice={bundle.originalPrice} size="sm" reserveBadge />
         </View>
       </TouchableOpacity>
@@ -100,10 +97,19 @@ const BundleCard = ({ bundle, variant = "list", hideTeacher = false }: BundleCar
           <View className="px-1 pt-3">{head}</View>
         </>
       ) : (
-        <View className="flex-row p-1">
-          <ArtTile tint="bundle" icon="package" caption={itemLabel} variant={bundle.id} />
-          <View className="flex-1 ml-3.5">{head}</View>
-        </View>
+        <>
+          <ContentCover seed={bundle.id} kind="bundle" title={bundle.title} />
+          {hideTeacher ? null : (
+            <View className="px-1 mt-3">
+              <TeacherLine
+                name={bundle.teacherName}
+                avatarUrl={bundle.teacherAvatarUrl}
+                verified={bundle.teacherIsVerified}
+                tint="bundle"
+              />
+            </View>
+          )}
+        </>
       )}
 
       <View className="px-1">

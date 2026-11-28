@@ -8,6 +8,7 @@ import StudentVoices from "@/components/StudentVoices";
 import TeacherRailCard from "@/components/TeacherRailCard";
 import { themeColors } from "@/constants/theme";
 import { useNow } from "@/hooks/useNow";
+import { liveGet } from "@/utils/liveApi";
 import type { BundleListItem } from "@/types/bundle";
 import { useColorScheme } from "nativewind";
 import { useCallback, useEffect, useState } from "react";
@@ -31,6 +32,7 @@ const App = () => {
   const [popularNotes, setPopularNotes] = useState<any[]>([]);
   const [popularTeachers, setPopularTeachers] = useState<any[]>([]);
   const [bundles, setBundles] = useState<BundleListItem[]>([]);
+  const [liveTeacherIds, setLiveTeacherIds] = useState<Set<number>>(new Set());
   const [liveTests, setLiveTests] = useState<LiveSpotlightItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -76,16 +78,41 @@ const App = () => {
     }
   }, []);
 
+  // Who takes 1:1 classes or runs a live course, for the "Teaches live" tag on
+  // teacher cards. Neither list is part of /homepage/data, and a failure only
+  // hides the tag.
+  const fetchLiveTeachers = useCallback(async () => {
+    const [tutors, courses] = await Promise.allSettled([
+      liveGet<{ teachers: { id: number; mentorshipEnabled?: boolean; trialFrom?: number | null }[] }>(
+        "experts/list?limit=48",
+      ),
+      liveGet<{ courses: { teacher?: { id: number } | null }[] }>("live-courses/list?limit=60"),
+    ]);
+    const ids = new Set<number>();
+    if (tutors.status === "fulfilled") {
+      for (const t of tutors.value.teachers ?? []) {
+        if (t.mentorshipEnabled && t.trialFrom != null) ids.add(t.id);
+      }
+    }
+    if (courses.status === "fulfilled") {
+      for (const c of courses.value.courses ?? []) {
+        if (c.teacher?.id != null) ids.add(c.teacher.id);
+      }
+    }
+    setLiveTeacherIds(ids);
+  }, []);
+
   useEffect(() => {
     fetchHomeData();
     fetchBundles();
-  }, [fetchHomeData, fetchBundles]);
+    fetchLiveTeachers();
+  }, [fetchHomeData, fetchBundles, fetchLiveTeachers]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await Promise.all([fetchHomeData(true), fetchBundles()]);
+    await Promise.all([fetchHomeData(true), fetchBundles(), fetchLiveTeachers()]);
     setRefreshing(false);
-  }, [fetchHomeData, fetchBundles]);
+  }, [fetchHomeData, fetchBundles, fetchLiveTeachers]);
 
   const openLiveTests = liveTests.filter((t) => new Date(t.endTime).getTime() > now);
   const voiceSources = topMockTests
@@ -200,7 +227,7 @@ const App = () => {
               kind="teacher"
               data={popularTeachers}
               keyExtractor={(item) => `teacher-${item.id}`}
-              renderItem={(item) => <TeacherRailCard teacher={item} />}
+              renderItem={(item) => <TeacherRailCard teacher={item} teachesLive={liveTeacherIds.has(item.id)} />}
             />
           </>
         )}

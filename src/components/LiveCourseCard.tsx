@@ -1,7 +1,7 @@
 import { GoButton, KindChip, TeacherLine, Thumb } from "@/components/card/CardBits";
 import FactStrip from "@/components/card/FactStrip";
 import OfferPrice from "@/components/card/OfferPrice";
-import Placeholder from "@/constants/placeholder";
+import ContentCover from "@/components/card/ContentCover";
 import type { LiveCourseSummary } from "@/types/live";
 import { formatDay } from "@/utils/liveApi";
 import { router } from "expo-router";
@@ -21,20 +21,28 @@ export default function LiveCourseCard({
       activeOpacity={0.9}
       className="bg-white dark:bg-night-raised rounded-2xl p-3 border border-line dark:border-night-line"
     >
-      <Thumb uri={course.thumbnailUrl || Placeholder.LIVE} />
+      {course.thumbnailUrl ? (
+        <Thumb uri={course.thumbnailUrl} />
+      ) : (
+        <ContentCover seed={course.id} kind="live" title={course.title} label={course.examName || "Live course"} />
+      )}
       <View className="px-1 pt-3">
-        <View className="flex-row items-center mb-2">
-          <KindChip label="Live course" tint="live" />
-          {course.examName ? (
-            <Text numberOfLines={1} className="ml-2 text-xs text-ink-soft dark:text-night-soft flex-shrink">
-              {course.examName}
+        {course.thumbnailUrl ? (
+          <>
+            <View className="flex-row items-center mb-2">
+              <KindChip label="Live course" tint="live" />
+              {course.examName ? (
+                <Text numberOfLines={1} className="ml-2 text-xs text-ink-soft dark:text-night-soft flex-shrink">
+                  {course.examName}
+                </Text>
+              ) : null}
+            </View>
+            <Text numberOfLines={2} className="text-[17px] leading-6 font-extrabold text-ink dark:text-white">
+              {course.title}
             </Text>
-          ) : null}
-        </View>
-        <Text numberOfLines={2} className="text-[17px] leading-6 font-extrabold text-ink dark:text-white">
-          {course.title}
-        </Text>
-        <View className="mt-2">
+          </>
+        ) : null}
+        <View className={course.thumbnailUrl ? "mt-2" : ""}>
           <TeacherLine name={course.teacher.name} avatarUrl={course.teacher.avatarUrl} tint="live" />
         </View>
         <View className="mt-3">

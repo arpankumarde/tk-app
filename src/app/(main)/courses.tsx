@@ -1,5 +1,6 @@
 import BottomTabs from "@/components/BottomTabs";
-import CourseCard from "@/components/CourseCard";
+import CardGrid from "@/components/card/CardGrid";
+import HomeContentCard from "@/components/HomeContentCard";
 import StoreHeader from "@/components/StoreHeader";
 import Feather from "@react-native-vector-icons/feather";
 import { useColorScheme } from "nativewind";
@@ -516,7 +517,17 @@ const CourseScreen = () => {
   const courseCards = useMemo(
     () =>
       courses.map((course, index) => (
-        <CourseCard key={course.slug || index} course={course} />
+        <HomeContentCard
+          key={course.slug || index}
+          kind="course"
+          item={{
+            ...course,
+            thumbnailUrl: course.thumbnailImageUrl || course.thumbnailUrl,
+            rating: course.avgRating ?? course.rating,
+            studentsEnrolled: course.enrollmentCount,
+          }}
+          fill
+        />
       )),
     [courses],
   );
@@ -576,7 +587,7 @@ const CourseScreen = () => {
           <View className="px-5 pb-10">
             {courses.length > 0 ? (
               <>
-                {courseCards}
+                <CardGrid>{courseCards}</CardGrid>
 
                 {/* Pagination Controls — static className + dynamic style */}
                 {totalPages > 1 && (

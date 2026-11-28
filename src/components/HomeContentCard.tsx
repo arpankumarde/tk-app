@@ -1,11 +1,9 @@
-import Blob from "@/components/Blob";
 import { KindChip, RatingInline, TeacherLine, Thumb } from "@/components/card/CardBits";
 import FactStrip from "@/components/card/FactStrip";
+import ContentCover from "@/components/card/ContentCover";
 import OfferPrice from "@/components/card/OfferPrice";
-import { KindTint, tintColors } from "@/constants/theme";
-import Feather, { type FeatherIconName } from "@react-native-vector-icons/feather";
+import { KindTint } from "@/constants/theme";
 import { router } from "expo-router";
-import { useColorScheme } from "nativewind";
 import { Text, TouchableOpacity, View } from "react-native";
 
 export type HomeContentKind = "course" | "test" | "note";
@@ -16,7 +14,7 @@ interface HomeContentItem {
   slug: string;
   price: number;
   discountPrice?: number | null;
-  rating?: number | null;
+  rating?: number | string | null;
   ratingsCount?: number;
   reviewsCount?: number;
   thumbnailUrl?: string | null;
@@ -32,21 +30,29 @@ interface HomeContentItem {
 
 const KIND_META: Record<
   HomeContentKind,
-  { icon: FeatherIconName; label: string; href: (item: HomeContentItem) => string }
+  { label: string; href: (item: HomeContentItem) => string }
 > = {
-  course: { icon: "play-circle", label: "Course", href: (i) => `/course/${i.slug}` },
-  test: { icon: "clipboard", label: "Test series", href: (i) => `/tests/${i.slug}` },
-  note: { icon: "file-text", label: "Notes", href: (i) => `/product/${i.slug}` },
+  course: { label: "Course", href: (i) => `/course/${i.slug}` },
+  test: { label: "Test series", href: (i) => `/tests/${i.slug}` },
+  note: { label: "Notes", href: (i) => `/product/${i.slug}` },
 };
 
-const HomeContentCard = ({ kind, item }: { kind: HomeContentKind; item: HomeContentItem }) => {
-  const { colorScheme } = useColorScheme();
-  const tint = tintColors(KindTint[kind], colorScheme);
+const HomeContentCard = ({
+  kind,
+  item,
+  fill = false,
+}: {
+  kind: HomeContentKind;
+  item: HomeContentItem;
+  /** Fill a grid cell instead of the rail's fixed width. */
+  fill?: boolean;
+}) => {
   const meta = KIND_META[kind];
   const price =
     typeof item.discountPrice === "number" && item.discountPrice < item.price
       ? item.discountPrice
       : item.price;
+  const cover = kind === "note" || !item.thumbnailUrl;
   const exam = item.examName && item.examName !== "Unspecified" ? item.examName : meta.label;
   const learners = item.studentsEnrolled ?? item.totalPurchases ?? 0;
   const count =
@@ -60,32 +66,29 @@ const HomeContentCard = ({ kind, item }: { kind: HomeContentKind; item: HomeCont
     <TouchableOpacity
       onPress={() => router.push(meta.href(item) as any)}
       activeOpacity={0.9}
-      className="w-[188px] bg-white dark:bg-night-raised rounded-2xl p-2.5 border border-line dark:border-night-line"
+      className={`${fill ? "flex-1" : "w-[188px]"} bg-white dark:bg-night-raised rounded-2xl p-2.5 border border-line dark:border-night-line`}
     >
-      {kind === "note" || !item.thumbnailUrl ? (
-        <View
-          className="aspect-video w-full rounded-lg items-center justify-center"
-          style={{ backgroundColor: tint.bg }}
-        >
-          <Blob size={58} variant={item.id} color={tint.blob}>
-            <Feather name={meta.icon} size={22} color={tint.fg} />
-          </Blob>
-        </View>
+      {cover ? (
+        <ContentCover size={fill ? "grid" : "rail"} seed={item.id} kind={kind} title={item.title} label={exam} />
       ) : (
-        <Thumb uri={item.thumbnailUrl} rounded="rounded-lg" />
+        <Thumb uri={item.thumbnailUrl!} rounded="rounded-lg" />
       )}
 
-      <View className="px-0.5 pt-2.5">
-        <View className="flex-row mb-1.5">
-          <KindChip label={exam} tint={KindTint[kind]} />
-        </View>
-        <Text
-          numberOfLines={2}
-          className="text-sm font-extrabold text-ink dark:text-white leading-[18px] h-9"
-        >
-          {item.title}
-        </Text>
-        <View className="mt-1.5">
+      <View className={`px-0.5 pt-2.5 ${fill ? "flex-1" : ""}`}>
+        {cover ? null : (
+          <>
+            <View className="flex-row mb-1.5">
+              <KindChip label={exam} tint={KindTint[kind]} />
+            </View>
+            <Text
+              numberOfLines={2}
+              className="text-sm font-extrabold text-ink dark:text-white leading-[18px] h-9"
+            >
+              {item.title}
+            </Text>
+          </>
+        )}
+        <View className={cover ? "" : "mt-1.5"}>
           <TeacherLine name={item.teacherName} verified={item.teacherIsVerified} tint={KindTint[kind]} small />
         </View>
         <View className="mt-2 mb-2.5 flex-row items-center h-4">
@@ -100,6 +103,7 @@ const HomeContentCard = ({ kind, item }: { kind: HomeContentKind; item: HomeCont
             />
           </View>
         </View>
+        {fill ? <View className="flex-1" /> : null}
         <OfferPrice price={price} listPrice={item.price} size="sm" reserveBadge />
       </View>
     </TouchableOpacity>

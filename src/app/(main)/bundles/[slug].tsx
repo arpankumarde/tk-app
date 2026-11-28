@@ -12,7 +12,6 @@ import GlanceGrid from "@/components/detail/GlanceGrid";
 import HowItWorks from "@/components/detail/HowItWorks";
 import PriceBar from "@/components/detail/PriceBar";
 import TeacherCard from "@/components/detail/TeacherCard";
-import Placeholder from "@/constants/placeholder";
 import { useAuth } from "@/context/AuthContext";
 import { usePurchaseDetailsGate } from "@/context/PurchaseDetailsContext";
 import { useCartContext } from "@/context/CartContext";
@@ -512,7 +511,10 @@ const BundleDetailsScreen = () => {
                 : null,
             ]}
             title={bundle.title}
-            imageUrl={bundle.thumbnailUrl || Placeholder.BUNDLE}
+            imageUrl={bundle.thumbnailUrl}
+            coverKind="bundle"
+            coverSeed={bundle.id}
+            coverStat={`${items.length} ${items.length === 1 ? "item" : "items"} inside`}
             teacherName={teacherName}
             teacherSlug={bundle.teacher?.slug}
             teacherVerified={bundle.teacher?.isVerified}

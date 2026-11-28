@@ -1,5 +1,6 @@
 import BottomTabs from "@/components/BottomTabs";
 import BundleCard from "@/components/BundleCard";
+import CardGrid from "@/components/card/CardGrid";
 import StoreHeader from "@/components/StoreHeader";
 import type { BundleListItem } from "@/types/bundle";
 import Feather from "@react-native-vector-icons/feather";
@@ -100,7 +101,7 @@ const BundlesScreen = () => {
       >
         <View className="h-4" />
         {/* Search + sort */}
-        <View className="px-6 mb-6">
+        <View className="px-5 mb-6">
           <View className="flex-row items-center bg-sand dark:bg-night-raised/50 rounded-xl border border-line dark:border-night-line px-4 mb-3">
             <Feather name="search" size={18} color="#7C8396" />
             <TextInput
@@ -162,7 +163,7 @@ const BundlesScreen = () => {
           </View>
         )}
 
-        <View className="px-6 mb-4">
+        <View className="px-5 mb-4">
           <Text className="text-ink-soft dark:text-night-soft text-base">
             Found{" "}
             <Text className="text-ink dark:text-white font-extrabold">
@@ -177,11 +178,13 @@ const BundlesScreen = () => {
             <ActivityIndicator size="large" color="#3A9590" />
           </View>
         ) : (
-          <View className="pb-10 px-6">
+          <View className="pb-10 px-5">
             {bundles.length > 0 ? (
-              bundles.map((bundle) => (
-                <BundleCard key={bundle.id} bundle={bundle} />
-              ))
+              <CardGrid>
+                {bundles.map((bundle) => (
+                  <BundleCard key={bundle.id} bundle={bundle} variant="grid" />
+                ))}
+              </CardGrid>
             ) : (
               <View className="items-center justify-center py-20 px-8">
                 <View className="w-20 h-20 bg-sand dark:bg-night-raised rounded-full items-center justify-center mb-6">
@@ -207,7 +210,7 @@ const BundlesScreen = () => {
             )}
 
             {bundles.length > 0 && totalPages > 1 && (
-              <View className="px-6 pt-2">
+              <View className="pt-6">
                 <Text className="text-center text-sm text-ink-soft dark:text-night-soft mb-3">
                   Showing page {currentPage} of {Math.max(totalPages, 1)}
                 </Text>

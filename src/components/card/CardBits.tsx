@@ -1,6 +1,5 @@
 import { KindTint, tintColors, type ContentKind, type TintName } from "@/constants/theme";
-import Blob from "@/components/Blob";
-import Feather, { type FeatherIconName } from "@react-native-vector-icons/feather";
+import Feather from "@react-native-vector-icons/feather";
 import MaterialIcons from "@react-native-vector-icons/material-icons";
 import { useColorScheme } from "nativewind";
 import { Image, Text, View } from "react-native";
@@ -111,33 +110,3 @@ export const Thumb = ({ uri, rounded = "rounded-xl" }: { uri: string; rounded?: 
     <Image source={{ uri }} className="w-full h-full" resizeMode="cover" />
   </View>
 );
-
-export const ArtTile = ({
-  tint,
-  icon,
-  caption,
-  variant = 0,
-}: {
-  tint: Tone;
-  icon: FeatherIconName;
-  caption?: string | null;
-  variant?: number;
-}) => {
-  const { colorScheme } = useColorScheme();
-  const c = toneColors(tint, colorScheme);
-  return (
-    <View
-      className="w-[76px] h-[92px] rounded-xl items-center justify-center"
-      style={{ backgroundColor: c.bg }}
-    >
-      <Blob size={50} variant={variant} color={c.blob}>
-        <Feather name={icon} size={20} color={c.fg} />
-      </Blob>
-      {caption ? (
-        <Text numberOfLines={1} className="text-[10px] font-extrabold mt-1 px-1" style={{ color: c.fg }}>
-          {caption}
-        </Text>
-      ) : null}
-    </View>
-  );
-};

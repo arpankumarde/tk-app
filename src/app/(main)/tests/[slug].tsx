@@ -13,7 +13,6 @@ import HowItWorks from "@/components/detail/HowItWorks";
 import PriceBar from "@/components/detail/PriceBar";
 import ReviewsSection, { type ReviewItem } from "@/components/detail/ReviewsSection";
 import TeacherCard from "@/components/detail/TeacherCard";
-import Placeholder from "@/constants/placeholder";
 import { useAuth } from "@/context/AuthContext";
 import { useEnrollmentContext } from "@/context/EnrollmentContext";
 import { useAddToCart } from "@/hooks/useAddToCart";
@@ -352,7 +351,10 @@ const TestDetails = () => {
           ]}
           title={test.title}
           summary={test.description}
-          imageUrl={test.thumbnailUrl || Placeholder.TEST}
+          imageUrl={test.thumbnailUrl}
+          coverKind="test"
+          coverSeed={test.id}
+          coverStat={test.totalTests ? `${test.totalTests} ${test.totalTests === 1 ? "test" : "tests"}` : null}
           rating={test.rating}
           reviewsCount={test.reviewsCount}
           learners={test.studentsEnrolled}

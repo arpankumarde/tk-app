@@ -19,7 +19,7 @@ import {
   isYouTubeUrl,
   mediaSrc,
 } from "@/utils/video";
-import Placeholder from "@/constants/placeholder";
+import ContentCover from "@/components/card/ContentCover";
 import { useAuth } from "@/context/AuthContext";
 import { useAddToCart } from "@/hooks/useAddToCart";
 import { useBuildShareUrl } from "@/hooks/useBuildShareUrl";
@@ -333,6 +333,8 @@ const CourseDetails = () => {
   const isFree = payPrice === 0;
   const sections = course.sections || [];
   const allLessons = sections.flatMap((s) => s.lessons || []);
+  const courseThumb = course.thumbnailImageUrl || course.thumbnailUrl;
+  const coverOnly = !courseThumb && !(showIntroVideo && course.introVideoUrl);
   const videoCount = allLessons.filter((l) => l.contentType === "video").length;
   const docCount = allLessons.filter((l) => l.contentType !== "video").length;
   const lessonMinutes = allLessons.reduce((sum, l) => sum + (l.durationMinutes || 0), 0);
@@ -375,7 +377,7 @@ const CourseDetails = () => {
       <DetailHeader title="Course" onShare={handleShare} />
       <ScrollView ref={scrollRef} className="flex-1" showsVerticalScrollIndicator={false}>
         <View className="px-5 pt-4">
-          <View className="aspect-video w-full rounded-2xl overflow-hidden bg-sand dark:bg-night-raised">
+          <View className={`${coverOnly ? "" : "aspect-video "}w-full rounded-2xl overflow-hidden bg-sand dark:bg-night-raised`}>
             {showIntroVideo && course.introVideoUrl ? (
               <VideoView
                 player={introPlayer}
@@ -384,13 +386,18 @@ const CourseDetails = () => {
                 contentFit="contain"
               />
             ) : (
-              <>
-                <Image
-                  source={{ uri: course.thumbnailImageUrl || course.thumbnailUrl || Placeholder.COURSE }}
-                  className="w-full h-full"
-                  resizeMode="cover"
+              courseThumb ? (
+                <Image source={{ uri: courseThumb }} className="w-full h-full" resizeMode="cover" />
+              ) : (
+                <ContentCover
+                  size="hero"
+                  kind="course"
+                  seed={course.id}
+                  title={course.title}
+                  label={course.examName || "Course"}
+                  stat={allLessons.length ? `${allLessons.length} lessons` : null}
                 />
-              </>
+              )
             )}
           </View>
           {course.introVideoUrl && !showIntroVideo ? (
@@ -421,6 +428,7 @@ const CourseDetails = () => {
             languageLabel ? { icon: "globe", label: languageLabel } : null,
           ]}
           title={course.title}
+          hideTitle={coverOnly}
           rating={rating}
           reviewsCount={course.reviewsCount ?? reviews.length}
           teacherName={teacherName}
@@ -620,7 +628,7 @@ const CourseDetails = () => {
           />
         </DetailSection>
 
-        <RelatedRail title="Students also looked at" items={related} tint={KindTint.course} icon="play-circle" />
+        <RelatedRail title="Students also looked at" items={related} kind="course" />
 
         <DisclaimerNote text={course.disclaimer} />
 

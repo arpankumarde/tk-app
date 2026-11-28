@@ -1,8 +1,7 @@
+import ContentCover from "@/components/card/ContentCover";
 import Stars from "@/components/detail/Stars";
-import { tintColors, type TintName } from "@/constants/theme";
-import Feather, { type FeatherIconName } from "@react-native-vector-icons/feather";
+import type { ContentKind } from "@/constants/theme";
 import { useRouter } from "expo-router";
-import { useColorScheme } from "nativewind";
 import { Image, ScrollView, Text, TouchableOpacity, View } from "react-native";
 
 export type RelatedItem = {
@@ -21,14 +20,11 @@ export type RelatedItem = {
 type Props = {
   title: string;
   items: RelatedItem[];
-  tint: TintName;
-  icon: FeatherIconName;
+  kind: ContentKind;
 };
 
-const RelatedRail = ({ title, items, tint, icon }: Props) => {
+const RelatedRail = ({ title, items, kind }: Props) => {
   const router = useRouter();
-  const { colorScheme } = useColorScheme();
-  const c = tintColors(tint, colorScheme);
   if (items.length === 0) return null;
 
   return (
@@ -56,11 +52,8 @@ const RelatedRail = ({ title, items, tint, icon }: Props) => {
               {item.imageUrl ? (
                 <Image source={{ uri: item.imageUrl }} className="w-full h-28 bg-sand" />
               ) : (
-                <View
-                  className="w-full h-28 items-center justify-center"
-                  style={{ backgroundColor: c.bg }}
-                >
-                  <Feather name={icon} size={28} color={c.fg} />
+                <View className="w-full h-28">
+                  <ContentCover size="mini" kind={kind} seed={item.id} label={item.meta} />
                 </View>
               )}
               <View className="p-3">

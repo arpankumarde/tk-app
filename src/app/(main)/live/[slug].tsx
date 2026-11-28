@@ -3,7 +3,7 @@ import { HIDE_WEBVIEW_UA_JS } from "@/utils/paymentWebView";
 import BlinkingDot from "@/components/BlinkingDot";
 import DetailHeader from "@/components/DetailHeader";
 import RichText from "@/components/RichText";
-import Placeholder from "@/constants/placeholder";
+import ContentCover from "@/components/card/ContentCover";
 import { useAuth } from "@/context/AuthContext";
 import { usePurchaseDetailsGate } from "@/context/PurchaseDetailsContext";
 import { useBuildShareUrl } from "@/hooks/useBuildShareUrl";
@@ -570,15 +570,20 @@ const LiveTestDetails = () => {
         >
           {/* Image Hero Section */}
           <View className="px-6 pt-5 mb-5">
-            <View className="relative w-full aspect-video rounded-xl overflow-hidden bg-sand dark:bg-night-raised shadow-sm border border-line dark:border-night-line">
-              <Image
-                source={{
-                  uri: liveTest.thumbnailUrl || Placeholder.LIVE,
-                }}
-                className="w-full h-full"
-                resizeMode="cover"
+            {liveTest.thumbnailUrl ? (
+              <View className="relative w-full aspect-video rounded-xl overflow-hidden bg-sand dark:bg-night-raised shadow-sm border border-line dark:border-night-line">
+                <Image source={{ uri: liveTest.thumbnailUrl }} className="w-full h-full" resizeMode="cover" />
+              </View>
+            ) : (
+              <ContentCover
+                size="hero"
+                kind="live"
+                seed={liveTest.id}
+                title={liveTest.title}
+                label="Live test"
+                stat={`${totalQuestions} questions`}
               />
-            </View>
+            )}
           </View>
 
           {/* Ends In Highlighter (Timer) */}
@@ -622,9 +627,11 @@ const LiveTestDetails = () => {
               ) : null}
             </View>
 
-            <Text className="text-ink dark:text-white text-3xl font-extrabold leading-tight mb-4">
-              {liveTest.title}
-            </Text>
+            {liveTest.thumbnailUrl ? (
+              <Text className="text-ink dark:text-white text-3xl font-extrabold leading-tight mb-4">
+                {liveTest.title}
+              </Text>
+            ) : null}
 
             {/* <Text className="text-ink-soft dark:text-night-soft text-base leading-7 mb-4">
               {(liveTest.description ||

@@ -30,6 +30,7 @@ import {
   ScrollView,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -49,6 +50,8 @@ const trialPrice = (o: TeacherOfferings, minutes: number) =>
 // screen sells a weekly plan (LivePlanBuilder), paid by autopay.
 export default function TutorBooking() {
   const insets = useSafeAreaInsets();
+  const { width: screenWidth } = useWindowDimensions();
+  const slotWidth = Math.floor((screenWidth - 40 - 16) / 3);
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { token } = useAuth();
   const ensureCanBook = useLiveBookingGate();
@@ -376,7 +379,8 @@ export default function TutorBooking() {
                               setDay(d.key);
                               setPicked(null);
                             }}
-                            className={`w-16 py-2.5 rounded-xl items-center border ${
+                            style={{ borderRadius: 12 }}
+                            className={`w-16 py-2.5 items-center border ${
                               active
                                 ? "bg-primary-deep border-primary-deep"
                                 : "bg-white dark:bg-night-raised border-line dark:border-night-line"
@@ -408,7 +412,8 @@ export default function TutorBooking() {
                           <TouchableOpacity
                             key={s.startTime}
                             onPress={() => setPicked(s.startTime)}
-                            className={`px-4 h-11 rounded-lg items-center justify-center border ${
+                            style={{ width: slotWidth, borderRadius: 8 }}
+                            className={`h-11 items-center justify-center border ${
                               active
                                 ? "bg-primary-deep border-primary-deep"
                                 : "bg-white dark:bg-night-raised border-line dark:border-night-line"
@@ -444,7 +449,8 @@ export default function TutorBooking() {
           <TouchableOpacity
             onPress={book}
             disabled={!picked || booking}
-            className={`py-3.5 rounded-lg items-center justify-center ${
+            style={{ borderRadius: 8 }}
+            className={`py-3.5 items-center justify-center ${
               !picked || booking ? "bg-line dark:bg-night-raised" : "bg-primary-deep"
             }`}
           >

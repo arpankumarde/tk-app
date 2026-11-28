@@ -1,6 +1,7 @@
-import { ArtTile, GoButton, KindChip, RatingInline, TeacherLine, Thumb } from "@/components/card/CardBits";
+import { GoButton, KindChip, RatingInline, TeacherLine, Thumb } from "@/components/card/CardBits";
 import FactStrip from "@/components/card/FactStrip";
 import OfferPrice from "@/components/card/OfferPrice";
+import ContentCover from "@/components/card/ContentCover";
 import { router } from "expo-router";
 import { memo } from "react";
 import { Text, TouchableOpacity, View } from "react-native";
@@ -84,14 +85,15 @@ const MockTestCard = ({ test, hideTeacher = false }: MockTestCardProps) => {
           </View>
         </>
       ) : (
-        <View className="flex-row p-1">
-          <ArtTile tint="test" icon="clipboard" variant={test.id} />
-          <View className="flex-1 ml-3.5">
-            {meta}
-            {title}
-            {teacher}
+        <>
+          <ContentCover seed={test.id} kind="test" title={test.title} label={exam} />
+          <View className="px-1 flex-row items-center justify-between">
+            <View className="flex-1 mr-3">{teacher}</View>
+            <View className="mt-2">
+              <RatingInline rating={test.rating} count={test.reviewsCount} />
+            </View>
           </View>
-        </View>
+        </>
       )}
 
       <View className="px-1">

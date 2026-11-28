@@ -293,6 +293,9 @@ const ProductDetails = () => {
           title={product.title}
           summary={product.shortDescription}
           imageUrl={product.thumbnailUrl}
+          coverKind="note"
+          coverSeed={product.id}
+          coverStat={product.pageCount ? `${product.pageCount} pages` : null}
           rating={product.rating}
           reviewsCount={product.reviewsCount}
           learners={product.totalPurchases}
@@ -468,7 +471,7 @@ const ProductDetails = () => {
           />
         </DetailSection>
 
-        <RelatedRail title="Similar study notes" items={related} tint={KindTint.note} icon="book" />
+        <RelatedRail title="Similar study notes" items={related} kind="note" />
 
         <DisclaimerNote text={product.disclaimer} />
 

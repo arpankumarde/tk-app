@@ -195,7 +195,7 @@ const TAB_ICON: Record<TabKey, FeatherIconName> = {
 const BUNDLE_LIMIT = 50;
 
 const ExpertDetails = () => {
-  const { slug } = useLocalSearchParams();
+  const { slug, tab } = useLocalSearchParams<{ slug: string; tab?: string }>();
   const router = useRouter();
   const { colorScheme } = useColorScheme();
   const kindFg = tintColors(KindTint.teacher, colorScheme).fg;
@@ -203,7 +203,9 @@ const ExpertDetails = () => {
   const [data, setData] = useState<Data | null>(null);
   const [trialFrom, setTrialFrom] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
-  const [pickedTab, setActiveTab] = useState<TabKey | null>(null);
+  const [pickedTab, setActiveTab] = useState<TabKey | null>(
+    TABS.some((t) => t.key === tab) ? (tab as TabKey) : null,
+  );
   const [mainTab, setMainTab] = useState<MainTab>("content");
   const [batch, setBatch] = useState<{ tab: TabKey | null; n: number }>({ tab: null, n: PAGE });
   const [posts, setPosts] = useState<TeacherPost[]>([]);

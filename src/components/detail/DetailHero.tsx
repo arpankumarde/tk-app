@@ -1,5 +1,6 @@
+import ContentCover from "@/components/card/ContentCover";
 import Stars from "@/components/detail/Stars";
-import { tintColors, type TintName } from "@/constants/theme";
+import { tintColors, type ContentKind, type TintName } from "@/constants/theme";
 import Feather, { type FeatherIconName } from "@react-native-vector-icons/feather";
 import MaterialIcons from "@react-native-vector-icons/material-icons";
 import { useRouter } from "expo-router";
@@ -15,6 +16,12 @@ type Props = {
   title: string;
   summary?: string | null;
   imageUrl?: string | null;
+  /** With no image, draw a cover of this kind that carries the title. */
+  coverKind?: ContentKind;
+  coverSeed?: number | string;
+  coverStat?: string | null;
+  /** The page draws its own cover with the title above the hero. */
+  hideTitle?: boolean;
   rating?: number | null;
   reviewsCount?: number;
   learners?: number | null;
@@ -39,6 +46,10 @@ const DetailHero = ({
   title,
   summary,
   imageUrl,
+  coverKind,
+  coverSeed,
+  coverStat,
+  hideTitle = false,
   rating,
   reviewsCount = 0,
   learners,
@@ -52,6 +63,7 @@ const DetailHero = ({
   const { colorScheme } = useColorScheme();
   const c = tintColors(tint, colorScheme);
   const shownChips = chips.filter(Boolean) as HeroChip[];
+  const cover = !imageUrl && !!coverKind;
   const hasRating = typeof rating === "number" && rating > 0 && reviewsCount > 0;
 
   return (
@@ -60,14 +72,28 @@ const DetailHero = ({
         <View className="aspect-video w-full rounded-2xl overflow-hidden bg-sand dark:bg-night-raised mb-5">
           <Image source={{ uri: imageUrl }} className="w-full h-full" resizeMode="cover" />
         </View>
+      ) : cover ? (
+        <View className="mb-4">
+          <ContentCover
+            size="hero"
+            kind={coverKind!}
+            seed={coverSeed}
+            title={title}
+            label={kindLabel}
+            stat={coverStat}
+          />
+        </View>
       ) : null}
 
+      {cover && shownChips.length === 0 ? null : (
       <View className="flex-row flex-wrap -m-1 mb-2">
-        <View className="m-1 px-2.5 py-1 rounded-md" style={{ backgroundColor: c.bg }}>
-          <Text className="text-xs font-extrabold" style={{ color: c.fg }}>
-            {kindLabel}
-          </Text>
-        </View>
+        {cover ? null : (
+          <View className="m-1 px-2.5 py-1 rounded-md" style={{ backgroundColor: c.bg }}>
+            <Text className="text-xs font-extrabold" style={{ color: c.fg }}>
+              {kindLabel}
+            </Text>
+          </View>
+        )}
         {shownChips.map((chip) => (
           <View
             key={chip.label}
@@ -87,10 +113,13 @@ const DetailHero = ({
           </View>
         ))}
       </View>
+      )}
 
-      <Text className="text-2xl leading-8 font-extrabold text-ink dark:text-white">
-        {title}
-      </Text>
+      {cover || hideTitle ? null : (
+        <Text className="text-2xl leading-8 font-extrabold text-ink dark:text-white">
+          {title}
+        </Text>
+      )}
 
       {summary && plain(summary) ? (
         <Text className="text-[15px] leading-6 text-ink-soft dark:text-night-soft mt-2">

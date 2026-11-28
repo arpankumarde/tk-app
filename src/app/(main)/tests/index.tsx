@@ -1,7 +1,8 @@
 import { KindTint, tintColors } from "@/constants/theme";
 import BottomTabs from "@/components/BottomTabs";
 import StoreHeader from "@/components/StoreHeader";
-import MockTestCard from "@/components/MockTestCard";
+import CardGrid from "@/components/card/CardGrid";
+import HomeContentCard from "@/components/HomeContentCard";
 import { useAuth } from "@/context/AuthContext";
 import Feather from "@react-native-vector-icons/feather";
 import { useColorScheme } from "nativewind";
@@ -494,7 +495,7 @@ const ShopScreen = () => {
   const testCards = useMemo(
     () =>
       tests.map((test, index) => (
-        <MockTestCard key={`${test.id}-${index}`} test={test} />
+        <HomeContentCard key={`${test.id}-${index}`} kind="test" item={test} fill />
       )),
     [tests],
   );
@@ -552,7 +553,7 @@ const ShopScreen = () => {
           </View>
         )}
 
-        <View className="px-6 mb-6">
+        <View className="px-5 mb-4">
           <Text className="text-ink-soft dark:text-night-soft text-base">
             Found{" "}
             <Text className="text-ink dark:text-white font-extrabold">
@@ -568,13 +569,13 @@ const ShopScreen = () => {
             <ActivityIndicator size="large" color="#3A9590" />
           </View>
         ) : (
-          <View className="pb-10">
+          <View className="px-5 pb-10">
             {tests.length > 0 ? (
               <>
-                {testCards}
+                <CardGrid>{testCards}</CardGrid>
 
                 {hasMore && (
-                  <View className="px-6 mt-4">
+                  <View className="mt-6">
                     <TouchableOpacity
                       onPress={handleLoadMore}
                       disabled={loadingMore}

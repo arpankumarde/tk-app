@@ -1,6 +1,7 @@
 import BottomTabs from "@/components/BottomTabs";
 import StoreHeader from "@/components/StoreHeader";
-import ProductCard from "@/components/ProductCard";
+import CardGrid from "@/components/card/CardGrid";
+import HomeContentCard from "@/components/HomeContentCard";
 import Feather from "@react-native-vector-icons/feather";
 import { useColorScheme } from "nativewind";
 import { useCallback, useEffect, useState } from "react";
@@ -503,7 +504,7 @@ const ShopScreen = () => {
       >
         <View className="h-4" />
         {/* Filters & Sorting */}
-        <View className="px-6 mb-8 flex-row items-center">
+        <View className="px-5 mb-8 flex-row items-center">
           <TouchableOpacity
             onPress={() => setShowFilterSidebar(true)}
             className="flex-row items-center border border-line dark:border-night-line bg-white dark:bg-night-raised px-4 py-2.5 rounded-lg mr-3 shadow-sm"
@@ -546,7 +547,7 @@ const ShopScreen = () => {
           </View>
         )}
 
-        <View className="px-6 mb-4">
+        <View className="px-5 mb-4">
           <Text className="text-ink-soft dark:text-night-soft text-base">
             Found{" "}
             <Text className="text-ink dark:text-white font-extrabold">
@@ -562,11 +563,13 @@ const ShopScreen = () => {
             <ActivityIndicator size="large" color="#3A9590" />
           </View>
         ) : (
-          <View className="pb-10 px-6">
+          <View className="pb-10 px-5">
             {products.length > 0 ? (
-              products.map((product, index) => (
-                <ProductCard key={product.slug || index} product={product} />
-              ))
+              <CardGrid>
+                {products.map((product, index) => (
+                  <HomeContentCard key={product.slug || index} kind="note" item={product} fill />
+                ))}
+              </CardGrid>
             ) : (
               <View className="items-center justify-center py-20 px-8">
                 <View className="w-20 h-20 bg-sand dark:bg-night-raised rounded-full items-center justify-center mb-6">
@@ -593,7 +596,7 @@ const ShopScreen = () => {
             )}
 
             {products.length > 0 && (
-              <View className="px-6 pt-2">
+              <View className="pt-6">
                 <Text className="text-center text-sm text-ink-soft dark:text-night-soft mb-3">
                   Showing page {currentPage} of {Math.max(totalPages, 1)}
                 </Text>

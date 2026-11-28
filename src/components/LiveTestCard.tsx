@@ -1,6 +1,6 @@
 import type { LiveTest } from "@/app/(main)/live/index";
 import BlinkingDot from "@/components/BlinkingDot";
-import Placeholder from "@/constants/placeholder";
+import ContentCover from "@/components/card/ContentCover";
 import { useCountdown } from "@/hooks/useCountdown";
 import { useNow } from "@/hooks/useNow";
 import Feather from "@react-native-vector-icons/feather";
@@ -51,13 +51,13 @@ const LiveTestCard = ({
     >
       <View>
         <View className="px-3 pt-3">
-          <View className="w-full aspect-video rounded-xl overflow-hidden bg-sand dark:bg-night border border-line dark:border-night-line">
-            <Image
-              source={{ uri: test.thumbnailUrl || Placeholder.LIVE }}
-              className="w-full h-full"
-              resizeMode="cover"
-            />
-          </View>
+          {test.thumbnailUrl ? (
+            <View className="w-full aspect-video rounded-xl overflow-hidden bg-sand dark:bg-night border border-line dark:border-night-line">
+              <Image source={{ uri: test.thumbnailUrl }} className="w-full h-full" resizeMode="cover" />
+            </View>
+          ) : (
+            <ContentCover seed={test.id} kind="live" title={test.title} label="Live test" />
+          )}
         </View>
 
         {/* Content Section */}
@@ -91,12 +91,14 @@ const LiveTestCard = ({
             ) : null}
           </View>
 
-          <Text
-            className="text-[17px] font-extrabold text-ink dark:text-white mb-1.5 leading-6"
-            numberOfLines={2}
-          >
-            {test.title}
-          </Text>
+          {test.thumbnailUrl ? (
+            <Text
+              className="text-[17px] font-extrabold text-ink dark:text-white mb-1.5 leading-6"
+              numberOfLines={2}
+            >
+              {test.title}
+            </Text>
+          ) : null}
 
           <View className="flex-row items-center justify-between mb-4">
             <View className="flex-row items-center flex-1 mr-3">

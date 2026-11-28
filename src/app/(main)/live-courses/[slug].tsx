@@ -3,7 +3,7 @@ import CashfreeCheckout, {
 } from "@/components/CashfreeCheckout";
 import DetailHeader from "@/components/DetailHeader";
 import RichText from "@/components/RichText";
-import Placeholder from "@/constants/placeholder";
+import ContentCover from "@/components/card/ContentCover";
 import { useAuth } from "@/context/AuthContext";
 import { useLiveBookingGate } from "@/hooks/useLiveBookingGate";
 import { usePurchaseDetailsGate } from "@/context/PurchaseDetailsContext";
@@ -194,16 +194,31 @@ export default function LiveCourseDetail() {
     >
       <DetailHeader title="Live course" />
       <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
-        <Image
-          source={{ uri: course.thumbnailUrl || Placeholder.LIVE }}
-          className="w-full bg-sand dark:bg-night-raised"
-          style={{ aspectRatio: 16 / 9 }}
-          resizeMode="cover"
-        />
+        {course.thumbnailUrl ? (
+          <Image
+            source={{ uri: course.thumbnailUrl }}
+            className="w-full bg-sand dark:bg-night-raised"
+            style={{ aspectRatio: 16 / 9 }}
+            resizeMode="cover"
+          />
+        ) : (
+          <View className="px-5 pt-4">
+            <ContentCover
+              size="hero"
+              kind="live"
+              seed={course.id}
+              title={course.title}
+              label="Live course"
+              stat={`${course.classCount} live classes`}
+            />
+          </View>
+        )}
         <View className="px-5 pt-5">
-          <Text className="text-2xl font-extrabold text-ink dark:text-white">
-            {course.title}
-          </Text>
+          {course.thumbnailUrl ? (
+            <Text className="text-2xl font-extrabold text-ink dark:text-white">
+              {course.title}
+            </Text>
+          ) : null}
           <TouchableOpacity
             disabled={!course.teacher.slug}
             onPress={() => router.push(`/expert/${course.teacher.slug}` as any)}
