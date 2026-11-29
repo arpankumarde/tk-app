@@ -3,6 +3,7 @@ import FactStrip from "@/components/card/FactStrip";
 import ContentCover from "@/components/card/ContentCover";
 import OfferPrice from "@/components/card/OfferPrice";
 import { KindTint } from "@/constants/theme";
+import { effectivePricing } from "@/utils/searchPricing";
 import { router } from "expo-router";
 import { Text, TouchableOpacity, View } from "react-native";
 
@@ -26,6 +27,7 @@ interface HomeContentItem {
   pageCount?: number | null;
   studentsEnrolled?: number | null;
   totalPurchases?: number | null;
+  couponOffer?: { finalPrice: number; originalPrice: number } | null;
 }
 
 const KIND_META: Record<
@@ -48,19 +50,19 @@ const HomeContentCard = ({
   fill?: boolean;
 }) => {
   const meta = KIND_META[kind];
-  const price =
-    typeof item.discountPrice === "number" && item.discountPrice < item.price
-      ? item.discountPrice
-      : item.price;
+  const { price, listPrice } = effectivePricing(item);
   const cover = kind === "note" || !item.thumbnailUrl;
   const exam = item.examName && item.examName !== "Unspecified" ? item.examName : meta.label;
   const learners = item.studentsEnrolled ?? item.totalPurchases ?? 0;
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const rated = (item.ratingsCount ?? item.reviewsCount ?? 0) > 0 && Number(item.rating) > 0;
+  const proof = learners >= 10 && { icon: "users" as const, label: `${learners.toLocaleString("en-IN")} ${kind === "note" ? "bought" : "joined"}`, highlight: true };
   const count =
     kind === "test"
-      ? item.totalTests && { icon: "layers" as const, label: `${item.totalTests} tests` }
+      ? item.totalTests && { icon: "layers" as const, label: plural(item.totalTests, "test", "tests") }
       : kind === "course"
-        ? item.totalLessons && { icon: "play-circle" as const, label: `${item.totalLessons} lessons` }
-        : item.pageCount && { icon: "file-text" as const, label: `${item.pageCount} pages` };
+        ? item.totalLessons && { icon: "play-circle" as const, label: plural(item.totalLessons, "lesson", "lessons") }
+        : item.pageCount && { icon: "file-text" as const, label: plural(item.pageCount, "page", "pages") };
 
   return (
     <TouchableOpacity
@@ -93,18 +95,19 @@ const HomeContentCard = ({
         </View>
         <View className="mt-2 mb-2.5 flex-row items-center h-4">
           <RatingInline rating={item.rating} count={item.ratingsCount ?? item.reviewsCount} small />
-          <View className={(item.ratingsCount ?? item.reviewsCount ?? 0) > 0 && Number(item.rating) > 0 ? "ml-2.5" : ""}>
+          <View className={rated ? "ml-2.5" : ""}>
             <FactStrip
               compact
               facts={[
-                count || null,
-                !count && learners > 0 && { icon: "users", label: learners.toLocaleString("en-IN") },
+                rated && proof ? proof : count || null,
+                !rated && proof,
+                !count && !proof && learners > 0 && { icon: "users", label: learners.toLocaleString("en-IN") },
               ]}
             />
           </View>
         </View>
         {fill ? <View className="flex-1" /> : null}
-        <OfferPrice price={price} listPrice={item.price} size="sm" reserveBadge />
+        <OfferPrice price={price} listPrice={listPrice} size="sm" reserveBadge />
       </View>
     </TouchableOpacity>
   );

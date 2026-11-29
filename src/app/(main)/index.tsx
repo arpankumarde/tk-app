@@ -8,7 +8,7 @@ import StudentVoices from "@/components/StudentVoices";
 import TeacherRailCard from "@/components/TeacherRailCard";
 import { themeColors } from "@/constants/theme";
 import { useNow } from "@/hooks/useNow";
-import { liveGet } from "@/utils/liveApi";
+import { loadLiveTeacherIds } from "@/utils/liveApi";
 import type { BundleListItem } from "@/types/bundle";
 import { useColorScheme } from "nativewind";
 import { useCallback, useEffect, useState } from "react";
@@ -78,28 +78,8 @@ const App = () => {
     }
   }, []);
 
-  // Who takes 1:1 classes or runs a live course, for the "Teaches live" tag on
-  // teacher cards. Neither list is part of /homepage/data, and a failure only
-  // hides the tag.
   const fetchLiveTeachers = useCallback(async () => {
-    const [tutors, courses] = await Promise.allSettled([
-      liveGet<{ teachers: { id: number; mentorshipEnabled?: boolean; trialFrom?: number | null }[] }>(
-        "experts/list?limit=48",
-      ),
-      liveGet<{ courses: { teacher?: { id: number } | null }[] }>("live-courses/list?limit=60"),
-    ]);
-    const ids = new Set<number>();
-    if (tutors.status === "fulfilled") {
-      for (const t of tutors.value.teachers ?? []) {
-        if (t.mentorshipEnabled && t.trialFrom != null) ids.add(t.id);
-      }
-    }
-    if (courses.status === "fulfilled") {
-      for (const c of courses.value.courses ?? []) {
-        if (c.teacher?.id != null) ids.add(c.teacher.id);
-      }
-    }
-    setLiveTeacherIds(ids);
+    setLiveTeacherIds(await loadLiveTeacherIds());
   }, []);
 
   useEffect(() => {

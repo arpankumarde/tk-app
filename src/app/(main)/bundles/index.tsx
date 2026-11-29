@@ -15,6 +15,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
@@ -40,8 +41,15 @@ const BundlesScreen = () => {
   const [showSortModal, setShowSortModal] = useState(false);
 
   // `searchInput` is what the user types; `search` is what has been submitted.
-  const [searchInput, setSearchInput] = useState("");
-  const [search, setSearch] = useState("");
+  const { q } = useLocalSearchParams<{ q?: string }>();
+  const [searchInput, setSearchInput] = useState(q ?? "");
+  const [search, setSearch] = useState(q ?? "");
+  const [lastQ, setLastQ] = useState(q);
+  if (q !== lastQ) {
+    setLastQ(q);
+    setSearchInput(q ?? "");
+    setSearch(q ?? "");
+  }
 
   const fetchBundles = useCallback(
     async (pageNum = 1) => {

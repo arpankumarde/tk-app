@@ -1,74 +1,59 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import Blob from "@/components/Blob";
+import { KindChip, RatingInline, TeacherLine } from "@/components/card/CardBits";
+import { paletteFor } from "@/components/card/ContentCover";
+import OfferPrice from "@/components/card/OfferPrice";
+import { KindTint, themeColors, tintColors, type ContentKind } from "@/constants/theme";
+import TeacherRailCard from "@/components/TeacherRailCard";
+import { loadLiveTeacherIds } from "@/utils/liveApi";
+import { effectivePricing, type PricedItem } from "@/utils/searchPricing";
+import Feather, { type FeatherIconName } from "@react-native-vector-icons/feather";
 import MaterialIcons from "@react-native-vector-icons/material-icons";
+import { router, useLocalSearchParams, type Href } from "expo-router";
+import * as SecureStore from "expo-secure-store";
+import { useColorScheme } from "nativewind";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  View,
+  Image,
+  Keyboard,
+  ScrollView,
+  StatusBar,
   Text,
   TextInput,
   TouchableOpacity,
-  ScrollView,
-  Image,
-  ActivityIndicator,
-  StatusBar,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Feather from "@react-native-vector-icons/feather";
-
-import { useLocalSearchParams, router } from "expo-router";
-import { useColorScheme } from "nativewind";
-import Placeholder from "@/constants/placeholder";
 
 const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
-const SEARCH_LIMIT = 8;
+const SEARCH_LIMIT = 10;
+const MIN_CHARS = 2;
+const DEBOUNCE_MS = 350;
+const RECENT_KEY = "recent_searches";
+const RECENT_MAX = 6;
+const SECTION_PREVIEW = 3;
+const THUMB = { width: 128, height: 72 };
 
-// ─── Type helpers ───────────────────────────────────────────────────────────
+type Kind = "test" | "note" | "course" | "bundle";
 
-interface CourseResult {
+type ContentResult = PricedItem & {
   id: number;
-  title: string;
   slug: string;
-  thumbnailUrl: string | null;
-  thumbnailImageUrl: string | null;
-  price: number;
-  level: string;
-  teacherName?: string;
-  teacherDisplayName: string;
-  teacherIsVerified: boolean;
-}
-
-interface TestResult {
-  id: number;
   title: string;
-  slug: string;
   thumbnailUrl: string | null;
-  price: number;
-  questionsCount: number;
-  durationMinutes: number;
-  teacherName: string;
-  teacherIsVerified: boolean;
-}
+  teacherName?: string | null;
+  teacherIsVerified?: boolean;
+  teacherAvatarUrl?: string | null;
+  teacherSlug?: string | null;
+  examName?: string | null;
+  category?: string | null;
+  rating?: number | null;
+  reviewsCount?: number | null;
+  ratingsCount?: number | null;
+  itemCount?: number | null;
+  pageCount?: number | null;
+};
 
-interface ProductResult {
-  id: number;
-  title: string;
-  slug: string;
-  thumbnailUrl: string | null;
-  price: number;
-  pageCount: number;
-  teacherName: string;
-  teacherIsVerified: boolean;
-}
-
-interface LiveTestResult {
-  id: number;
-  title: string;
-  slug: string;
-  thumbnailUrl: string | null;
-  price: number;
-  scheduledAt: string;
-  teacherName: string;
-}
-
-interface TeacherResult {
+type TeacherResult = {
   id: number;
   displayName: string;
   avatarUrl: string | null;
@@ -76,451 +61,766 @@ interface TeacherResult {
   isVerified: boolean;
   testCount: number;
   courseCount: number;
-  studentCount: number;
-}
+  resourceCount?: number;
+  followerCount?: number;
+  studentCount?: number;
+};
 
-interface SearchResults {
-  courses: CourseResult[];
-  tests: TestResult[];
-  products: ProductResult[];
-  liveTests: LiveTestResult[];
+type OrgResult = {
+  id: string;
+  name: string;
+  slug: string;
+  logoUrl: string | null;
+  location: string | null;
+  orgType?: string | null;
+};
+
+type Results = Record<Kind, ContentResult[]> & {
   teachers: TeacherResult[];
-}
+  organizations: OrgResult[];
+};
 
-// ─── Result Card Components ──────────────────────────────────────────────────
+type Tab = "all" | Kind | "educators";
 
-const ResultCard = ({
-  thumbnail,
-  fallback,
-  title,
-  subtitle,
-  badge,
-  price,
-  verified,
-  onPress,
-}: {
-  thumbnail: string | null;
-  fallback: string;
+const KINDS: {
+  kind: Kind;
   title: string;
-  subtitle: string;
-  badge?: string;
-  price: number;
-  verified?: boolean;
-  onPress: () => void;
-}) => {
+  tab: string;
+  tint: ContentKind;
+  href: (slug: string) => string;
+  listing: string;
+}[] = [
+  { kind: "test", title: "Mock tests", tab: "Mock tests", tint: "test", href: (s) => `/tests/${s}`, listing: "/tests" },
+  { kind: "note", title: "Study notes", tab: "Notes", tint: "note", href: (s) => `/product/${s}`, listing: "/shop" },
+  { kind: "course", title: "Courses", tab: "Courses", tint: "course", href: (s) => `/course/${s}`, listing: "/courses" },
+  { kind: "bundle", title: "Bundles", tab: "Bundles", tint: "bundle", href: (s) => `/bundles/${s}`, listing: "/bundles" },
+];
+
+const BROWSE: { label: string; icon: FeatherIconName; href: string; tint: ContentKind }[] = [
+  { label: "Mock tests", icon: "clipboard", href: "/tests", tint: "test" },
+  { label: "Study notes", icon: "book-open", href: "/shop", tint: "note" },
+  { label: "Live tests", icon: "radio", href: "/live", tint: "live" },
+  { label: "Courses", icon: "play-circle", href: "/courses", tint: "course" },
+  { label: "Bundles", icon: "package", href: "/bundles", tint: "bundle" },
+  { label: "1:1 classes", icon: "users", href: "/one-on-one", tint: "teacher" },
+];
+
+const hasContent = (t: TeacherResult) =>
+  (t.testCount || 0) + (t.courseCount || 0) + (t.resourceCount || 0) > 0;
+
+const readRecent = async (): Promise<string[]> => {
+  try {
+    const raw = await SecureStore.getItemAsync(RECENT_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeRecent = (list: string[]) => {
+  SecureStore.setItemAsync(RECENT_KEY, JSON.stringify(list)).catch(() => {});
+};
+
+const KIND_ICON: Record<ContentKind, FeatherIconName> = {
+  test: "clipboard",
+  note: "book-open",
+  course: "play-circle",
+  bundle: "package",
+  live: "radio",
+  teacher: "user",
+};
+
+// Stands in for a missing thumbnail at the same 16:9 size: the exam name on a pastel tile.
+const SearchCover = ({ kind, seed, text }: { kind: ContentKind; seed: number; text: string }) => {
   const { colorScheme } = useColorScheme();
-  const isDark = colorScheme === "dark";
+  const t = tintColors(paletteFor(seed), colorScheme);
+  return (
+    <View className="w-full h-full px-2 py-1.5 justify-between" style={{ backgroundColor: t.bg }}>
+      <View pointerEvents="none" style={{ position: "absolute", right: -22, bottom: -30 }}>
+        <Blob size={70} variant={seed} color={t.blob} />
+      </View>
+      <View
+        className="w-5 h-5 rounded-md items-center justify-center bg-white dark:bg-night-raised border"
+        style={{ borderColor: t.fg }}
+      >
+        <Feather name={KIND_ICON[kind]} size={11} color={t.fg} />
+      </View>
+      <Text numberOfLines={2} className="text-[12px] leading-[14px] font-extrabold pr-3" style={{ color: t.fg }}>
+        {text}
+      </Text>
+    </View>
+  );
+};
+
+// ─── Pieces ────────────────────────────────────────────────────────────────
+
+const Highlight = ({ text, query }: { text: string; query: string }) => {
+  const q = query.trim().toLowerCase();
+  const at = q ? text.toLowerCase().indexOf(q) : -1;
+  if (at < 0) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, at)}
+      <Text className="text-primary-deep dark:text-primary-light">{text.slice(at, at + q.length)}</Text>
+      {text.slice(at + q.length)}
+    </>
+  );
+};
+
+const ResultRow = ({
+  item,
+  kind,
+  query,
+  onOpen,
+}: {
+  item: ContentResult;
+  kind: Kind;
+  query: string;
+  onOpen: () => void;
+}) => {
+  const meta = KINDS.find((k) => k.kind === kind)!;
+  const { price, listPrice, teacherOffer } = effectivePricing(item);
+  const hasExam = !!item.examName && item.examName !== "Unspecified";
+  const exam =
+    item.examName && item.examName !== "Unspecified" ? item.examName : item.category || meta.tab;
+  const rated = Number(item.rating) > 0 && (item.reviewsCount ?? item.ratingsCount ?? 0) > 0;
+  const fact =
+    kind === "bundle" && item.itemCount
+      ? `${item.itemCount} items`
+      : kind === "note" && item.pageCount
+        ? `${item.pageCount} pages`
+        : null;
 
   return (
     <TouchableOpacity
-      onPress={onPress}
-      activeOpacity={0.8}
-      className="flex-row bg-white dark:bg-night-raised rounded-xl p-4 mb-3 border border-line dark:border-night-line shadow-sm"
+      onPress={onOpen}
+      activeOpacity={0.85}
+      className="flex-row bg-white dark:bg-night-raised rounded-2xl p-3 mb-3 border border-line dark:border-night-line"
     >
-      <Image
-        source={{ uri: thumbnail || fallback }}
-        className="w-28 aspect-video rounded-lg bg-sand dark:bg-night self-center"
-        resizeMode="cover"
-      />
-      <View className="flex-1 ml-3 justify-center">
-        <Text
-          className="text-ink dark:text-white font-extrabold text-sm leading-tight"
-          numberOfLines={2}
-        >
-          {title}
-        </Text>
-        <View className="flex-row items-center mt-1">
-          <Text
-            className="text-ink-soft dark:text-night-soft text-xs font-medium"
-            numberOfLines={1}
-          >
-            {subtitle}
-          </Text>
-          {verified && (
-            <MaterialIcons name="verified" size={13} color="#22C55E" style={{ marginLeft: 3 }} />
-          )}
+      <View
+        style={THUMB}
+        className="rounded-lg overflow-hidden border border-line dark:border-night-line"
+      >
+        {item.thumbnailUrl ? (
+          <Image source={{ uri: item.thumbnailUrl }} className="w-full h-full" resizeMode="cover" />
+        ) : (
+          <SearchCover kind={meta.tint} seed={item.id} text={hasExam ? (item.examName as string) : item.title} />
+        )}
+      </View>
+      <View className="flex-1 ml-3">
+        <View className="flex-row items-center mb-1">
+          <KindChip label={exam} tint={meta.tint} />
         </View>
-        <View className="flex-row items-center mt-1.5 gap-2">
-          {badge && (
-            <View className="bg-peach-tint dark:bg-peach-night px-2 py-0.5 rounded-md">
-              <Text className="text-primary-deep dark:text-primary-light text-[9px] font-extrabold uppercase tracking-wide">
-                {badge}
-              </Text>
-            </View>
-          )}
-          <Text
-            className={`font-extrabold text-sm text-mint dark:text-mint-light`}
-          >
-            {price === 0 ? "FREE" : `₹${price}`}
-          </Text>
+        <Text numberOfLines={2} className="text-sm leading-[18px] font-extrabold text-ink dark:text-white">
+          <Highlight text={item.title} query={query} />
+        </Text>
+        <View className="mt-1">
+          <TeacherLine name={item.teacherName} verified={item.teacherIsVerified} tint={meta.tint} small />
+        </View>
+        <View className="flex-row items-center mt-1">
+          <RatingInline rating={item.rating} count={item.reviewsCount ?? item.ratingsCount} small />
+          {fact ? (
+            <Text className={`text-[11px] font-semibold text-ink-soft dark:text-night-soft${rated ? " ml-2" : ""}`}>{fact}</Text>
+          ) : null}
+        </View>
+        <View className="flex-row items-end justify-between mt-2">
+          <OfferPrice price={price} listPrice={listPrice} size="sm" />
+          {teacherOffer ? (
+            <Text className="text-[10px] font-bold text-mint dark:text-mint-light mb-0.5">
+              Teacher offer
+            </Text>
+          ) : null}
         </View>
       </View>
-      <Feather
-        name="chevron-right"
-        size={18}
-        color={isDark ? "#4A5063" : "#A9B0C2"}
-        style={{ alignSelf: "center" }}
-      />
     </TouchableOpacity>
   );
 };
 
-const TeacherCard = ({
-  avatar,
+const EducatorRow = ({
   name,
+  avatar,
   verified,
-  testCount,
-  courseCount,
-  studentCount,
-  onPress,
+  detail,
+  kind,
+  onOpen,
 }: {
-  avatar: string | null;
   name: string;
-  verified: boolean;
-  testCount: number;
-  courseCount: number;
-  studentCount: number;
-  onPress: () => void;
+  avatar: string | null;
+  verified?: boolean;
+  detail: string;
+  kind: "teacher" | "org";
+  onOpen: () => void;
 }) => {
   const { colorScheme } = useColorScheme();
-  const isDark = colorScheme === "dark";
-
+  const c = tintColors(KindTint.teacher, colorScheme);
   return (
     <TouchableOpacity
-      onPress={onPress}
-      activeOpacity={0.8}
-      className="flex-row items-center bg-white dark:bg-night-raised rounded-xl p-4 mb-3 border border-line dark:border-night-line shadow-sm"
+      onPress={onOpen}
+      activeOpacity={0.85}
+      className="flex-row items-center bg-white dark:bg-night-raised rounded-2xl p-3 mb-3 border border-line dark:border-night-line"
     >
-      <Image
-        source={{
-          uri:
-            avatar ||
-            `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=1F5C63&color=fff`,
-        }}
-        className="w-16 h-16 rounded-full"
-        resizeMode="cover"
-      />
-      <View className="flex-1 ml-3 justify-center">
+      <View
+        className={`w-12 h-12 ${kind === "org" ? "rounded-xl" : "rounded-full"} overflow-hidden items-center justify-center`}
+        style={{ backgroundColor: c.bg }}
+      >
+        {avatar ? (
+          <Image source={{ uri: avatar }} className="w-full h-full" />
+        ) : (
+          <Feather name={kind === "org" ? "home" : "user"} size={20} color={c.fg} />
+        )}
+      </View>
+      <View className="flex-1 ml-3">
         <View className="flex-row items-center">
-          <Text
-            className="text-ink dark:text-white font-extrabold text-sm leading-tight flex-shrink"
-            numberOfLines={1}
-          >
+          <Text numberOfLines={1} className="text-sm font-extrabold text-ink dark:text-white flex-shrink">
             {name}
           </Text>
-          {verified && (
-            <MaterialIcons
-              name="verified"
-              size={13}
-              color="#22C55E"
-              style={{ marginLeft: 4 }}
-            />
-          )}
+          {verified ? (
+            <MaterialIcons name="verified" size={14} color="#1E6B4F" style={{ marginLeft: 4 }} />
+          ) : null}
         </View>
-        <View className="flex-row items-center mt-1.5 flex-wrap">
-          <View className="flex-row items-center mr-3">
-            <Feather name="file-text" size={11} color="#7C8396" />
-            <Text className="ml-1 text-ink-soft dark:text-night-soft text-[11px] font-bold">
-              {testCount} {testCount === 1 ? "Test" : "Tests"}
-            </Text>
-          </View>
-          <View className="flex-row items-center">
-            <Feather name="book-open" size={11} color="#7C8396" />
-            <Text className="ml-1 text-ink-soft dark:text-night-soft text-[11px] font-bold">
-              {courseCount} {courseCount === 1 ? "Course" : "Courses"}
-            </Text>
-          </View>
-        </View>
+        <Text numberOfLines={1} className="text-xs text-ink-soft dark:text-night-soft mt-0.5">
+          {detail}
+        </Text>
       </View>
-      <Feather
-        name="chevron-right"
-        size={18}
-        color={isDark ? "#4A5063" : "#A9B0C2"}
-        style={{ alignSelf: "center" }}
-      />
+      <Feather name="chevron-right" size={20} color={colorScheme === "dark" ? "#A9B0C2" : "#4A5063"} />
     </TouchableOpacity>
   );
 };
 
-const SectionHeader = ({ title, count }: { title: string; count: number }) => (
-  <View className="flex-row items-center mb-3 mt-6">
-    <Text className="text-lg font-extrabold text-ink dark:text-white flex-1">
-      {title}
-    </Text>
-    <View className="bg-peach-tint dark:bg-peach-night px-2.5 py-1 rounded-md">
-      <Text className="text-primary-deep dark:text-primary-light text-xs font-extrabold">{count}</Text>
-    </View>
+const SectionTitle = ({
+  title,
+  action,
+  onAction,
+}: {
+  title: string;
+  action?: string;
+  onAction?: () => void;
+}) => (
+  <View className="flex-row items-center justify-between mt-6 mb-3">
+    <Text className="text-lg font-extrabold text-ink dark:text-white">{title}</Text>
+    {action ? (
+      <TouchableOpacity onPress={onAction} hitSlop={8} className="flex-row items-center">
+        <Text className="text-sm font-bold text-primary-deep dark:text-primary-light mr-0.5">{action}</Text>
+        {action === "Clear" ? null : <Feather name="chevron-right" size={16} color="#3A9590" />}
+      </TouchableOpacity>
+    ) : null}
   </View>
 );
 
-// ─── Main Screen ─────────────────────────────────────────────────────────────
+const Chip = ({
+  label,
+  icon,
+  active,
+  onPress,
+  onRemove,
+}: {
+  label: string;
+  icon?: FeatherIconName;
+  active?: boolean;
+  onPress: () => void;
+  onRemove?: () => void;
+}) => {
+  const { colorScheme } = useColorScheme();
+  const soft = colorScheme === "dark" ? "#A9B0C2" : "#4A5063";
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      activeOpacity={0.8}
+      className={`flex-row items-center rounded-full px-3.5 py-2 mr-2 mb-2 border ${
+        active
+          ? "bg-primary-deep border-primary-deep"
+          : "bg-white dark:bg-night-raised border-line dark:border-night-line"
+      }`}
+    >
+      {icon ? <Feather name={icon} size={13} color={active ? "#FFFFFF" : soft} /> : null}
+      <Text
+        numberOfLines={1}
+        className={`text-[13px] font-bold ${icon ? "ml-1.5" : ""} ${
+          active ? "text-white" : "text-ink dark:text-white"
+        }`}
+      >
+        {label}
+      </Text>
+      {onRemove ? (
+        <TouchableOpacity onPress={onRemove} hitSlop={8} className="ml-1.5">
+          <Feather name="x" size={13} color={soft} />
+        </TouchableOpacity>
+      ) : null}
+    </TouchableOpacity>
+  );
+};
+
+const SkeletonRows = () => (
+  <View className="px-4 pt-4">
+    {[0, 1, 2, 3, 4].map((i) => (
+      <View
+        key={i}
+        className="flex-row bg-white dark:bg-night-raised rounded-2xl p-3 mb-3 border border-line dark:border-night-line"
+      >
+        <View style={THUMB} className="rounded-lg bg-sand dark:bg-night" />
+        <View className="flex-1 ml-3">
+          <View className="h-4 w-20 rounded-md bg-sand dark:bg-night" />
+          <View className="h-4 w-full rounded-md bg-sand dark:bg-night mt-2" />
+          <View className="h-4 w-2/3 rounded-md bg-sand dark:bg-night mt-1.5" />
+          <View className="h-5 w-16 rounded-md bg-sand dark:bg-night mt-3" />
+        </View>
+      </View>
+    ))}
+  </View>
+);
+
+// ─── Screen ────────────────────────────────────────────────────────────────
 
 const SearchScreen = () => {
-  const { q } = useLocalSearchParams<{ q: string }>();
+  const { q } = useLocalSearchParams<{ q?: string }>();
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === "dark";
+  const c = themeColors(colorScheme);
+  const soft = isDark ? "#A9B0C2" : "#4A5063";
 
   const [query, setQuery] = useState(q || "");
-  const [results, setResults] = useState<SearchResults | null>(null);
+  const [lastQ, setLastQ] = useState(q);
+  if (q !== lastQ) {
+    setLastQ(q);
+    setQuery(q || "");
+  }
+  const [searched, setSearched] = useState("");
+  const [results, setResults] = useState<Results | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+  const [tab, setTab] = useState<Tab>("all");
+  const [recent, setRecent] = useState<string[]>([]);
+  const [trending, setTrending] = useState<ContentResult[]>([]);
+  const [liveIds, setLiveIds] = useState<Set<number>>(new Set());
+  const requestId = useRef(0);
   const inputRef = useRef<TextInput>(null);
 
-  const totalResults = results
-    ? (results.courses?.length || 0) +
-      (results.tests?.length || 0) +
-      (results.products?.length || 0) +
-      (results.liveTests?.length || 0) +
-      (results.teachers?.length || 0)
-    : 0;
+  useEffect(() => {
+    readRecent().then(setRecent);
+    loadLiveTeacherIds().then(setLiveIds).catch(() => {});
+    fetch(`${BASE_URL}/_api/tests/list?sortBy=popular&page=1&limit=10`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        const payload = data?.json || data;
+        if (Array.isArray(payload?.tests)) setTrending(payload.tests);
+      })
+      .catch(() => {});
+  }, []);
 
-  const hasResults = totalResults > 0;
+  const remember = useCallback((term: string) => {
+    const t = term.trim();
+    if (t.length < MIN_CHARS) return;
+    setRecent((prev) => {
+      const next = [t, ...prev.filter((x) => x.toLowerCase() !== t.toLowerCase())].slice(0, RECENT_MAX);
+      writeRecent(next);
+      return next;
+    });
+  }, []);
 
-  const doSearch = useCallback(async (searchQuery: string) => {
-    const trimmed = searchQuery.trim();
-    if (!trimmed) {
+  const runSearch = useCallback(async (term: string) => {
+    const t = term.trim();
+    const id = ++requestId.current;
+    if (t.length < MIN_CHARS) {
       setResults(null);
+      setSearched("");
+      setLoading(false);
+      setError(false);
       return;
     }
+    setLoading(true);
+    setError(false);
     try {
-      setLoading(true);
-      setError(null);
-      const url = `${BASE_URL}/_api/homepage/search?q=${encodeURIComponent(trimmed)}&limit=${SEARCH_LIMIT}`;
-      const res = await fetch(url);
+      const res = await fetch(
+        `${BASE_URL}/_api/homepage/search?q=${encodeURIComponent(t)}&limit=${SEARCH_LIMIT}`,
+      );
+      if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
-      // console.log("[Search] response", url, JSON.stringify(data, null, 2));
-      const payload = data.json || data;
+      if (id !== requestId.current) return;
+      const p = data.json || data;
       setResults({
-        courses: payload.courses || [],
-        tests: payload.tests || [],
-        products: payload.products || payload.notes || [],
-        liveTests: payload.liveTests || payload.live || [],
-        teachers: payload.teachers || [],
+        test: p.tests || [],
+        note: p.products || [],
+        course: p.courses || [],
+        bundle: p.bundles || [],
+        teachers: (p.teachers || [])
+          .filter(hasContent)
+          .sort(
+            (a: TeacherResult, b: TeacherResult) =>
+              (b.followerCount || 0) + (b.resourceCount || 0) - ((a.followerCount || 0) + (a.resourceCount || 0)),
+          ),
+        organizations: p.organizations || [],
       });
-    } catch (err) {
-      console.error("Search error:", err);
-      setError("Something went wrong. Please try again.");
+      setSearched(t);
+      setTab("all");
+    } catch {
+      if (id === requestId.current) setError(true);
     } finally {
-      setLoading(false);
+      if (id === requestId.current) setLoading(false);
     }
   }, []);
 
-  // Trigger search on mount if q param provided
   useEffect(() => {
-    if (q) doSearch(q);
-  }, [q, doSearch]);
+    const timer = setTimeout(() => runSearch(query), query === (q || "") ? 0 : DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [query, q, runSearch]);
 
-  const handleSubmit = () => {
-    doSearch(query);
+  const searchFor = (term: string) => {
+    setQuery(term);
+    remember(term);
+    Keyboard.dismiss();
   };
+
+  const open = (href: string) => {
+    remember(searched || query);
+    router.push(href as Href);
+  };
+
+  const counts = useMemo(() => {
+    if (!results) return null;
+    const educators = results.teachers.length + results.organizations.length;
+    const byKind = Object.fromEntries(KINDS.map((k) => [k.kind, results[k.kind].length])) as Record<Kind, number>;
+    const total = KINDS.reduce((n, k) => n + byKind[k.kind], 0) + educators;
+    return { byKind, educators, total };
+  }, [results]);
+
+  const trendingExams = useMemo(() => {
+    const seen = new Set<string>();
+    for (const t of trending) {
+      const name = t.examName?.trim();
+      if (name && name !== "Unspecified") seen.add(name);
+    }
+    return [...seen].slice(0, 8);
+  }, [trending]);
+
+  const renderKind = (kind: Kind, limit?: number) => {
+    if (!results) return null;
+    const list = results[kind];
+    const meta = KINDS.find((k) => k.kind === kind)!;
+    const shown = limit ? list.slice(0, limit) : list;
+    return shown.map((item) => (
+      <ResultRow
+        key={`${kind}-${item.id}`}
+        item={item}
+        kind={kind}
+        query={searched}
+        onOpen={() => open(meta.href(item.slug))}
+      />
+    ));
+  };
+
+  // How many of the results belong to each teacher, so a card can say why it showed up.
+  const teacherMatches = useMemo(() => {
+    const bySlug = new Map<string, number>();
+    if (!results) return bySlug;
+    for (const k of KINDS) {
+      for (const item of results[k.kind]) {
+        if (item.teacherSlug) bySlug.set(item.teacherSlug, (bySlug.get(item.teacherSlug) || 0) + 1);
+      }
+    }
+    return bySlug;
+  }, [results]);
+
+  const teacherCard = (t: TeacherResult, fill: boolean) => {
+    const matches = teacherMatches.get(t.slug) || 0;
+    return (
+      <TeacherRailCard
+        key={`t-${t.id}`}
+        fill={fill}
+        teachesLive={liveIds.has(t.id)}
+        match={
+          matches > 0
+            ? `${matches} ${matches === 1 ? "item matches" : "items match"} "${searched}"`
+            : null
+        }
+        teacher={{ ...t, displayName: t.displayName.trim(), avatarUrl: t.avatarUrl ?? null }}
+      />
+    );
+  };
+
+  const orgRows = () =>
+    results?.organizations.map((o) => (
+      <EducatorRow
+        key={`o-${o.id}`}
+        name={o.name}
+        avatar={o.logoUrl}
+        kind="org"
+        detail={o.location || "Institute"}
+        onOpen={() => open(`/organisation/${o.slug}`)}
+      />
+    ));
+
+  // A search for a teacher by name puts their card first.
+  const teacherFirst =
+    !!results &&
+    searched.length > 0 &&
+    results.teachers.some((t) => t.displayName.toLowerCase().includes(searched.toLowerCase()));
+
+  const educatorRail = () =>
+    results && counts && counts.educators > 0 ? (
+      <View>
+        <SectionTitle
+          title="Educators"
+          action={results.organizations.length > 0 || results.teachers.length > 2 ? `See all ${counts.educators}` : undefined}
+          onAction={() => setTab("educators")}
+        />
+        {results.teachers.length === 1 ? (
+          teacherCard(results.teachers[0], true)
+        ) : results.teachers.length > 1 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            className="-mx-4"
+            contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}
+          >
+            {results.teachers.map((t) => teacherCard(t, false))}
+          </ScrollView>
+        ) : (
+          orgRows()
+        )}
+      </View>
+    ) : null;
+
+  const browseAll = (kind: Kind) => {
+    const meta = KINDS.find((k) => k.kind === kind)!;
+    return (
+      <TouchableOpacity
+        onPress={() => open(`${meta.listing}?q=${encodeURIComponent(searched)}`)}
+        activeOpacity={0.85}
+        className="flex-row items-center justify-center rounded-xl py-3.5 mt-1 bg-primary-tint dark:bg-primary-night border border-line dark:border-night-line"
+      >
+        <Text className="text-sm font-extrabold text-primary-deep dark:text-primary-light mr-1.5">
+          More {meta.title.toLowerCase()} for &quot;{searched}&quot;
+        </Text>
+        <Feather name="arrow-right" size={15} color={isDark ? "#86D0CA" : "#1F5C63"} />
+      </TouchableOpacity>
+    );
+  };
+
+  const trendingBlock = trending.length > 0 && (
+    <View>
+      <SectionTitle title="Popular with students" action="All tests" onAction={() => open("/tests")} />
+      {trending.slice(0, 5).map((t) => (
+        <ResultRow key={`trend-${t.id}`} item={t} kind="test" query="" onOpen={() => open(`/tests/${t.slug}`)} />
+      ))}
+    </View>
+  );
+
+  const examChips = trendingExams.length > 0 && (
+    <View>
+      <SectionTitle title="Popular exams" />
+      <View className="flex-row flex-wrap">
+        {trendingExams.map((e) => (
+          <Chip key={e} label={e} icon="trending-up" onPress={() => searchFor(e)} />
+        ))}
+      </View>
+    </View>
+  );
+
+  const tabs: { key: Tab; label: string; count: number }[] = counts
+    ? [
+        { key: "all" as Tab, label: "All", count: counts.total },
+        ...KINDS.map((k) => ({ key: k.kind as Tab, label: k.tab, count: counts.byKind[k.kind] })),
+        { key: "educators" as Tab, label: "Educators", count: counts.educators },
+      ].filter((t) => t.key === "all" || t.count > 0)
+    : [];
+
+  const idle = query.trim().length < MIN_CHARS;
 
   return (
     <SafeAreaView className="flex-1 bg-paper dark:bg-night" edges={["top"]}>
-      <StatusBar
-        barStyle={isDark ? "light-content" : "dark-content"}
-        backgroundColor={isDark ? "#151925" : "#FFFFFF"}
-      />
-      {/* Search Header */}
-      <View className="flex-row items-center px-4 py-3 border-b border-line dark:border-night-line gap-3">
+      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={c.page} />
+
+      <View className="flex-row items-center px-4 pt-3 pb-3 gap-3">
         <TouchableOpacity
           onPress={() => router.back()}
-          className="w-10 h-10 rounded-full bg-sand dark:bg-night-raised items-center justify-center"
+          className="w-11 h-11 rounded-full bg-sand dark:bg-night-raised items-center justify-center"
         >
-          <Feather name="chevron-left" size={20} color={isDark ? "#7C8396" : "#4A5063"} />
+          <Feather name="chevron-left" size={22} color={soft} />
         </TouchableOpacity>
-
-        <View className="flex-1 flex-row items-center bg-sand dark:bg-night-raised border border-line dark:border-night-line rounded-lg px-4 h-12">
+        <View className="flex-1 flex-row items-center bg-white dark:bg-night-raised border border-line dark:border-night-line rounded-full px-4 h-12">
+          <Feather name="search" size={17} color={soft} />
           <TextInput
             ref={inputRef}
             value={query}
             onChangeText={setQuery}
-            onSubmitEditing={handleSubmit}
-            placeholder="Search courses, tests, notes..."
-            placeholderTextColor={isDark ? "#4A5063" : "#7C8396"}
-            className="flex-1 text-ink dark:text-white text-sm font-medium"
+            onSubmitEditing={() => remember(query)}
+            placeholder="Exam, subject or teacher"
+            placeholderTextColor={isDark ? "#7C8396" : "#7C8396"}
+            className="flex-1 ml-2.5 text-ink dark:text-white text-[15px] font-medium"
             returnKeyType="search"
+            autoCapitalize="none"
+            autoCorrect={false}
             autoFocus={!q}
           />
-          {query.length > 0 && (
+          {query.length > 0 ? (
             <TouchableOpacity
               onPress={() => {
                 setQuery("");
-                setResults(null);
+                inputRef.current?.focus();
               }}
+              hitSlop={10}
+              className="w-6 h-6 rounded-full bg-sand dark:bg-night items-center justify-center"
             >
-              <Feather name="x" size={16} color={isDark ? "#4A5063" : "#7C8396"} />
+              <Feather name="x" size={13} color={soft} />
             </TouchableOpacity>
-          )}
+          ) : null}
         </View>
-
-        <TouchableOpacity
-          onPress={handleSubmit}
-          className="bg-primary-deep px-4 h-10 rounded-lg items-center justify-center shadow-sm"
-        >
-          <Feather name="search" size={18} color="white" />
-        </TouchableOpacity>
       </View>
-      {/* Content */}
-      {loading ? (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color="#3A9590" />
-          <Text className="text-ink-soft dark:text-night-soft mt-4 font-medium text-sm">
-            Searching...
-          </Text>
+
+      {!idle && counts && counts.total > 0 && !loading ? (
+        <View className="border-b border-line dark:border-night-line">
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 6 }}
+            keyboardShouldPersistTaps="handled"
+          >
+            {tabs.map((t) => (
+              <Chip
+                key={t.key}
+                label={t.key === "all" ? `All ${t.count}` : `${t.label} ${t.count}`}
+                active={tab === t.key}
+                onPress={() => setTab(t.key)}
+              />
+            ))}
+          </ScrollView>
         </View>
+      ) : (
+        <View className="border-b border-line dark:border-night-line" />
+      )}
+
+      {idle ? (
+        <ScrollView
+          className="flex-1"
+          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40 }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {recent.length > 0 ? (
+            <View>
+              <SectionTitle
+                title="Recent searches"
+                action="Clear"
+                onAction={() => {
+                  setRecent([]);
+                  writeRecent([]);
+                }}
+              />
+              <View className="flex-row flex-wrap">
+                {recent.map((r) => (
+                  <Chip
+                    key={r}
+                    label={r}
+                    icon="clock"
+                    onPress={() => searchFor(r)}
+                    onRemove={() =>
+                      setRecent((prev) => {
+                        const next = prev.filter((x) => x !== r);
+                        writeRecent(next);
+                        return next;
+                      })
+                    }
+                  />
+                ))}
+              </View>
+            </View>
+          ) : null}
+
+          {examChips}
+
+          <SectionTitle title="Browse" />
+          <View className="flex-row flex-wrap" style={{ gap: 10 }}>
+            {BROWSE.map((b) => {
+              const t = tintColors(KindTint[b.tint], colorScheme);
+              return (
+                <TouchableOpacity
+                  key={b.href}
+                  onPress={() => router.push(b.href as Href)}
+                  activeOpacity={0.85}
+                  style={{ flexBasis: "30%", flexGrow: 1, backgroundColor: t.bg }}
+                  className="rounded-2xl py-4 items-center"
+                >
+                  <Feather name={b.icon} size={20} color={t.fg} />
+                  <Text className="text-xs font-extrabold mt-2" style={{ color: t.fg }}>
+                    {b.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {trendingBlock}
+        </ScrollView>
+      ) : loading && !results ? (
+        <SkeletonRows />
       ) : error ? (
         <View className="flex-1 items-center justify-center px-8">
-          <Feather name="wifi-off" size={48} color={isDark ? "#2F3546" : "#E3E5EB"} />
-          <Text className="text-ink dark:text-white font-extrabold text-xl mt-4 mb-2">
-            Search Failed
+          <Feather name="wifi-off" size={40} color={soft} />
+          <Text className="text-ink dark:text-white font-extrabold text-lg mt-4 mb-1">
+            Could not search right now
           </Text>
           <Text className="text-ink-soft dark:text-night-soft text-center text-sm mb-6">
-            {error}
+            Check your connection and try again.
           </Text>
-          <TouchableOpacity
-            onPress={handleSubmit}
-            className="bg-primary-deep px-6 py-3 rounded-lg"
-          >
-            <Text className="text-white font-extrabold">Retry</Text>
+          <TouchableOpacity onPress={() => runSearch(query)} className="bg-primary-deep px-6 py-3 rounded-xl">
+            <Text className="text-white font-extrabold">Try again</Text>
           </TouchableOpacity>
         </View>
-      ) : results === null ? (
-        /* Empty / initial state */
-        (<View className="flex-1 items-center justify-center px-8">
-          <View className="w-24 h-24 rounded-full bg-peach-tint dark:bg-peach-night items-center justify-center mb-6">
-            <Feather name="search" size={40} color="#3A9590" />
-          </View>
-          <Text className="w-full text-ink dark:text-white font-extrabold text-2xl mb-2 text-center">
-            Search Everything
-          </Text>
-          <Text className="text-ink-soft dark:text-night-soft text-center text-sm leading-6">
-            Find courses, mock tests, study notes, and live exams all in one place.
-          </Text>
-        </View>)
-      ) : !hasResults ? (
-        /* No results */
-        (<View className="flex-1 items-center justify-center px-8">
-          <View className="w-24 h-24 rounded-full bg-sand dark:bg-night-raised items-center justify-center mb-6">
-            <Feather name="inbox" size={40} color={isDark ? "#2F3546" : "#A9B0C2"} />
-          </View>
-          <Text className="w-full text-ink dark:text-white font-extrabold text-xl mb-2 text-center">
-            No Results Found
-          </Text>
-          <Text className="text-ink-soft dark:text-night-soft text-center text-sm">
-            Try different keywords or check your spelling.
-          </Text>
-        </View>)
-      ) : (
-        /* Results */
-        (<ScrollView
-          className="flex-1 px-5"
-          showsVerticalScrollIndicator={false}
+      ) : results && counts ? (
+        <ScrollView
+          className="flex-1"
+          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40 }}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+          style={{ opacity: loading ? 0.6 : 1 }}
         >
-          {/* Summary */}
-          <View className="flex-row items-center justify-between pt-5 pb-2">
-            <Text className="text-ink-soft dark:text-night-soft text-sm font-medium">
-              <Text className="text-ink dark:text-white font-extrabold">{totalResults} </Text>
-              results for{" "}
-              <Text className="text-primary-deep dark:text-primary-light font-extrabold">{`"${query}"`}</Text>
-            </Text>
-          </View>
-          {/* Teachers */}
-          {results.teachers.length > 0 && (
+          {counts.total === 0 ? (
             <View>
-              <SectionHeader title="Teachers" count={results.teachers.length} />
-              {results.teachers.map((tch) => (
-                <TeacherCard
-                  key={`teacher-${tch.id}`}
-                  avatar={tch.avatarUrl}
-                  name={tch.displayName}
-                  verified={tch.isVerified}
-                  testCount={tch.testCount}
-                  courseCount={tch.courseCount}
-                  studentCount={tch.studentCount}
-                  onPress={() => router.push(`/expert/${tch.slug}` as any)}
-                />
+              <View className="items-center pt-10 pb-2 px-6">
+                <View className="w-16 h-16 rounded-full bg-sand dark:bg-night-raised items-center justify-center mb-4">
+                  <Feather name="search" size={26} color={soft} />
+                </View>
+                <Text className="text-ink dark:text-white font-extrabold text-lg text-center">
+                  No matches for &quot;{searched}&quot;
+                </Text>
+                <Text className="text-ink-soft dark:text-night-soft text-center text-sm mt-1">
+                  Try the exam name, like &quot;SSC CGL&quot;, or a shorter word.
+                </Text>
+              </View>
+              {examChips}
+              {trendingBlock}
+            </View>
+          ) : tab === "all" ? (
+            <View>
+              {teacherFirst ? educatorRail() : null}
+              {KINDS.filter((k) => counts.byKind[k.kind] > 0).map((k, i) => (
+                <View key={k.kind}>
+                  <SectionTitle
+                    title={k.title}
+                    action={counts.byKind[k.kind] > SECTION_PREVIEW ? `See all ${counts.byKind[k.kind]}` : undefined}
+                    onAction={() => setTab(k.kind)}
+                  />
+                  {renderKind(k.kind, SECTION_PREVIEW)}
+                  {i === 0 && !teacherFirst ? educatorRail() : null}
+                </View>
               ))}
+              {!teacherFirst && KINDS.every((k) => counts.byKind[k.kind] === 0) ? educatorRail() : null}
+            </View>
+          ) : tab === "educators" ? (
+            <View className="pt-4" style={{ gap: 12 }}>
+              {results.teachers.map((t) => teacherCard(t, true))}
+              <View>{orgRows()}</View>
+            </View>
+          ) : (
+            <View className="pt-4">
+              {renderKind(tab)}
+              {browseAll(tab)}
             </View>
           )}
-          {/* Courses */}
-          {results.courses.length > 0 && (
-            <View>
-              <SectionHeader title="Courses" count={results.courses.length} />
-              {results.courses.map((c) => (
-                <ResultCard
-                  key={`course-${c.id}`}
-                  thumbnail={c.thumbnailUrl || c.thumbnailImageUrl}
-                  fallback={Placeholder.COURSE}
-                  title={c.title}
-                  subtitle={c.teacherName || c.teacherDisplayName || "Testkart Expert"}
-                  badge={c.level}
-                  price={c.price}
-                  verified={c.teacherIsVerified}
-                  onPress={() => router.push(`/course/${c.slug}` as any)}
-                />
-              ))}
-            </View>
-          )}
-          {/* Mock Tests */}
-          {results.tests.length > 0 && (
-            <View>
-              <SectionHeader title="Mock Tests" count={results.tests.length} />
-              {results.tests.map((t) => (
-                <ResultCard
-                  key={`test-${t.id}`}
-                  thumbnail={t.thumbnailUrl}
-                  fallback={Placeholder.TEST}
-                  title={t.title}
-                  subtitle={t.teacherName}
-                  badge={t.questionsCount ? `${t.questionsCount} Qs` : undefined}
-                  price={t.price}
-                  verified={t.teacherIsVerified}
-                  onPress={() => router.push(`/tests/${t.slug}` as any)}
-                />
-              ))}
-            </View>
-          )}
-          {/* Notes / Digital Products */}
-          {results.products.length > 0 && (
-            <View>
-              <SectionHeader title="Study Notes" count={results.products.length} />
-              {results.products.map((p) => (
-                <ResultCard
-                  key={`product-${p.id}`}
-                  thumbnail={p.thumbnailUrl}
-                  fallback={Placeholder.NOTE}
-                  title={p.title}
-                  subtitle={p.teacherName}
-                  badge={p.pageCount ? `${p.pageCount} pages` : undefined}
-                  price={p.price}
-                  verified={p.teacherIsVerified}
-                  onPress={() => router.push(`/product/${p.slug}` as any)}
-                />
-              ))}
-            </View>
-          )}
-          {/* Live Tests */}
-          {results.liveTests.length > 0 && (
-            <View>
-              <SectionHeader title="Live Tests" count={results.liveTests.length} />
-              {results.liveTests.map((l) => (
-                <ResultCard
-                  key={`live-${l.id}`}
-                  thumbnail={l.thumbnailUrl}
-                  fallback={Placeholder.LIVE}
-                  title={l.title}
-                  subtitle={l.teacherName}
-                  badge="LIVE"
-                  price={l.price}
-                  onPress={() => router.push(`/live/${l.slug}` as any)}
-                />
-              ))}
-            </View>
-          )}
-          <View className="h-20" />
-        </ScrollView>)
-      )}
+        </ScrollView>
+      ) : null}
     </SafeAreaView>
   );
 };

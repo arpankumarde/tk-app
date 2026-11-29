@@ -16,7 +16,7 @@ const KIND: Record<ContentKind, { icon: FeatherIconName; label: string }> = {
 
 const PALETTE: TintName[] = ["butter", "mint", "lavender", "peach", "sky", "rose"];
 
-const paletteFor = (seed: number | string) => {
+export const paletteFor = (seed: number | string) => {
   const n =
     typeof seed === "number"
       ? Math.abs(Math.trunc(seed))

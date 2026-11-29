@@ -18,6 +18,7 @@ interface TeacherItem {
   courseCount?: number;
   testCount?: number;
   productCount?: number;
+  resourceCount?: number;
   targetExams?: string[] | null;
   rating?: number | string | null;
   reviewsCount?: number | null;
@@ -43,9 +44,20 @@ const initialsOf = (name: string) =>
 // Google avatars come as 96px; ask for a size that stays sharp at 64dp.
 const sharpAvatar = (uri: string) => uri.replace(/=s\d+-c$/, "=s240-c");
 
-// A teacher on the home rail: who they are, whether they teach live, how many
-// follow them, how much their store holds, and one clear way in.
-const TeacherRailCard = ({ teacher, teachesLive = false }: { teacher: TeacherItem; teachesLive?: boolean }) => {
+// A teacher card for the home rail and search: who they are, whether they teach live,
+// how many follow them, how much their store holds, and one clear way in. `fill` takes
+// the full width instead of the rail width; `match` says why it showed up in a search.
+const TeacherRailCard = ({
+  teacher,
+  teachesLive = false,
+  fill = false,
+  match,
+}: {
+  teacher: TeacherItem;
+  teachesLive?: boolean;
+  fill?: boolean;
+  match?: string | null;
+}) => {
   const { colorScheme } = useColorScheme();
   const dark = colorScheme === "dark";
   const rose = tintColors("rose", colorScheme);
@@ -58,6 +70,7 @@ const TeacherRailCard = ({ teacher, teachesLive = false }: { teacher: TeacherIte
 
   const followers = Number(teacher.followerCount) || 0;
   const resources =
+    Number(teacher.resourceCount) ||
     (Number(teacher.testCount) || 0) + (Number(teacher.productCount) || 0) + (Number(teacher.courseCount) || 0);
   const reviews = Number(teacher.reviewsCount) || 0;
 
@@ -72,7 +85,7 @@ const TeacherRailCard = ({ teacher, teachesLive = false }: { teacher: TeacherIte
       activeOpacity={0.92}
       accessibilityRole="button"
       accessibilityLabel={`${teacher.displayName}, visit store`}
-      style={{ width: CARD_WIDTH }}
+      style={fill ? undefined : { width: CARD_WIDTH }}
       className="bg-white dark:bg-night-raised rounded-2xl p-4 border border-line dark:border-night-line"
     >
       <View className="flex-row items-center">
@@ -136,6 +149,15 @@ const TeacherRailCard = ({ teacher, teachesLive = false }: { teacher: TeacherIte
           </Text>
         ))}
       </Text>
+
+      {match ? (
+        <View className="mt-3 flex-row items-center rounded-lg px-2.5 py-1.5 bg-mint-tint dark:bg-mint-night">
+          <Feather name="check-circle" size={13} color={dark ? "#8FD3B6" : "#1E6B4F"} />
+          <Text numberOfLines={1} className="ml-1.5 flex-1 text-[12px] font-bold text-mint dark:text-mint-light">
+            {match}
+          </Text>
+        </View>
+      ) : null}
 
       <View className="mt-3.5 h-11 rounded-xl bg-primary-deep flex-row items-center justify-center">
         <Text className="text-white font-bold text-[15px]">Visit store</Text>

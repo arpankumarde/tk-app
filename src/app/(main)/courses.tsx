@@ -23,6 +23,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
@@ -449,7 +450,8 @@ const CourseScreen = () => {
   const isDark = colorScheme === "dark";
   const [loading, setLoading] = useState(true);
   const [courses, setCourses] = useState<any[]>([]);
-  const [sort, setSort] = useState("newest");
+  const { q } = useLocalSearchParams<{ q?: string }>();
+  const [sort, setSort] = useState("popular");
   const [showSortModal, setShowSortModal] = useState(false);
   const [showFilterSidebar, setShowFilterSidebar] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -457,7 +459,13 @@ const CourseScreen = () => {
   const [totalPages, setTotalPages] = useState(1);
 
   // Filter States (applied values only)
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(q ?? "");
+  const [lastQ, setLastQ] = useState(q);
+  if (q !== lastQ) {
+    setLastQ(q);
+    setSearchQuery(q ?? "");
+    setPage(1);
+  }
   const [selectedCategories, setSelectedCategories] = useState<string[]>([
     "All Categories",
   ]);
@@ -578,6 +586,24 @@ const CourseScreen = () => {
           </TouchableOpacity>
         </View>
 
+
+        {searchQuery.trim() ? (
+          <View className="px-5 mb-3 flex-row">
+            <TouchableOpacity
+              onPress={() => {
+                setSearchQuery("");
+                setPage(1);
+              }}
+              className="flex-row items-center rounded-full px-3.5 py-2 bg-primary-tint dark:bg-primary-night border border-line dark:border-night-line"
+            >
+              <Feather name="search" size={13} color="#3A9590" />
+              <Text className="mx-1.5 text-[13px] font-bold text-primary-deep dark:text-primary-light">
+                Results for &quot;{searchQuery.trim()}&quot;
+              </Text>
+              <Feather name="x" size={13} color="#3A9590" />
+            </TouchableOpacity>
+          </View>
+        ) : null}
         {/* Content */}
         {loading ? (
           <View className="py-20">

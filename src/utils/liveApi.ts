@@ -71,6 +71,29 @@ export const liveGet = <T>(path: string, token?: string | null) =>
 export const livePost = <T>(path: string, body: unknown, token: string) =>
   request<T>(path, { method: "POST", token, body });
 
+// Teachers who take 1:1 classes or run a live course, for the "Teaches live" tag.
+// Neither list is part of search or /homepage/data, and a failure only hides the tag.
+export const loadLiveTeacherIds = async () => {
+  const [tutors, courses] = await Promise.allSettled([
+    liveGet<{ teachers: { id: number; mentorshipEnabled?: boolean; trialFrom?: number | null }[] }>(
+      "experts/list?limit=48",
+    ),
+    liveGet<{ courses: { teacher?: { id: number } | null }[] }>("live-courses/list?limit=60"),
+  ]);
+  const ids = new Set<number>();
+  if (tutors.status === "fulfilled") {
+    for (const t of tutors.value.teachers ?? []) {
+      if (t.mentorshipEnabled && t.trialFrom != null) ids.add(t.id);
+    }
+  }
+  if (courses.status === "fulfilled") {
+    for (const c of courses.value.courses ?? []) {
+      if (c.teacher?.id != null) ids.add(c.teacher.id);
+    }
+  }
+  return ids;
+};
+
 export const formatRupees = (amount: number) =>
   `₹${Number.isInteger(amount) ? amount : amount.toFixed(2)}`;
 
