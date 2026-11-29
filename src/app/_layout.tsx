@@ -1,4 +1,5 @@
 import ForceUpdate from "@/components/ForceUpdate";
+import UpdateAvailableSheet from "@/components/UpdateAvailableSheet";
 // Spin and Win is paused; restore this import and the launcher below to bring it back.
 // import SpinWinLauncher from "@/components/spin-win/SpinWinLauncher";
 import { AuthProvider } from "@/context/AuthContext";
@@ -52,6 +53,12 @@ export default function RootLayout() {
           <CartProvider>
             <PurchaseDetailsProvider>
               <Stack screenOptions={{ headerShown: false }} />
+              {forceUpdate?.available && (
+                <UpdateAvailableSheet
+                  latestVersion={forceUpdate.latestVersion}
+                  currentVersion={currentVersion}
+                />
+              )}
               {/* <SpinWinLauncher /> */}
             </PurchaseDetailsProvider>
           </CartProvider>

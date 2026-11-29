@@ -1,11 +1,6 @@
-import { View, Text, TouchableOpacity, Linking, Platform } from "react-native";
+import { View, Text, TouchableOpacity } from "react-native";
 import Feather from "@react-native-vector-icons/feather";
-import * as Application from "expo-application";
-
-const STORE_URL = Platform.select({
-  android: `https://play.google.com/store/apps/details?id=${Application.applicationId}`,
-  default: "https://testkart.in",
-});
+import { openStore } from "@/utils/openStore";
 
 export default function ForceUpdate({
   latestVersion,
@@ -14,10 +9,6 @@ export default function ForceUpdate({
   latestVersion: string;
   currentVersion: string;
 }) {
-  const handleUpdate = () => {
-    if (STORE_URL) Linking.openURL(STORE_URL);
-  };
-
   return (
     <View className="flex-1 bg-paper dark:bg-night">
       <View className="flex-1 items-center justify-center px-9">
@@ -41,7 +32,7 @@ export default function ForceUpdate({
         </View>
 
         <TouchableOpacity
-          onPress={handleUpdate}
+          onPress={openStore}
           activeOpacity={0.85}
           className="w-full rounded-xl bg-primary-deep py-[18px]"
         >
