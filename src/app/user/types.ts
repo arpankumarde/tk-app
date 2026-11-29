@@ -88,6 +88,8 @@ export interface PurchasedProductFile {
   fileSizeBytes: number | null;
   pageCount: number | null;
   orderIndex: number;
+  /** Its chapter in `sections`; null when the note has no chapters. */
+  sectionId?: number | null;
 }
 
 // Individual question (without sensitive fields)

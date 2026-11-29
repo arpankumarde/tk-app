@@ -3,6 +3,7 @@ import BottomTabs from "@/components/BottomTabs";
 import BundleCrossSell from "@/components/BundleCrossSell";
 import DetailHeader from "@/components/DetailHeader";
 import ReaderHeader from "@/components/ReaderHeader";
+import StudyNoteContents, { contentsSummary } from "@/components/StudyNoteContents";
 import StudyNotePreview, { type StudyNoteFileSummary } from "@/components/StudyNotePreview";
 import DetailHero from "@/components/detail/DetailHero";
 import DetailSection from "@/components/detail/DetailSection";
@@ -33,11 +34,11 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { clientHeaders } from "@/utils/clientHeaders";
+import { plural, type StudyNoteSection, type StudyNoteText } from "@/types/studyNotes";
 
 const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
-const FILES_PREVIEW = 4;
 
-type NoteFile = StudyNoteFileSummary & { previewPages?: number | null };
+type NoteFile = StudyNoteFileSummary & { sectionId?: number | null };
 
 interface Product {
   category: string;
@@ -69,7 +70,10 @@ interface Product {
   disclaimer: string | null;
   fileCount?: number;
   files?: NoteFile[];
+  sections?: StudyNoteSection[];
+  texts?: StudyNoteText[];
   isPurchased?: boolean;
+  allowDownload?: boolean;
 }
 
 interface ApiReview {
@@ -107,8 +111,8 @@ const ProductDetails = () => {
   const [loading, setLoading] = useState(true);
   const [related, setRelated] = useState<RelatedItem[]>([]);
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
-  const [showAllFiles, setShowAllFiles] = useState(false);
   const preview = useSecureModal("study-note-preview");
+  const [previewFileId, setPreviewFileId] = useState<number | undefined>();
   const [enrolling, setEnrolling] = useState(false);
   const [enrollResult, setEnrollResult] = useState<{
     visible: boolean;
@@ -121,6 +125,7 @@ const ProductDetails = () => {
   const buildShareUrl = useBuildShareUrl();
   const scrollRef = useRef<ScrollView>(null);
   const reviewsY = useRef(0);
+  const contentsY = useRef(0);
 
   const loadRelated = useCallback(async (productId: number) => {
     try {
@@ -251,6 +256,10 @@ const ProductDetails = () => {
   }
 
   const hasPreview = (product.previewPages ?? 0) > 0;
+  const sections = product.sections ?? [];
+  const texts = product.texts ?? [];
+  const hasChapters = sections.length > 0;
+  const previewTextCount = texts.filter((t) => t.isPreview).length;
   const price = Number(product.price) || 0;
   const salePrice =
     typeof product.discountPrice === "number" && product.discountPrice < price
@@ -259,11 +268,42 @@ const ProductDetails = () => {
   const isFree = salePrice === 0;
   const owned = !!product.isPurchased;
   const files = product.files ?? [];
-  const visibleFiles = showAllFiles ? files : files.slice(0, FILES_PREVIEW);
   const languageLabel =
     product.languages && product.languages.length > 0
       ? product.languages.join(", ")
       : product.language || "";
+
+  const openPreview = (fileId?: number) => {
+    setPreviewFileId(fileId);
+    preview.open();
+  };
+
+  const openFile = (file: NoteFile) => {
+    if (!owned) {
+      openPreview(file.id);
+      return;
+    }
+    router.push({
+      pathname: "/user/reader/[productId]",
+      params: {
+        productId: String(product.id),
+        ...(file.id > 0 ? { fileId: String(file.id) } : {}),
+        title: file.title || product.title,
+        ...(product.allowDownload ? { downloadable: "1" } : {}),
+      },
+    } as any);
+  };
+
+  const openText = (text: StudyNoteText) =>
+    router.push({
+      pathname: "/note-text",
+      params: {
+        productId: String(product.id),
+        textId: String(text.id),
+        title: text.title,
+        ...(owned ? {} : { preview: "1" }),
+      },
+    } as any);
 
   const ctaLabel = owned ? "Read now" : isFree ? (token ? "Get it free" : "Login to get it") : "Add to cart";
   const onCta = owned
@@ -312,12 +352,14 @@ const ProductDetails = () => {
           <View className="mx-5 mt-3 rounded-xl bg-butter-tint dark:bg-butter-night px-4 py-3 flex-row items-center">
             <Feather name="check-circle" size={18} color={kind.fg} />
             <Text className="ml-2 flex-1 text-sm font-bold" style={{ color: kind.fg }}>
-              You own these notes. Open them from My study notes.
+              {hasChapters
+                ? "You own these notes. Open any chapter below or from My study notes."
+                : "You own these notes. Open them from My study notes."}
             </Text>
           </View>
         ) : hasPreview ? (
           <TouchableOpacity
-            onPress={preview.open}
+            onPress={() => openPreview()}
             className="mx-5 mt-3 rounded-xl border border-butter-blob dark:border-night-line bg-butter-tint dark:bg-butter-night px-4 py-3 flex-row items-center"
           >
             <Feather name="eye" size={20} color={kind.fg} />
@@ -330,6 +372,22 @@ const ProductDetails = () => {
               </Text>
             </View>
             <Feather name="chevron-right" size={18} color={kind.fg} />
+          </TouchableOpacity>
+        ) : previewTextCount > 0 ? (
+          <TouchableOpacity
+            onPress={() => scrollRef.current?.scrollTo({ y: contentsY.current - 12, animated: true })}
+            className="mx-5 mt-3 rounded-xl border border-butter-blob dark:border-night-line bg-butter-tint dark:bg-butter-night px-4 py-3 flex-row items-center"
+          >
+            <Feather name="align-left" size={20} color={kind.fg} />
+            <View className="ml-3 flex-1">
+              <Text className="text-sm font-extrabold" style={{ color: kind.fg }}>
+                Read {plural(previewTextCount, "free text note")}
+              </Text>
+              <Text className="text-xs text-ink dark:text-night-soft mt-0.5">
+                See the quality before you buy
+              </Text>
+            </View>
+            <Feather name="chevron-down" size={18} color={kind.fg} />
           </TouchableOpacity>
         ) : null}
 
@@ -349,46 +407,22 @@ const ProductDetails = () => {
           />
         </View>
 
-        {files.length > 1 && (
-          <DetailSection title="What is inside" subtitle={`${files.length} files in this pack`}>
-            <View className="rounded-2xl border border-line dark:border-night-line overflow-hidden">
-              {visibleFiles.map((file, idx) => (
-                <View
-                  key={file.id}
-                  className={`bg-paper dark:bg-night-raised px-4 py-3 flex-row items-center ${idx !== visibleFiles.length - 1 ? "border-b border-line dark:border-night-line" : ""}`}
-                >
-                  <View
-                    className="w-8 h-8 rounded-lg items-center justify-center mr-3"
-                    style={{ backgroundColor: kind.bg }}
-                  >
-                    <Feather name="file-text" size={15} color={kind.fg} />
-                  </View>
-                  <View className="flex-1">
-                    <Text className="text-sm font-bold text-ink dark:text-white">{file.title}</Text>
-                    <Text className="text-xs text-ink-soft dark:text-night-soft mt-0.5">
-                      {[
-                        file.pageCount ? `${file.pageCount} pages` : null,
-                        formatFileSize(file.fileSizeBytes) || null,
-                        file.previewPages ? `${file.previewPages} free pages` : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </Text>
-                  </View>
-                </View>
-              ))}
-            </View>
-            {files.length > FILES_PREVIEW && (
-              <TouchableOpacity
-                onPress={() => setShowAllFiles((v) => !v)}
-                className="mt-3 h-11 rounded-xl border border-line dark:border-night-line items-center justify-center"
-              >
-                <Text className="text-sm font-bold text-ink dark:text-white">
-                  {showAllFiles ? "Show fewer files" : `Show all ${files.length} files`}
-                </Text>
-              </TouchableOpacity>
-            )}
-          </DetailSection>
+        {files.length > 0 && (
+          <View onLayout={(e) => (contentsY.current = e.nativeEvent.layout.y)}>
+            <DetailSection
+              title={hasChapters ? "What is inside" : files.length > 1 ? "Files included" : "File included"}
+              subtitle={contentsSummary(files, sections, texts, owned)}
+            >
+              <StudyNoteContents
+                files={files}
+                sections={sections}
+                texts={texts}
+                owned={owned}
+                onOpenFile={openFile}
+                onOpenText={openText}
+              />
+            </DetailSection>
+          </View>
         )}
 
         {product.description ? (
@@ -486,7 +520,7 @@ const ProductDetails = () => {
         <View className="flex-row items-center">
           {hasPreview && !owned && (
             <TouchableOpacity
-              onPress={preview.open}
+              onPress={() => openPreview()}
               accessibilityLabel="Preview pages"
               className="h-12 w-12 rounded-xl border border-line dark:border-night-line items-center justify-center mr-2"
             >
@@ -511,7 +545,12 @@ const ProductDetails = () => {
       <Modal visible={preview.visible} animationType="slide" onRequestClose={preview.close}>
         <SafeAreaView edges={["top", "left", "right"]} className="flex-1 bg-white dark:bg-night-line">
           <ReaderHeader title={product.title} subtitle="Free preview" icon="x" onClose={preview.close} />
-          <StudyNotePreview productId={product.id} files={files} />
+          <StudyNotePreview
+            key={previewFileId ?? 0}
+            productId={product.id}
+            files={files}
+            initialFileId={previewFileId}
+          />
         </SafeAreaView>
       </Modal>
 

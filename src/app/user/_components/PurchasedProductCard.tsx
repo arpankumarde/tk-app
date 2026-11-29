@@ -13,6 +13,8 @@ import { router } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
 import { PurchasedProduct, PurchasedProductFile } from "../types";
 import { findSavedNote } from "@/utils/savedNotes";
+import StudyNoteContents from "@/components/StudyNoteContents";
+import type { StudyNoteSection, StudyNoteText } from "@/types/studyNotes";
 import NoteDownloadSheet from "./NoteDownloadSheet";
 
 const formatFileSize = (bytes: number | null) => {
@@ -44,6 +46,10 @@ const PurchasedProductCard = ({ product }: PurchasedProductCardProps) => {
   const [filesModalVisible, setFilesModalVisible] = useState(false);
   const [files, setFiles] = useState<PurchasedProductFile[]>([]);
   const [filesLoading, setFilesLoading] = useState(false);
+  const [contentsLoaded, setContentsLoaded] = useState(false);
+  const [sections, setSections] = useState<StudyNoteSection[]>([]);
+  const [texts, setTexts] = useState<StudyNoteText[]>([]);
+  const hasChapters = sections.length > 0;
   const [downloadTarget, setDownloadTarget] = useState<DownloadTarget | null>(
     null,
   );
@@ -73,6 +79,18 @@ const PurchasedProductCard = ({ product }: PurchasedProductCardProps) => {
     } as any);
   };
 
+  const openText = (text: StudyNoteText) => {
+    setFilesModalVisible(false);
+    router.push({
+      pathname: "/note-text",
+      params: {
+        productId: String(product.productId),
+        textId: String(text.id),
+        title: text.title,
+      },
+    } as any);
+  };
+
   const openDownload = (target: DownloadTarget) => {
     setFilesModalVisible(false);
     setDownloadTarget(target);
@@ -83,10 +101,19 @@ const PurchasedProductCard = ({ product }: PurchasedProductCardProps) => {
     setSaved(checkSaved(files));
   };
 
-  const openFilePicker = async () => {
-    if (!token) return;
-    setFilesModalVisible(true);
-    if (files.length > 0 || filesLoading) return;
+  // A plain single PDF opens straight in the reader. Notes with several PDFs,
+  // chapters or text notes open the contents sheet.
+  const isPlainSingle = (list: PurchasedProductFile[], textCount: number, sectionCount: number) =>
+    list.length <= 1 && textCount === 0 && sectionCount === 0;
+
+  const openContents = async () => {
+    if (!token || filesLoading) return;
+    if (contentsLoaded) {
+      if (isPlainSingle(files, texts.length, sections.length)) openReader();
+      else setFilesModalVisible(true);
+      return;
+    }
+    if (hasMultipleFiles) setFilesModalVisible(true);
 
     try {
       setFilesLoading(true);
@@ -101,17 +128,28 @@ const PurchasedProductCard = ({ product }: PurchasedProductCardProps) => {
       const payload = data.json || data;
       const list: PurchasedProductFile[] = payload.files || [];
       list.sort((a, b) => a.orderIndex - b.orderIndex);
+      const nextSections: StudyNoteSection[] = payload.sections || [];
+      const nextTexts: StudyNoteText[] = payload.texts || [];
       setFiles(list);
+      setSections(nextSections);
+      setTexts(nextTexts);
+      setContentsLoaded(true);
       setSaved(checkSaved(list));
 
-      // If the product actually only has one file, skip the picker entirely.
-      if (list.length === 1) {
-        openReader(list[0].id, list[0].title);
+      if (isPlainSingle(list, nextTexts.length, nextSections.length)) {
+        if (list.length === 1 && hasMultipleFiles) openReader(list[0].id, list[0].title);
+        else openReader();
+      } else {
+        setFilesModalVisible(true);
       }
     } catch (error: any) {
       console.error("Files list error:", error?.message, error);
       setFilesModalVisible(false);
-      Alert.alert("Error", "Could not load the file list. Please try again.");
+      if (hasMultipleFiles) {
+        Alert.alert("Error", "Could not load the file list. Please try again.");
+      } else {
+        openReader();
+      }
     } finally {
       setFilesLoading(false);
     }
@@ -175,21 +213,22 @@ const PurchasedProductCard = ({ product }: PurchasedProductCardProps) => {
         <TouchableOpacity
           onPress={(e) => {
             e.stopPropagation();
-            if (hasMultipleFiles) {
-              openFilePicker();
-            } else {
-              openReader();
-            }
+            openContents();
           }}
+          disabled={filesLoading && !filesModalVisible}
           className="ml-2 bg-primary-deep px-4 h-10 rounded-full flex-row items-center"
         >
-          <Feather
-            name={hasMultipleFiles ? "folder" : "book-open"}
-            size={14}
-            color="#fff"
-          />
+          {filesLoading && !filesModalVisible ? (
+            <ActivityIndicator size="small" color="#fff" />
+          ) : (
+            <Feather
+              name={hasMultipleFiles || hasChapters ? "folder" : "book-open"}
+              size={14}
+              color="#fff"
+            />
+          )}
           <Text className="text-white font-semibold text-sm ml-1.5">
-            {hasMultipleFiles ? "Files" : "Read"}
+            {hasChapters ? "Open" : hasMultipleFiles ? "Files" : "Read"}
           </Text>
         </TouchableOpacity>
       </TouchableOpacity>
@@ -212,7 +251,7 @@ const PurchasedProductCard = ({ product }: PurchasedProductCardProps) => {
                   {product.title}
                 </Text>
                 <Text className="text-ink-soft dark:text-night-soft font-bold text-xs mt-0.5">
-                  Select a file to read
+                  {hasChapters ? "Pick a chapter to read" : "Select a file to read"}
                 </Text>
               </View>
               <TouchableOpacity
@@ -227,6 +266,42 @@ const PurchasedProductCard = ({ product }: PurchasedProductCardProps) => {
               <View className="py-16 items-center justify-center">
                 <ActivityIndicator color="#3A9590" size="large" />
               </View>
+            ) : hasChapters ? (
+              <ScrollView className="px-4 pt-3">
+                <StudyNoteContents
+                  files={files}
+                  sections={sections}
+                  texts={texts}
+                  owned
+                  onOpenFile={(file) => openReader(file.id, file.title)}
+                  onOpenText={openText}
+                  fileAction={
+                    allowDownload
+                      ? (file) => {
+                          const fileTitle = file.title || `File ${file.orderIndex + 1}`;
+                          const fileSaved = isSaved(file.id);
+                          return (
+                            <TouchableOpacity
+                              onPress={() =>
+                                openDownload({
+                                  fileId: file.id,
+                                  title: fileTitle,
+                                  sizeBytes: file.fileSizeBytes,
+                                })
+                              }
+                              accessibilityRole="button"
+                              accessibilityLabel={fileSaved ? "Saved on device" : "Save to device"}
+                              className="ml-2 h-8 w-8 items-center justify-center rounded-lg border border-primary bg-white dark:bg-night"
+                            >
+                              <Feather name={fileSaved ? "check" : "download"} size={14} color="#3A9590" />
+                            </TouchableOpacity>
+                          );
+                        }
+                      : undefined
+                  }
+                />
+                <View className="h-4" />
+              </ScrollView>
             ) : (
               <ScrollView className="px-4 pt-3">
                 {files.map((file) => {

@@ -13,6 +13,8 @@ export interface StudyNoteFileSummary {
   pageCount: number | null;
   fileSizeBytes: number | null;
   orderIndex: number;
+  /** Free preview pages of this file; null when it has none, absent on older servers. */
+  previewPages?: number | null;
 }
 
 // shop/preview-page returns one server-rendered image per page, so the paid PDF
@@ -52,18 +54,25 @@ const fetchPreviewPage = async (
 /** Preview pages in the same reader as purchased notes, one scrolling document per file. */
 export default function StudyNotePreview({
   productId,
-  files,
+  files: allFiles,
+  initialFileId,
 }: {
   productId: number;
   files: StudyNoteFileSummary[];
+  /** Open at this file instead of the first one. */
+  initialFileId?: number;
 }) {
-  const [fileIndex, setFileIndex] = useState(0);
+  const withPreview = allFiles.filter((f) => f.previewPages === undefined || (f.previewPages ?? 0) > 0);
+  const files = withPreview.length > 0 ? withPreview : allFiles;
+  const [fileIndex, setFileIndex] = useState(() =>
+    Math.max(0, files.findIndex((f) => f.id === initialFileId)),
+  );
   const cache = useRef(new Map<string, Promise<DocumentPageImage>>());
 
   // The first file is the product's main file, which the endpoint previews when fileId is omitted.
   const selectedFile = files[fileIndex];
   const fileId =
-    fileIndex > 0 && selectedFile && selectedFile.id > 0
+    selectedFile && selectedFile !== allFiles[0] && selectedFile.id > 0
       ? selectedFile.id
       : undefined;
 
