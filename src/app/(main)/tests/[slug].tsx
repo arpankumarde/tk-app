@@ -11,6 +11,9 @@ import ExpandableRichText from "@/components/detail/ExpandableRichText";
 import GlanceGrid from "@/components/detail/GlanceGrid";
 import HowItWorks from "@/components/detail/HowItWorks";
 import PriceBar from "@/components/detail/PriceBar";
+import { AccessPlanPicker, AccessUntil } from "@/components/AccessPlanPicker";
+import { useItemAccessPlans } from "@/hooks/useItemAccessPlans";
+import { accessPlanDiscount, accessPlanPrice } from "@/types/accessPlans";
 import ReviewsSection, { type ReviewItem } from "@/components/detail/ReviewsSection";
 import TeacherCard from "@/components/detail/TeacherCard";
 import { useAuth } from "@/context/AuthContext";
@@ -144,6 +147,7 @@ const TestDetails = () => {
     message?: string;
   }>({ visible: false, success: false });
   const { addToCart, adding: addingToCart } = useAddToCart();
+  const accessPlans = useItemAccessPlans("mock_test", test?.id);
   const buildShareUrl = useBuildShareUrl();
   const now = useNow(60000);
   const scrollRef = useRef<ScrollView>(null);
@@ -294,10 +298,24 @@ const TestDetails = () => {
     );
   }
 
-  const actualPrice = test.discountPrice ?? test.price;
-  const isFree = actualPrice === 0;
+  const basePrice = test.discountPrice ?? test.price;
+  const isFree = basePrice === 0;
+  const plan = accessPlans.multiple ? accessPlans.plan : null;
+  const actualPrice = plan ? accessPlanPrice(plan) : basePrice;
   const isEnrolled = test.isEnrolled || enrolledTestIds.has(test.id);
-  const hasDiscount = typeof test.discountPrice === "number" && test.discountPrice < test.price;
+  const hasDiscount = plan
+    ? accessPlanDiscount(plan) !== null
+    : typeof test.discountPrice === "number" && test.discountPrice < test.price;
+  const listPrice = plan ? plan.price : test.price;
+
+  const buyPlan = async (planId: number | null | undefined) => {
+    const result = await addToCart(test.id, "test", planId);
+    if (result.success) {
+      router.push("/user/cart");
+    } else {
+      setEnrollResult({ visible: true, success: false, message: result.message });
+    }
+  };
 
   const totalQuestions = items.reduce((sum, t) => sum + t.totalQuestions, 0);
   const totalDuration = items.reduce((sum, t) => sum + t.durationMinutes, 0);
@@ -326,14 +344,7 @@ const TestDetails = () => {
       ? !user || !token
         ? () => router.push("/login")
         : handleFreeEnroll
-      : async () => {
-          const result = await addToCart(test.id, "test");
-          if (result.success) {
-            router.push("/user/cart");
-          } else {
-            setEnrollResult({ visible: true, success: false, message: result.message });
-          }
-        };
+      : () => buyPlan(accessPlans.planId);
 
   return (
     <SafeAreaView className="flex-1 bg-paper dark:bg-night" edges={["top"]}>
@@ -375,6 +386,17 @@ const TestDetails = () => {
             </Text>
           </View>
         )}
+
+        {isEnrolled && !isFree && (
+          <AccessUntil
+            access={accessPlans}
+            onExtend={buyPlan}
+            pending={addingToCart}
+            className="mx-5 mt-3"
+          />
+        )}
+
+        {!isEnrolled && !isFree && <AccessPlanPicker access={accessPlans} className="mx-5 mt-4" />}
 
         {!isEnrolled && !isFree && firstOpenFree && (
           <TouchableOpacity
@@ -629,7 +651,7 @@ const TestDetails = () => {
 
       <PriceBar
         price={actualPrice}
-        listPrice={hasDiscount ? test.price : null}
+        listPrice={hasDiscount ? listPrice : null}
         note={isEnrolled ? "Already enrolled" : `${test.totalTests || items.length} tests included`}
       >
         <TouchableOpacity

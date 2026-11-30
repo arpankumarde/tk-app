@@ -10,6 +10,9 @@ import ExpandableRichText from "@/components/detail/ExpandableRichText";
 import GlanceGrid from "@/components/detail/GlanceGrid";
 import HowItWorks from "@/components/detail/HowItWorks";
 import PriceBar from "@/components/detail/PriceBar";
+import { AccessPlanPicker, AccessUntil } from "@/components/AccessPlanPicker";
+import { useItemAccessPlans } from "@/hooks/useItemAccessPlans";
+import { accessPlanDiscount, accessPlanPrice } from "@/types/accessPlans";
 import RelatedRail, { type RelatedItem } from "@/components/detail/RelatedRail";
 import ReviewsSection, { type ReviewItem } from "@/components/detail/ReviewsSection";
 import TeacherCard from "@/components/detail/TeacherCard";
@@ -158,6 +161,7 @@ const CourseDetails = () => {
     message?: string;
   }>({ visible: false, success: false });
   const { addToCart, adding: addingToCart } = useAddToCart();
+  const accessPlans = useItemAccessPlans("course", course?.id);
   const buildShareUrl = useBuildShareUrl();
   const scrollRef = useRef<ScrollView>(null);
   const reviewsY = useRef(0);
@@ -329,8 +333,12 @@ const CourseDetails = () => {
 
   const price = Number(course.price) || 0;
   const discount = course.discountPrice == null ? null : Number(course.discountPrice);
-  const payPrice = discount !== null && discount < price ? discount : price;
-  const isFree = payPrice === 0;
+  const basePayPrice = discount !== null && discount < price ? discount : price;
+  const isFree = basePayPrice === 0;
+  const plan = accessPlans.multiple ? accessPlans.plan : null;
+  const payPrice = plan ? accessPlanPrice(plan) : basePayPrice;
+  const listPrice = plan ? (accessPlanDiscount(plan) !== null ? plan.price : null) : payPrice < price ? price : null;
+  const timeLimited = accessPlans.plans.some((p) => p.months !== null);
   const sections = course.sections || [];
   const allLessons = sections.flatMap((s) => s.lessons || []);
   const courseThumb = course.thumbnailImageUrl || course.thumbnailUrl;
@@ -358,19 +366,21 @@ const CourseDetails = () => {
       : course.language?.trim();
   const teacherName = course.teacher?.displayName || "Educator";
 
+  const buyPlan = async (planId: number | null | undefined) => {
+    const result = await addToCart(course.id, "course", planId);
+    if (result.success) {
+      router.push("/user/cart");
+    } else {
+      setEnrollResult({ visible: true, success: false, message: result.message });
+    }
+  };
+
   const ctaLabel = course.isEnrolled ? "Continue learning" : isFree ? "Enroll free" : "Buy now";
   const onCta = course.isEnrolled
     ? () => router.push({ pathname: "/user/courses/[id]", params: { id: String(course.id) } })
     : isFree
       ? handleFreeEnroll
-      : async () => {
-          const result = await addToCart(course.id, "course");
-          if (result.success) {
-            router.push("/user/cart");
-          } else {
-            setEnrollResult({ visible: true, success: false, message: result.message });
-          }
-        };
+      : () => buyPlan(accessPlans.planId);
 
   return (
     <SafeAreaView className="flex-1 bg-paper dark:bg-night" edges={["top"]}>
@@ -464,6 +474,19 @@ const CourseDetails = () => {
             <Feather name="chevron-right" size={18} color={kind.fg} />
           </TouchableOpacity>
         ) : null}
+
+        {course.isEnrolled && !isFree && (
+          <AccessUntil
+            access={accessPlans}
+            onExtend={buyPlan}
+            pending={addingToCart}
+            className="mx-5 mt-3"
+          />
+        )}
+
+        {!course.isEnrolled && !isFree && (
+          <AccessPlanPicker access={accessPlans} className="mx-5 mt-4" />
+        )}
 
         <View className="px-5 mt-6 mb-9">
           <GlanceGrid
@@ -592,10 +615,12 @@ const CourseDetails = () => {
             steps={[
               {
                 icon: "shopping-bag",
-                title: isFree ? "Enroll for free" : "Buy once",
+                title: isFree ? "Enroll for free" : timeLimited ? "Pick a period and buy" : "Buy once",
                 body: isFree
                   ? "Sign in and enroll. Every lesson unlocks right away."
-                  : "Add it to your cart and pay. Preview lessons are free to watch first.",
+                  : timeLimited
+                    ? "Choose how long you want access, then pay. Preview lessons are free to watch first."
+                    : "Add it to your cart and pay. Preview lessons are free to watch first.",
               },
               {
                 icon: "play-circle",
@@ -637,7 +662,7 @@ const CourseDetails = () => {
 
       <PriceBar
         price={payPrice}
-        listPrice={payPrice < price ? price : null}
+        listPrice={listPrice}
         note={course.isEnrolled ? "Already enrolled" : allLessons.length ? `${allLessons.length} lessons` : null}
       >
         <TouchableOpacity

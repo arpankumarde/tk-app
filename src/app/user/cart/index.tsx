@@ -33,6 +33,13 @@ import { buildPayuForm } from "@/utils/payuForm";
 import { paymentFailureMessage } from "@/utils/paymentFailure";
 import CashfreeCheckout, { type CashfreeOutcome } from "@/components/CashfreeCheckout";
 import type { CashfreeSession } from "@/types/live";
+import { useAddToCart } from "@/hooks/useAddToCart";
+import {
+  accessLengthLabel,
+  accessPlanPrice,
+  formatAccessDate,
+  planKey,
+} from "@/types/accessPlans";
 
 const Cart = () => {
   const { colorScheme } = useColorScheme();
@@ -57,6 +64,16 @@ const Cart = () => {
   const { summary: tcoins, refetch: refetchTcoins } = useTcoins(token);
   const [wantsTcoins, setWantsTcoins] = useState(false);
   const ensurePurchaseDetails = usePurchaseDetailsGate();
+  const { addToCart: setLinePlan } = useAddToCart();
+  const [switchingId, setSwitchingId] = useState<number | null>(null);
+
+  const handleSwitchPlan = async (item: CartItem, planId: number | null) => {
+    if (switchingId !== null || (item.accessPlanId ?? null) === planId) return;
+    setSwitchingId(item.id);
+    const result = await setLinePlan(item.resourceId, item.type, planId);
+    setSwitchingId(null);
+    if (!result.success) Alert.alert("Could not change the plan", result.message);
+  };
 
   const [promoExpanded, setPromoExpanded] = useState(false);
   const [promoCode, setPromoCode] = useState("");
@@ -437,6 +454,8 @@ const Cart = () => {
                   removing={removingId === item.id}
                   colorScheme={colorScheme}
                   promoEligible={eligibleItemKeys.includes(cartItemKey(item))}
+                  onSwitchPlan={(planId) => handleSwitchPlan(item, planId)}
+                  switching={switchingId === item.id}
                 />
               ))}
             </View>
@@ -882,92 +901,151 @@ const CartItemCard = ({
   removing,
   colorScheme,
   promoEligible,
+  onSwitchPlan,
+  switching,
 }: {
   item: CartItem;
   onRemove: () => void;
   removing: boolean;
   colorScheme: string | undefined;
   promoEligible: boolean;
+  onSwitchPlan: (planId: number | null) => void;
+  switching: boolean;
 }) => {
   const hasDiscount = item.originalPrice > item.price;
+  const softIcon = colorScheme === "dark" ? "#A9B0C2" : "#4A5063";
+  const currentKey = item.accessPlanId === null ? "main" : String(item.accessPlanId);
 
   return (
-    <View className="bg-white dark:bg-night-raised rounded-2xl p-4 mb-3 border border-line dark:border-night-line flex-row items-center">
-      {/* Thumbnail */}
-      <Image
-        source={{
-          uri:
-            item.thumbnailUrl && item.thumbnailUrl !== ""
-              ? item.thumbnailUrl
-              : item.type === "course"
-                ? Placeholder.COURSE
-                : item.type === "test"
-                  ? Placeholder.TEST
-                  : Placeholder.NOTE,
-        }}
-        className="w-28 aspect-video rounded-xl bg-sand dark:bg-night"
-        resizeMode="cover"
-      />
+    <View className="bg-white dark:bg-night-raised rounded-2xl p-4 mb-3 border border-line dark:border-night-line">
+      <View className="flex-row items-center">
+        {/* Thumbnail */}
+        <Image
+          source={{
+            uri:
+              item.thumbnailUrl && item.thumbnailUrl !== ""
+                ? item.thumbnailUrl
+                : item.type === "course"
+                  ? Placeholder.COURSE
+                  : item.type === "test"
+                    ? Placeholder.TEST
+                    : Placeholder.NOTE,
+          }}
+          className="w-28 aspect-video rounded-xl bg-sand dark:bg-night"
+          resizeMode="cover"
+        />
 
-      {/* Info */}
-      <View className="flex-1 ml-4 mr-2">
-        <Text
-          className="text-base font-extrabold text-ink dark:text-white leading-tight"
-          numberOfLines={2}
-        >
-          {item.title}
-        </Text>
-        {item.teacherName ? (
-          <Text className="text-sm text-ink-soft dark:text-night-soft mt-1 font-bold">
-            by {item.teacherName}
-          </Text>
-        ) : null}
-        {item.type === "digitalProduct" && (
-          <View className="mt-1.5 self-start rounded bg-sand dark:bg-night-line px-2 py-0.5">
-            <Text className="text-xs font-bold text-ink-soft dark:text-night-soft">
-              Study Notes
-            </Text>
-          </View>
-        )}
-        {promoEligible && (
-          <View className="mt-1.5 flex-row items-center self-start rounded-md border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-900/20 px-2 py-0.5">
-            <Feather name="tag" size={12} color="#16a34a" />
-            <Text className="ml-1 text-xs font-extrabold text-green-600 dark:text-green-400">
-              Offer Applied
-            </Text>
-          </View>
-        )}
-      </View>
-
-      {/* Price & Delete */}
-      <View className="items-end">
-        {removing ? (
-          <ActivityIndicator
-            size="small"
-            color={colorScheme === "dark" ? "#7C8396" : "#4A5063"}
-          />
-        ) : (
-          <TouchableOpacity
-            onPress={onRemove}
-            className="p-1.5 mb-2"
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        {/* Info */}
+        <View className="flex-1 ml-4 mr-2">
+          <Text
+            className="text-base font-extrabold text-ink dark:text-white leading-tight"
+            numberOfLines={2}
           >
-            <Feather
-              name="trash-2"
-              size={18}
+            {item.title}
+          </Text>
+          {item.teacherName ? (
+            <Text className="text-sm text-ink-soft dark:text-night-soft mt-1 font-bold">
+              by {item.teacherName}
+            </Text>
+          ) : null}
+          {item.type === "digitalProduct" && (
+            <View className="mt-1.5 self-start rounded bg-sand dark:bg-night-line px-2 py-0.5">
+              <Text className="text-xs font-bold text-ink-soft dark:text-night-soft">
+                Study Notes
+              </Text>
+            </View>
+          )}
+          {promoEligible && (
+            <View className="mt-1.5 flex-row items-center self-start rounded-md border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-900/20 px-2 py-0.5">
+              <Feather name="tag" size={12} color="#16a34a" />
+              <Text className="ml-1 text-xs font-extrabold text-green-600 dark:text-green-400">
+                Offer Applied
+              </Text>
+            </View>
+          )}
+        </View>
+
+        {/* Price & Delete */}
+        <View className="items-end">
+          {removing ? (
+            <ActivityIndicator
+              size="small"
               color={colorScheme === "dark" ? "#7C8396" : "#4A5063"}
             />
-          </TouchableOpacity>
-        )}
-        {hasDiscount && (
-          <Text className="text-sm text-ink-soft dark:text-night-soft line-through">
-            ₹{item.originalPrice.toFixed(2)}
+          ) : (
+            <TouchableOpacity
+              onPress={onRemove}
+              className="p-1.5 mb-2"
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Feather
+                name="trash-2"
+                size={18}
+                color={colorScheme === "dark" ? "#7C8396" : "#4A5063"}
+              />
+            </TouchableOpacity>
+          )}
+          {hasDiscount && (
+            <Text className="text-sm text-ink-soft dark:text-night-soft line-through">
+              ₹{item.originalPrice.toFixed(2)}
+            </Text>
+          )}
+          <Text className="text-lg font-extrabold text-ink dark:text-white">
+            ₹{item.price.toFixed(2)}
           </Text>
-        )}
-        <Text className="text-lg font-extrabold text-ink dark:text-white">
-          ₹{item.price.toFixed(2)}
-        </Text>
+        </View>
       </View>
+
+      {item.plans.length > 1 ? (
+        <View className="mt-3">
+          <View className="flex-row items-center mb-2">
+            <Text className="text-xs font-bold text-ink-soft dark:text-night-soft">Access period</Text>
+            {switching ? <ActivityIndicator size="small" color="#3A9590" className="ml-2" /> : null}
+          </View>
+          <View className="flex-row flex-wrap gap-2">
+            {item.plans.map((plan) => {
+              const checked = planKey(plan) === currentKey;
+              return (
+                <TouchableOpacity
+                  key={planKey(plan)}
+                  onPress={() => onSwitchPlan(plan.id)}
+                  disabled={switching}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked }}
+                  className={`rounded-full border px-3 py-1.5 ${
+                    checked
+                      ? "border-primary-deep bg-primary-tint dark:border-primary-light dark:bg-primary-night"
+                      : "border-line dark:border-night-line"
+                  }`}
+                >
+                  <Text
+                    className={`text-xs font-bold ${
+                      checked ? "text-primary-deep dark:text-primary-light" : "text-ink dark:text-white"
+                    }`}
+                  >
+                    {accessLengthLabel(plan.months)} - ₹{accessPlanPrice(plan).toFixed(2)}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+      ) : item.accessMonths !== null ? (
+        <View className="mt-3 flex-row items-center">
+          <Feather name="calendar" size={13} color={softIcon} />
+          <Text className="ml-1.5 text-xs font-semibold text-ink-soft dark:text-night-soft">
+            Access for {accessLengthLabel(item.accessMonths)}
+          </Text>
+        </View>
+      ) : null}
+      {item.renewsUntil ? (
+        <View className="mt-2 flex-row items-center">
+          <Feather name="calendar" size={13} color={softIcon} />
+          <Text className="ml-1.5 flex-1 text-xs text-ink-soft dark:text-night-soft">
+            Adds to your access, which runs until {formatAccessDate(item.renewsUntil)}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 };

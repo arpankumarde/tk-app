@@ -13,7 +13,11 @@ export const useAddToCart = () => {
   const router = useRouter();
   const [adding, setAdding] = useState(false);
 
-  const addToCart = async (itemId: number, type: CartItemType) => {
+  /**
+   * `accessPlanId` picks an access plan (null = the main plan). Left out, the
+   * server adds the main plan; on an item already in the cart it switches the plan.
+   */
+  const addToCart = async (itemId: number, type: CartItemType, accessPlanId?: number | null) => {
     if (!token) {
       router.push("/login" as any);
       return { success: false, message: "Please log in to add items to cart" };
@@ -28,7 +32,12 @@ export const useAddToCart = () => {
 
     try {
       setAdding(true);
-      const reqBody = { json: { [idKeyMap[type]]: itemId } };
+      const reqBody = {
+        json: {
+          [idKeyMap[type]]: itemId,
+          ...(accessPlanId !== undefined ? { accessPlanId } : {}),
+        },
+      };
 
       const response = await fetch(`${BASE_URL}/_api/cart/add`, {
         method: "POST",

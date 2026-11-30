@@ -3,12 +3,15 @@ import Feather from "@react-native-vector-icons/feather";
 import { router } from "expo-router";
 import { EnrolledCourse } from "../types";
 import Placeholder from "@/constants/placeholder";
+import { AccessEndsNote } from "@/components/AccessPlanPicker";
+import { useNow } from "@/hooks/useNow";
 
 interface EnrolledCourseCardProps {
   course: EnrolledCourse;
 }
 
 const EnrolledCourseCard = ({ course }: EnrolledCourseCardProps) => {
+  const now = useNow(60_000);
   return (
     <TouchableOpacity
       onPress={() =>
@@ -68,6 +71,11 @@ const EnrolledCourseCard = ({ course }: EnrolledCourseCardProps) => {
             {course.completedLessons}/{course.totalLessons} lessons
           </Text>
         )}
+        <AccessEndsNote
+          expiresAt={course.accessExpiresAt}
+          now={now}
+          onRenew={() => router.push({ pathname: "/course/[slug]", params: { slug: course.slug } } as any)}
+        />
       </View>
       <Feather
         name="chevron-right"

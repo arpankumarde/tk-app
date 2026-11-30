@@ -3,6 +3,8 @@ import type { EnrolledBundle } from "@/types/bundle";
 import Feather from "@react-native-vector-icons/feather";
 import { router } from "expo-router";
 import { Image, Text, TouchableOpacity, View } from "react-native";
+import { AccessEndsNote } from "@/components/AccessPlanPicker";
+import { useNow } from "@/hooks/useNow";
 
 interface EnrolledBundleCardProps {
   bundle: EnrolledBundle;
@@ -22,6 +24,7 @@ const formatDate = (value: string | null) => {
 };
 
 const EnrolledBundleCard = ({ bundle, expanded }: EnrolledBundleCardProps) => {
+  const now = useNow(60_000);
   const courses = bundle.courses || [];
   const tests = bundle.mockTests || [];
   const products = bundle.digitalProducts || [];
@@ -74,6 +77,11 @@ const EnrolledBundleCard = ({ bundle, expanded }: EnrolledBundleCardProps) => {
               </Text>
             )}
           </View>
+          <AccessEndsNote
+            expiresAt={bundle.accessExpiresAt}
+            now={now}
+            onRenew={() => router.push({ pathname: "/bundles/[slug]", params: { slug: bundle.slug } } as any)}
+          />
         </View>
 
         <Feather name="chevron-right" size={20} color="#A9B0C2" />

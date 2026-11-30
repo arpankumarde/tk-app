@@ -116,6 +116,8 @@ export interface EnrolledBundle {
   thumbnailUrl: string | null;
   teacherName: string;
   enrolledAt: string;
+  /** When access ends; null = no expiry. Sent by servers with access plans (04-12-2026). */
+  accessExpiresAt?: string | null;
   courses: EnrolledBundleCourse[];
   mockTests: EnrolledBundleTest[];
   digitalProducts: EnrolledBundleProduct[];

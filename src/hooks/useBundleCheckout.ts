@@ -47,8 +47,10 @@ const readError = (payload: any, fallback: string): string => {
  * `CashfreeCheckout`. Two ways in:
  *  - no promo code: `POST /_api/bundles/purchase` returns the PayU field set
  *    we post ourselves, or a Cashfree session.
- *  - promo code applied: `GET /_api/payment/payu/bundle-redirect`, the only
- *    endpoint that actually redeems a promo code against a bundle. It answers
+ *  - promo code applied, or an access plan other than the main one picked:
+ *    `GET /_api/payment/payu/bundle-redirect`, the only endpoint that redeems a
+ *    promo code against a bundle or takes a `planId` (`purchase` sells the
+ *    main plan only). It answers
  *    with an HTML page that opens PayU or Cashfree, so it is loaded in the
  *    WebView; Cashfree ends at `/_api/payment/cashfree/return?order_id=`.
  */
@@ -207,12 +209,24 @@ export const useBundleCheckout = () => {
     [token, invalidateSession],
   );
 
-  /** WebView source for the promo-aware checkout page. */
+  /**
+   * WebView source for the server checkout page. `planId` null or left out buys
+   * the main plan; `useTcoins` is ignored by the server when a promo code is set.
+   */
   const buildRedirectSource = useCallback(
-    (bundleId: number, promoCodeId?: number | null) => ({
+    (
+      bundleId: number,
+      promoCodeId?: number | null,
+      opts?: { planId?: number | null; useTcoins?: boolean },
+    ) => ({
       uri:
         `${BASE_URL}/_api/payment/payu/bundle-redirect?bundleId=${bundleId}` +
-        (promoCodeId != null ? `&promoCodeId=${promoCodeId}` : ""),
+        (promoCodeId != null
+          ? `&promoCodeId=${promoCodeId}`
+          : opts?.useTcoins
+            ? "&useTcoins=1"
+            : "") +
+        (opts?.planId != null ? `&planId=${opts.planId}` : ""),
       headers: token
         ? { Authorization: `Bearer ${token}`, ...clientHeaders() }
         : clientHeaders(),

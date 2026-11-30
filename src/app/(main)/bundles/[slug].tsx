@@ -11,6 +11,9 @@ import ExpandableRichText from "@/components/detail/ExpandableRichText";
 import GlanceGrid from "@/components/detail/GlanceGrid";
 import HowItWorks from "@/components/detail/HowItWorks";
 import PriceBar from "@/components/detail/PriceBar";
+import { AccessPlanPicker, AccessUntil } from "@/components/AccessPlanPicker";
+import { useItemAccessPlans } from "@/hooks/useItemAccessPlans";
+import { accessPlanDiscount, accessPlanPrice, type AccessState } from "@/types/accessPlans";
 import TeacherCard from "@/components/detail/TeacherCard";
 import { useAuth } from "@/context/AuthContext";
 import { usePurchaseDetailsGate } from "@/context/PurchaseDetailsContext";
@@ -118,10 +121,22 @@ const BundleDetailsScreen = () => {
   const [promoExpanded, setPromoExpanded] = useState(false);
   const [promoCode, setPromoCode] = useState("");
   const [promo, setPromo] = useState<PromoPreview | null>(null);
+  const accessPlans = useItemAccessPlans(
+    "course_bundle",
+    bundle && bundle.price > 0 ? bundle.id : null,
+  );
+  const planChoice = accessPlans.multiple ? accessPlans.plan : null;
+  const salePrice = bundle ? (planChoice ? accessPlanPrice(planChoice) : bundle.price) : 0;
+  // A promo was priced against the previous plan.
+  const choosePlan = (planId: number | null) => {
+    accessPlans.choose(planId);
+    setPromo(null);
+  };
+  const planAccess = { ...accessPlans, choose: choosePlan };
   const { summary: tcoins } = useTcoins(token);
   const [wantsTcoins, setWantsTcoins] = useState(false);
   const tcoinsUsed = bundle
-    ? tcoinsToSpend(tcoins, bundle.price, wantsTcoins, !!promo?.valid)
+    ? tcoinsToSpend(tcoins, salePrice, wantsTcoins, !!promo?.valid)
     : 0;
 
   const [checkoutSource, setCheckoutSource] = useState<CheckoutSource | null>(
@@ -135,6 +150,9 @@ const BundleDetailsScreen = () => {
   // The promo checkout page mints its own transaction, so we only hold a txnid
   // on the direct-purchase path.
   const txnidRef = useRef<string | null>(null);
+  // Set when the student already had (time-limited) access before this checkout:
+  // the enrolled list cannot tell a renewal apart, so the fallback compares end dates.
+  const priorAccessRef = useRef<AccessState | null>(null);
 
   const fetchBundle = useCallback(async () => {
     if (!slugStr) return;
@@ -169,13 +187,16 @@ const BundleDetailsScreen = () => {
     fetchBundle();
   }, [fetchBundle]);
 
+  const refreshAccess = accessPlans.refresh;
   const markEnrolled = useCallback(() => {
     setBundle((prev) => (prev ? { ...prev, isEnrolled: true } : prev));
-  }, []);
+    refreshAccess();
+  }, [refreshAccess]);
 
   const openCheckout = (source: CheckoutSource, txnid: string | null) => {
     finishingRef.current = false;
     txnidRef.current = txnid;
+    priorAccessRef.current = accessPlans.access.owned ? accessPlans.access : null;
     setCheckoutSource(source);
     setCheckoutVisible(true);
   };
@@ -231,10 +252,17 @@ const BundleDetailsScreen = () => {
     // bundle's own enrollment state there.
     if (!txnid) {
       setVerifying(true);
-      const access = bundle ? await checkItemAccess(bundle.id) : null;
+      const prior = priorAccessRef.current;
+      let paid: boolean;
+      if (prior) {
+        const fresh = await accessPlans.refresh();
+        paid = !!fresh?.active && (fresh.lifetime || fresh.expiresAt !== prior.expiresAt);
+      } else {
+        paid = !!(bundle && (await checkItemAccess(bundle.id)).enrolled);
+      }
       setVerifying(false);
 
-      if (access?.enrolled) {
+      if (paid) {
         markEnrolled();
         Alert.alert("Payment Successful", "Your bundle is ready!", [
           { text: "OK", onPress: goToMyBundles },
@@ -350,9 +378,14 @@ const BundleDetailsScreen = () => {
 
     if (bundle.price > 0 && !(await ensurePurchaseDetails())) return;
 
-    // A promo code can only be redeemed through the redirect checkout page.
-    if (promo?.valid && promo.promoCodeId != null) {
-      openCheckout(buildRedirectSource(bundle.id, promo.promoCodeId), null);
+    // A promo code or a non-main access plan only goes through the redirect checkout page.
+    const promoCodeId = promo?.valid ? promo.promoCodeId : null;
+    const planId = accessPlans.planId ?? null;
+    if (promoCodeId != null || planId != null) {
+      openCheckout(
+        buildRedirectSource(bundle.id, promoCodeId, { planId, useTcoins: tcoinsUsed > 0 }),
+        null,
+      );
       return;
     }
 
@@ -393,6 +426,12 @@ const BundleDetailsScreen = () => {
     );
   };
 
+  const handleRenew = async (planId: number | null) => {
+    if (!bundle || !token) return;
+    if (!(await ensurePurchaseDetails())) return;
+    openCheckout(buildRedirectSource(bundle.id, null, { planId }), null);
+  };
+
   const handleApplyPromo = async () => {
     if (!bundle || !promoCode.trim()) return;
     if (!token) {
@@ -401,7 +440,7 @@ const BundleDetailsScreen = () => {
     }
     const preview = await validatePromo(
       bundle.id,
-      bundle.price,
+      salePrice,
       promoCode.trim(),
     );
     setPromo(preview);
@@ -474,7 +513,7 @@ const BundleDetailsScreen = () => {
   const payable = Math.max(
     0,
     Math.round(
-      (bundle.price - (promo?.valid ? promo.discountAmount : 0) - tcoinsUsed) *
+      (salePrice - (promo?.valid ? promo.discountAmount : 0) - tcoinsUsed) *
         100,
     ) / 100,
   );
@@ -529,6 +568,19 @@ const BundleDetailsScreen = () => {
             </View>
           )}
 
+          {bundle.isEnrolled && !isFree && (
+            <AccessUntil
+              access={planAccess}
+              onExtend={handleRenew}
+              pending={busy}
+              className="mx-5 mt-3"
+            />
+          )}
+
+          {!bundle.isEnrolled && !isFree && (
+            <AccessPlanPicker access={planAccess} className="mx-5 mt-4" />
+          )}
+
           <View className="px-5 mt-6 mb-9">
             <GlanceGrid
               tint={KindTint.bundle}
@@ -544,7 +596,7 @@ const BundleDetailsScreen = () => {
           {!bundle.isEnrolled && !isFree && (
             <DetailSection title="Price">
               <View className="rounded-2xl border border-line dark:border-night-line bg-paper dark:bg-night-raised p-4">
-                {separately > bundle.price && (
+                {separately > salePrice && (
                   <View className="flex-row justify-between mb-2">
                     <Text className="text-sm text-ink-soft dark:text-night-soft">Bought separately</Text>
                     <Text className="text-sm text-ink-soft dark:text-night-soft line-through">
@@ -554,7 +606,7 @@ const BundleDetailsScreen = () => {
                 )}
                 <View className="flex-row justify-between mb-2">
                   <Text className="text-sm text-ink dark:text-white">Bundle price</Text>
-                  <Text className="text-sm font-bold text-ink dark:text-white">₹{formatInr(bundle.price)}</Text>
+                  <Text className="text-sm font-bold text-ink dark:text-white">₹{formatInr(salePrice)}</Text>
                 </View>
                 {promo?.valid && (
                   <View className="flex-row justify-between mb-2">
@@ -642,7 +694,7 @@ const BundleDetailsScreen = () => {
                     <View className="mt-4">
                       <TcoinsCheckoutOption
                         summary={tcoins}
-                        orderValue={bundle.price}
+                        orderValue={salePrice}
                         amountToPay={payable}
                         checked={wantsTcoins}
                         onToggle={() => setWantsTcoins((on) => !on)}
@@ -716,7 +768,11 @@ const BundleDetailsScreen = () => {
               steps={[
                 {
                   icon: "shopping-bag",
-                  title: isFree ? "Claim it free" : "Pay once for everything",
+                  title: isFree
+                    ? "Claim it free"
+                    : accessPlans.plans.some((p) => p.months !== null)
+                      ? "Pick a period and pay"
+                      : "Pay once for everything",
                   body: isFree
                     ? "Sign in and claim the bundle in one tap."
                     : "One payment unlocks every course, test series and note listed above.",
@@ -751,7 +807,17 @@ const BundleDetailsScreen = () => {
 
       <PriceBar
         price={isFree ? 0 : payable}
-        listPrice={isFree ? null : separately > payable ? separately : null}
+        listPrice={
+          isFree
+            ? null
+            : planChoice
+              ? accessPlanDiscount(planChoice) !== null && !promo?.valid && tcoinsUsed === 0
+                ? planChoice.price
+                : null
+              : separately > payable
+                ? separately
+                : null
+        }
         note={bundle.isEnrolled ? "You own this bundle" : `${items.length} items included`}
       >
         <TouchableOpacity
@@ -845,9 +911,10 @@ const BundleDetailsScreen = () => {
                 }
               }}
               onHttpError={({ nativeEvent }) => {
-                // The promo-aware checkout page is the web app's own route; if
-                // it won't accept our Bearer token there's no mobile path that
-                // redeems the code, so fall back to the plain price.
+                // The redirect checkout page is the web app's own route; if it
+                // won't accept our Bearer token there's no mobile path that
+                // redeems a promo code or sells another plan. With a promo,
+                // offer the plain price instead.
                 if (
                   !nativeEvent.url?.includes("/payu/bundle-redirect") ||
                   (nativeEvent.statusCode !== 401 &&
@@ -858,6 +925,13 @@ const BundleDetailsScreen = () => {
                 finishingRef.current = true;
                 setCheckoutVisible(false);
                 setCheckoutSource(null);
+                if (!promo?.valid) {
+                  Alert.alert(
+                    "Checkout Unavailable",
+                    "This checkout can't open in the app right now. Please try again in a while.",
+                  );
+                  return;
+                }
                 Alert.alert(
                   "Promo Code Unavailable",
                   "This promo code can't be applied from the app right now. Remove it to continue at the bundle price.",

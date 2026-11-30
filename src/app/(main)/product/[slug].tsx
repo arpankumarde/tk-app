@@ -12,6 +12,9 @@ import ExpandableRichText from "@/components/detail/ExpandableRichText";
 import GlanceGrid from "@/components/detail/GlanceGrid";
 import HowItWorks from "@/components/detail/HowItWorks";
 import PriceBar from "@/components/detail/PriceBar";
+import { AccessPlanPicker, AccessUntil } from "@/components/AccessPlanPicker";
+import { useItemAccessPlans } from "@/hooks/useItemAccessPlans";
+import { accessPlanDiscount, accessPlanPrice } from "@/types/accessPlans";
 import RelatedRail, { type RelatedItem } from "@/components/detail/RelatedRail";
 import ReviewsSection, { type ReviewItem } from "@/components/detail/ReviewsSection";
 import TeacherCard from "@/components/detail/TeacherCard";
@@ -122,6 +125,7 @@ const ProductDetails = () => {
   }>({ visible: false, success: false });
   const { user, token } = useAuth();
   const { addToCart, adding: addingToCart } = useAddToCart();
+  const accessPlans = useItemAccessPlans("digital_product", product?.id);
   const buildShareUrl = useBuildShareUrl();
   const scrollRef = useRef<ScrollView>(null);
   const reviewsY = useRef(0);
@@ -261,11 +265,15 @@ const ProductDetails = () => {
   const hasChapters = sections.length > 0;
   const previewTextCount = texts.filter((t) => t.isPreview).length;
   const price = Number(product.price) || 0;
-  const salePrice =
+  const baseSalePrice =
     typeof product.discountPrice === "number" && product.discountPrice < price
       ? product.discountPrice
       : price;
-  const isFree = salePrice === 0;
+  const isFree = baseSalePrice === 0;
+  const plan = accessPlans.multiple ? accessPlans.plan : null;
+  const salePrice = plan ? accessPlanPrice(plan) : baseSalePrice;
+  const listPrice = plan ? (accessPlanDiscount(plan) !== null ? plan.price : null) : salePrice < price ? price : null;
+  const timeLimited = accessPlans.plans.some((p) => p.months !== null);
   const owned = !!product.isPurchased;
   const files = product.files ?? [];
   const languageLabel =
@@ -305,19 +313,21 @@ const ProductDetails = () => {
       },
     } as any);
 
+  const buyPlan = async (planId: number | null | undefined) => {
+    const result = await addToCart(product.id, "digitalProduct", planId);
+    if (result.success) {
+      router.push("/user/cart");
+    } else {
+      setEnrollResult({ visible: true, success: false, message: result.message });
+    }
+  };
+
   const ctaLabel = owned ? "Read now" : isFree ? (token ? "Get it free" : "Login to get it") : "Add to cart";
   const onCta = owned
     ? () => router.push("/user/products")
     : isFree
       ? handleEnrollFree
-      : async () => {
-          const result = await addToCart(product.id, "digitalProduct");
-          if (result.success) {
-            router.push("/user/cart");
-          } else {
-            setEnrollResult({ visible: true, success: false, message: result.message });
-          }
-        };
+      : () => buyPlan(accessPlans.planId);
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-paper dark:bg-night">
@@ -390,6 +400,17 @@ const ProductDetails = () => {
             <Feather name="chevron-down" size={18} color={kind.fg} />
           </TouchableOpacity>
         ) : null}
+
+        {owned && !isFree && (
+          <AccessUntil
+            access={accessPlans}
+            onExtend={buyPlan}
+            pending={addingToCart}
+            className="mx-5 mt-3"
+          />
+        )}
+
+        {!owned && !isFree && <AccessPlanPicker access={accessPlans} className="mx-5 mt-4" />}
 
         <View className="px-5 mt-6 mb-9">
           <GlanceGrid
@@ -469,10 +490,12 @@ const ProductDetails = () => {
             steps={[
               {
                 icon: "shopping-bag",
-                title: isFree ? "Get it free" : "Buy once",
+                title: isFree ? "Get it free" : timeLimited ? "Pick a period and buy" : "Buy once",
                 body: isFree
                   ? "Sign in and add it to your library at no cost."
-                  : "Add it to your cart and pay. The preview pages are free to read first.",
+                  : timeLimited
+                    ? "Choose how long you want access, then pay. The preview pages are free to read first."
+                    : "Add it to your cart and pay. The preview pages are free to read first.",
               },
               {
                 icon: "book-open",
@@ -514,7 +537,7 @@ const ProductDetails = () => {
 
       <PriceBar
         price={salePrice}
-        listPrice={salePrice < price ? price : null}
+        listPrice={listPrice}
         note={owned ? "In your library" : product.pageCount ? `${product.pageCount} pages` : null}
       >
         <View className="flex-row items-center">

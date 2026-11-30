@@ -10,6 +10,7 @@ import { useAuth } from "./AuthContext";
 import { isAuthError } from "@/utils/authError";
 import { clientHeaders } from "@/utils/clientHeaders";
 import type { CashfreeSession } from "@/types/live";
+import { normalizePlan, type AccessPlan } from "@/types/accessPlans";
 
 const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
 
@@ -24,6 +25,14 @@ export interface CartItem {
   price: number;
   originalPrice: number;
   discount: number;
+  /** The access plan this line buys (null = the item's main plan); price is that plan's. */
+  accessPlanId: number | null;
+  /** null = No expiry. */
+  accessMonths: number | null;
+  /** Every plan the item offers, shortest first; empty when it has only its main plan. */
+  plans: AccessPlan[];
+  /** The current end of time-limited access the student already has; paying extends it. */
+  renewsUntil: string | null;
 }
 
 /** An automatic teacher offer. Checkout applies it by itself unless Tcoins are used. */
@@ -227,8 +236,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
         if (!response.ok) throw new Error("Failed to fetch cart");
 
         const items: CartItem[] = (payload?.items || []).map((item: any) => {
-          const originalPrice = item.price ?? 0;
-          const finalPrice = item.discountPrice ?? originalPrice;
+          const originalPrice = Number(item.price ?? 0);
+          const discountPrice = item.discountPrice == null ? null : Number(item.discountPrice);
+          const finalPrice =
+            discountPrice !== null && discountPrice < originalPrice ? discountPrice : originalPrice;
           return {
             id: item.cartItemId,
             resourceId:
@@ -241,6 +252,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
             price: finalPrice,
             originalPrice,
             discount: originalPrice - finalPrice,
+            accessPlanId: item.accessPlanId == null ? null : Number(item.accessPlanId),
+            accessMonths: item.accessMonths == null ? null : Number(item.accessMonths),
+            plans: Array.isArray(item.plans) ? item.plans.map(normalizePlan) : [],
+            renewsUntil: item.renewsUntil ? String(item.renewsUntil) : null,
           };
         });
 

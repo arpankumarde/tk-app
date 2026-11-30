@@ -10,6 +10,8 @@ export interface EnrolledCourse {
   totalLessons: number;
   completedLessons: number;
   lastAccessedAt: string | null;
+  /** When access ends; null = no expiry. Sent by servers with access plans (04-12-2026). */
+  accessExpiresAt?: string | null;
 }
 
 export interface EnrolledTest {
@@ -35,6 +37,8 @@ export interface EnrolledTest {
   completedItems?: number;
   progressPercentage?: number;
   averageScore?: number | string | null;
+  /** When access ends; null = no expiry. Sent by servers with access plans (04-12-2026). */
+  accessExpiresAt?: string | null;
   testItems?: {
     id: number;
     title: string;
@@ -78,6 +82,8 @@ export interface PurchasedProduct {
   fileCount?: number;
   /** The teacher lets buyers save this note's PDFs and open them elsewhere. */
   allowDownload?: boolean;
+  /** When access ends; null = no expiry. Sent by servers with access plans (04-12-2026). */
+  accessExpiresAt?: string | null;
 }
 
 // Public (purchase-verified) file metadata — no fileUrl/fileId exposed.

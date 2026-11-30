@@ -16,6 +16,8 @@ import { findSavedNote } from "@/utils/savedNotes";
 import StudyNoteContents from "@/components/StudyNoteContents";
 import type { StudyNoteSection, StudyNoteText } from "@/types/studyNotes";
 import NoteDownloadSheet from "./NoteDownloadSheet";
+import { AccessEndsNote } from "@/components/AccessPlanPicker";
+import { useNow } from "@/hooks/useNow";
 
 const formatFileSize = (bytes: number | null) => {
   if (!bytes) return null;
@@ -37,6 +39,7 @@ type DownloadTarget = {
 };
 
 const PurchasedProductCard = ({ product }: PurchasedProductCardProps) => {
+  const now = useNow(60_000);
   const { token, user } = useAuth();
   const userId = user?.id;
   const displayCategory = product.category?.trim() || "Notes";
@@ -190,6 +193,11 @@ const PurchasedProductCard = ({ product }: PurchasedProductCardProps) => {
               </View>
             )}
           </View>
+          <AccessEndsNote
+            expiresAt={product.accessExpiresAt}
+            now={now}
+            onRenew={() => router.push(`/(main)/product/${product.slug}` as any)}
+          />
         </View>
 
         {allowDownload && !hasMultipleFiles && (
