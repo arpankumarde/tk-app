@@ -16,8 +16,14 @@ export const useAddToCart = () => {
   /**
    * `accessPlanId` picks an access plan (null = the main plan). Left out, the
    * server adds the main plan; on an item already in the cart it switches the plan.
+   * `silent` refreshes the cart without its full-screen loading state.
    */
-  const addToCart = async (itemId: number, type: CartItemType, accessPlanId?: number | null) => {
+  const addToCart = async (
+    itemId: number,
+    type: CartItemType,
+    accessPlanId?: number | null,
+    opts?: { silent?: boolean },
+  ) => {
     if (!token) {
       router.push("/login" as any);
       return { success: false, message: "Please log in to add items to cart" };
@@ -59,7 +65,7 @@ export const useAddToCart = () => {
         };
       }
 
-      await refreshCart();
+      await refreshCart(opts?.silent);
 
       return {
         success: true,

@@ -59,6 +59,20 @@ const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
 type CheckoutSource =
   { html: string } | { uri: string; headers?: Record<string, string> };
 
+const PAYU_CALLBACK_URL = `${BASE_URL}/_api/payment/payu/callback`;
+const PAYU_HOST = /^https:\/\/([^/]+\.)?payu\.in\//;
+// Used only when PayU handed back and the callback page named no order.
+const ENROLMENT_CHECKS = 4;
+const ENROLMENT_CHECK_GAP_MS = 2500;
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** The order the PayU callback page names when it sends the browser back to the site. */
+const returnedOrderId = (url: string): number | null => {
+  const match = /[?&]order_id=(\d+)/.exec(url) ?? /\/order\/(\d+)/.exec(url);
+  return match ? Number(match[1]) : null;
+};
+
 const ITEM_META: Record<
   BundleItemType,
   { label: string; icon: "book-open" | "file-text" | "file"; tint: TintName }
@@ -112,6 +126,7 @@ const BundleDetailsScreen = () => {
     validatingPromo,
     buildRedirectSource,
     checkItemAccess,
+    findPendingOrder,
   } = useBundleCheckout();
 
   const [bundle, setBundle] = useState<BundleDetails | null>(null);
@@ -153,6 +168,10 @@ const BundleDetailsScreen = () => {
   // Set when the student already had (time-limited) access before this checkout:
   // the enrolled list cannot tell a renewal apart, so the fallback compares end dates.
   const priorAccessRef = useRef<AccessState | null>(null);
+  // PayU has posted its answer to the server callback in this checkout.
+  const callbackSeenRef = useRef(false);
+  // The checkout page went on to PayU (it can open Cashfree instead).
+  const payuOpenedRef = useRef(false);
 
   const fetchBundle = useCallback(async () => {
     if (!slugStr) return;
@@ -195,6 +214,8 @@ const BundleDetailsScreen = () => {
 
   const openCheckout = (source: CheckoutSource, txnid: string | null) => {
     finishingRef.current = false;
+    callbackSeenRef.current = false;
+    payuOpenedRef.current = false;
     txnidRef.current = txnid;
     priorAccessRef.current = accessPlans.access.owned ? accessPlans.access : null;
     setCheckoutSource(source);
@@ -236,29 +257,47 @@ const BundleDetailsScreen = () => {
     }
   };
 
+  /** Whether the bundle is paid for, read from the student's own access. */
+  const readPaid = async () => {
+    const prior = priorAccessRef.current;
+    if (prior) {
+      const fresh = await accessPlans.refresh();
+      return !!fresh?.active && (fresh.lifetime || fresh.expiresAt !== prior.expiresAt);
+    }
+    return !!(bundle && (await checkItemAccess(bundle.id)).enrolled);
+  };
+
   /**
-   * Fallback when no deep link comes back — either the user closed the WebView
+   * Fallback when no deep link comes back - either the user closed the WebView
    * or PayU landed on the server callback page. Verify against the API, exactly
-   * like the cart does.
+   * like the cart does. `orderId` is the order the callback page named, on the
+   * checkout page path, which has no txnid.
    */
-  const handleWebViewClose = async () => {
+  const handleWebViewClose = async (orderId: number | null = null) => {
     if (finishingRef.current) return;
     finishingRef.current = true;
     closeCheckout();
 
     const txnid = txnidRef.current;
+    const orderRef = txnid ? { txnid } : orderId != null ? { orderId } : null;
 
-    // The promo checkout page owns its transaction id, so fall back to the
-    // bundle's own enrollment state there.
-    if (!txnid) {
+    // The checkout page owns its transaction, so with no order named there is
+    // only the bundle's own enrollment state to read. After PayU has handed
+    // back the server may still be finishing the order, so read it a few times.
+    if (!orderRef) {
       setVerifying(true);
-      const prior = priorAccessRef.current;
-      let paid: boolean;
-      if (prior) {
-        const fresh = await accessPlans.refresh();
-        paid = !!fresh?.active && (fresh.lifetime || fresh.expiresAt !== prior.expiresAt);
-      } else {
-        paid = !!(bundle && (await checkItemAccess(bundle.id)).enrolled);
+      // PayU's answer may never have reached the server (the sheet closed
+      // after a UPI payment made in another app, say), and nothing else
+      // completes a PayU order. Verifying the page's order does, if it is paid.
+      if (payuOpenedRef.current && bundle) {
+        const pendingId = await findPendingOrder(bundle.title);
+        if (pendingId != null) await verifyPayment({ orderId: pendingId });
+      }
+      const checks = callbackSeenRef.current ? ENROLMENT_CHECKS : 1;
+      let paid = false;
+      for (let i = 0; i < checks && !paid; i++) {
+        if (i > 0) await wait(ENROLMENT_CHECK_GAP_MS);
+        paid = await readPaid();
       }
       setVerifying(false);
 
@@ -277,7 +316,7 @@ const BundleDetailsScreen = () => {
     }
 
     setVerifying(true);
-    const result = await verifyPayment({ txnid });
+    const result = await verifyPayment(orderRef);
     setVerifying(false);
 
     if (result.orderStatus === "completed") {
@@ -851,12 +890,12 @@ const BundleDetailsScreen = () => {
         <Modal
           visible={checkoutVisible}
           animationType="slide"
-          onRequestClose={handleWebViewClose}
+          onRequestClose={() => handleWebViewClose()}
         >
           <SafeAreaView className="flex-1 bg-paper dark:bg-night">
             <View className="flex-row items-center px-4 py-3 border-b border-line dark:border-night-line">
               <TouchableOpacity
-                onPress={handleWebViewClose}
+                onPress={() => handleWebViewClose()}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
                 <Feather
@@ -900,14 +939,26 @@ const BundleDetailsScreen = () => {
               }}
               onNavigationStateChange={(navState) => {
                 // Bundle purchases don't carry a deep link back, so PayU lands
-                // on the server callback instead — that's the end of the
-                // payment leg, verify from there.
-                if (
-                  navState.url?.startsWith(
-                    `${BASE_URL}/_api/payment/payu/callback`,
-                  )
+                // on the server callback instead - that's the end of the
+                // payment leg.
+                const url = navState.url ?? "";
+                if (PAYU_HOST.test(url)) payuOpenedRef.current = true;
+                const atCallback = url.startsWith(PAYU_CALLBACK_URL);
+                if (txnidRef.current) {
+                  // Verified by txnid, which completes the order by itself.
+                  if (atCallback) handleWebViewClose();
+                  return;
+                }
+                // The checkout page has no txnid, so the callback is what
+                // completes its order: let it finish, then verify the order
+                // it names when it sends the page back to the site.
+                if (atCallback) {
+                  callbackSeenRef.current = true;
+                } else if (
+                  callbackSeenRef.current &&
+                  url.startsWith(`${BASE_URL}/`)
                 ) {
-                  handleWebViewClose();
+                  handleWebViewClose(returnedOrderId(url));
                 }
               }}
               onHttpError={({ nativeEvent }) => {

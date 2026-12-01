@@ -117,7 +117,9 @@ export function useRetryPayment(order: Order | null, onSettled: () => void) {
             ? { digitalProductId: item.digitalProductId }
             : null;
       if (!body) continue;
-      const { ok, payload } = await post("cart/add", body);
+      // Re-add the plan the order was for; servers that do not send it get the main plan.
+      const plan = item.accessPlanId !== undefined ? { accessPlanId: item.accessPlanId } : {};
+      const { ok, payload } = await post("cart/add", { ...body, ...plan });
       // An item already in the cart is fine to pay for from there.
       if (ok || /already/i.test(errorOf(payload, ""))) added += 1;
       else problems.push(`${item.title}: ${errorOf(payload, "could not be added")}`);

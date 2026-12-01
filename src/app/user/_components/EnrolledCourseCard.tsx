@@ -5,6 +5,7 @@ import { EnrolledCourse } from "../types";
 import Placeholder from "@/constants/placeholder";
 import { AccessEndsNote } from "@/components/AccessPlanPicker";
 import { useNow } from "@/hooks/useNow";
+import { isAccessEnded } from "@/types/accessPlans";
 
 interface EnrolledCourseCardProps {
   course: EnrolledCourse;
@@ -12,13 +13,17 @@ interface EnrolledCourseCardProps {
 
 const EnrolledCourseCard = ({ course }: EnrolledCourseCardProps) => {
   const now = useNow(60_000);
+  // Ended access cannot open the player, so the card leads to the course page to renew.
+  const ended = isAccessEnded(course.accessExpiresAt, now);
   return (
     <TouchableOpacity
       onPress={() =>
-        router.push({
-          pathname: "/user/courses/[id]",
-          params: { id: String(course.id) },
-        })
+        ended
+          ? router.push({ pathname: "/course/[slug]", params: { slug: course.slug } } as any)
+          : router.push({
+              pathname: "/user/courses/[id]",
+              params: { id: String(course.id) },
+            })
       }
       activeOpacity={0.8}
       className="bg-white dark:bg-night-raised p-4 rounded-3xl border border-line dark:border-night-line flex-row items-center mb-3"

@@ -10,7 +10,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useColorScheme } from "nativewind";
 import { router, useLocalSearchParams } from "expo-router";
 import Feather from "@react-native-vector-icons/feather";
-import { usePreventScreenCapture } from "expo-screen-capture";
+import { usePreventScreenCapture } from "@/hooks/usePreventScreenCapture";
 import DocumentViewer from "@/components/DocumentViewer";
 import ReaderHeader from "@/components/ReaderHeader";
 import { useNoteReaderPdf } from "../_hooks/useNoteReaderPdf";

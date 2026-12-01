@@ -11,6 +11,7 @@ import { EnrolledTest } from "../types";
 import Placeholder from "@/constants/placeholder";
 import { AccessEndsNote } from "@/components/AccessPlanPicker";
 import { useNow } from "@/hooks/useNow";
+import { isAccessEnded } from "@/types/accessPlans";
 import { formatScore, calculateAverageScore } from "@/utils/scoreFormatter";
 
 interface EnrolledTestCardProps {
@@ -35,7 +36,10 @@ const EnrolledTestCard = ({ test }: EnrolledTestCardProps) => {
     : "";
 
   const handlePress = () => {
-    if (test.pdfUrl) {
+    if (isAccessEnded(test.accessExpiresAt, now)) {
+      // Ended access cannot open the papers; the test page offers a renewal.
+      router.push({ pathname: "/tests/[slug]", params: { slug: test.slug } } as any);
+    } else if (test.pdfUrl) {
       router.push(`/product/${test.slug}` as any);
     } else {
       router.push({ pathname: "/user/tests/[slug]", params: { slug: test.slug } });

@@ -14,9 +14,9 @@ export class LiveApiError extends Error {
   }
 }
 
-// The live class endpoints report the useful reason in `details` (purchases)
-// or `error` (everything else).
-const messageOf = (payload: any, fallback: string): string => {
+// The live class and checkout endpoints report the useful reason in `details`
+// (purchases) or `error` (everything else), a string or an array of { message }.
+export const apiErrorMessage = (payload: any, fallback: string): string => {
   if (!payload) return fallback;
   if (typeof payload.details === "string" && payload.details) {
     return payload.details;
@@ -57,7 +57,7 @@ async function request<T>(
 
   if (!res.ok) {
     throw new LiveApiError(
-      messageOf(payload, `Request failed (${res.status})`),
+      apiErrorMessage(payload, `Request failed (${res.status})`),
       res.status,
       isAuthError(res.status, payload),
     );

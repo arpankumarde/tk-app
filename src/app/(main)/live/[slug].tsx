@@ -5,17 +5,20 @@ import DetailHeader from "@/components/DetailHeader";
 import RichText from "@/components/RichText";
 import ContentCover from "@/components/card/ContentCover";
 import { useAuth } from "@/context/AuthContext";
+import { useCartContext } from "@/context/CartContext";
 import { usePurchaseDetailsGate } from "@/context/PurchaseDetailsContext";
 import { useBuildShareUrl } from "@/hooks/useBuildShareUrl";
 import { useCountdown } from "@/hooks/useCountdown";
 import { useNow } from "@/hooks/useNow";
+import { isAuthErrorBody } from "@/utils/authError";
+import { apiErrorMessage } from "@/utils/liveApi";
 import { paymentFailureMessage } from "@/utils/paymentFailure";
 import { buildPayuForm } from "@/utils/payuForm";
 import Feather from "@react-native-vector-icons/feather";
 import MaterialIcons from "@react-native-vector-icons/material-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useColorScheme } from "nativewind";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -214,7 +217,7 @@ const LiveTestDetails = () => {
   const [leaderboardData, setLeaderboardData] =
     useState<LeaderboardData | null>(null);
   const [leaderboardLoading, setLeaderboardLoading] = useState(false);
-  const { user, token, setAuth } = useAuth();
+  const { user, token, setAuth, invalidateSession } = useAuth();
   const ensurePurchaseDetails = usePurchaseDetailsGate();
   const [enrolling, setEnrolling] = useState(false);
   const [enrollResult, setEnrollResult] = useState<{
@@ -226,6 +229,10 @@ const LiveTestDetails = () => {
   const [webViewVisible, setWebViewVisible] = useState(false);
   const [cashfreeSession, setCashfreeSession] = useState<CashfreeSession | null>(null);
   const [purchaseLoading, setPurchaseLoading] = useState(false);
+  // The PayU sheet has already been answered, by the deep link or by closing it.
+  const payuSettledRef = useRef(false);
+  // The same PayU order check the cart uses, keyed by txnid.
+  const { verifyPayment } = useCartContext();
   const buildShareUrl = useBuildShareUrl();
 
   const now = useNow();
@@ -394,13 +401,20 @@ const LiveTestDetails = () => {
         }),
       });
 
-      const data = await res.json();
-      const payload = data.json || data;
+      const data = await res.json().catch(() => null);
+      const payload = data?.json || data;
 
-      if (!res.ok || payload.error) {
+      // This endpoint answers 401 for accounts that may not buy, so only the
+      // body marker means the session is dead.
+      if (isAuthErrorBody(payload)) {
+        await invalidateSession();
+        return;
+      }
+
+      if (!res.ok || !payload || payload.error) {
         Alert.alert(
           "Payment Failed",
-          payload.details || payload.error || "Failed to initiate payment",
+          apiErrorMessage(payload, "Failed to initiate payment"),
         );
         return;
       }
@@ -410,6 +424,7 @@ const LiveTestDetails = () => {
         setCashfreeSession(payload.cashfree as CashfreeSession);
         return;
       }
+      payuSettledRef.current = false;
       setPayuData(payload);
       setWebViewVisible(true);
     } catch (err) {
@@ -427,6 +442,8 @@ const LiveTestDetails = () => {
     token: string | null;
     reason: string | null;
   }) => {
+    if (payuSettledRef.current) return;
+    payuSettledRef.current = true;
     setWebViewVisible(false);
     setPayuData(null);
 
@@ -464,13 +481,44 @@ const LiveTestDetails = () => {
     }
   };
 
-  const handleWebViewClose = () => {
+  /**
+   * The sheet was closed with no answer from PayU. The server callback may
+   * never have run (a UPI payment finished in another app, say), so ask the
+   * server, which asks PayU and enrolls the student if the money arrived.
+   */
+  const handleWebViewClose = async () => {
+    if (payuSettledRef.current) return;
+    payuSettledRef.current = true;
+    const txnid: string | undefined = payuData?.txnid;
     setWebViewVisible(false);
     setPayuData(null);
-    Alert.alert(
-      "Payment Incomplete",
-      "If you completed the payment, your enrollment will be updated shortly. Check back in a few minutes.",
-    );
+
+    const unconfirmed = () =>
+      Alert.alert(
+        "Payment Not Confirmed",
+        "We could not confirm a payment. If money left your account, your enrollment will show here within a few minutes.",
+      );
+    if (!txnid) return unconfirmed();
+
+    setPurchaseLoading(true);
+    const result = await verifyPayment({ txnid });
+    setPurchaseLoading(false);
+
+    if (result.orderStatus === "completed") {
+      setLiveTest((prev) => (prev ? { ...prev, isEnrolled: true } : null));
+      setEnrollResult({
+        visible: true,
+        success: true,
+        message: "Payment successful! You are now enrolled in this live test.",
+      });
+    } else if (result.success && result.orderStatus === "failed") {
+      Alert.alert(
+        "Payment Failed",
+        result.message || "Your payment could not be completed.",
+      );
+    } else {
+      unconfirmed();
+    }
   };
 
   const handleShare = async () => {

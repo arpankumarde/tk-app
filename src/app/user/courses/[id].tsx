@@ -20,7 +20,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import DocumentViewer from "@/components/DocumentViewer";
 import { useAuth } from "@/context/AuthContext";
-import { usePreventScreenCapture } from "expo-screen-capture";
+import { usePreventScreenCapture } from "@/hooks/usePreventScreenCapture";
 import * as ScreenOrientation from "expo-screen-orientation";
 import { useVideoPlayer, VideoView } from "expo-video";
 import {

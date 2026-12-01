@@ -2,6 +2,7 @@ import React, {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useRef,
   useState,
 } from "react";
@@ -54,6 +55,12 @@ export const PurchaseDetailsProvider: React.FC<{
   const resolveRef = useRef<((ok: boolean) => void) | null>(null);
   // Saved this session, so the next checkout does not read the server again.
   const stateSavedRef = useRef(false);
+  // A check in progress: a second tap on a pay button is dropped, not run twice.
+  const busyRef = useRef(false);
+
+  useEffect(() => {
+    stateSavedRef.current = false;
+  }, [user?.id]);
 
   const finish = useCallback((ok: boolean) => {
     resolveRef.current?.(ok);
@@ -61,7 +68,7 @@ export const PurchaseDetailsProvider: React.FC<{
     setNeeds(null);
   }, []);
 
-  const ensure = useCallback(async (): Promise<boolean> => {
+  const check = useCallback(async (): Promise<boolean> => {
     if (!token || !user || user.role !== "student") return true;
 
     const name = isPlaceholderName(user.displayName);
@@ -89,6 +96,16 @@ export const PurchaseDetailsProvider: React.FC<{
       setNeeds({ name, state });
     });
   }, [token, user]);
+
+  const ensure = useCallback(async (): Promise<boolean> => {
+    if (busyRef.current) return false;
+    busyRef.current = true;
+    try {
+      return await check();
+    } finally {
+      busyRef.current = false;
+    }
+  }, [check]);
 
   return (
     <PurchaseDetailsContext.Provider value={ensure}>

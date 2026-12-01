@@ -306,6 +306,8 @@ export interface OrderItem {
   bundleId?: number | null;
   // Only on bundle items, so the item can link back to the bundle page
   bundleSlug?: string | null;
+  // The access plan bought (null = the main plan). Sent by servers since 07-12-2026.
+  accessPlanId?: number | null;
 }
 
 export interface OrderSummary {

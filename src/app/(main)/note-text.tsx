@@ -1,9 +1,10 @@
 import ReaderHeader from "@/components/ReaderHeader";
 import { useAuth } from "@/context/AuthContext";
+import { isAuthError } from "@/utils/authError";
 import { sanitizeHtml } from "@/utils/questionHtml";
 import Feather from "@react-native-vector-icons/feather";
 import { router, useLocalSearchParams } from "expo-router";
-import { usePreventScreenCapture } from "expo-screen-capture";
+import { usePreventScreenCapture } from "@/hooks/usePreventScreenCapture";
 import { useColorScheme } from "nativewind";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -102,7 +103,8 @@ export default function NoteTextScreen() {
     } catch {
       return { status: "error", message: LOAD_ERROR } as State;
     }
-    if (response.status === 401 && token) {
+    // 403 here means the note is not bought, not a dead session.
+    if (token && response.status !== 403 && isAuthError(response.status, payload)) {
       invalidateSession();
       return { status: "error", message: "Your session has ended. Sign in again." } as State;
     }

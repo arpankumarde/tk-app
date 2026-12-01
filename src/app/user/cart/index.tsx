@@ -1,6 +1,6 @@
 import { isPaymentAppUrl, openPaymentApp } from "@/utils/upiIntent";
 import { HIDE_WEBVIEW_UA_JS } from "@/utils/paymentWebView";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   View,
   Text,
@@ -70,7 +70,7 @@ const Cart = () => {
   const handleSwitchPlan = async (item: CartItem, planId: number | null) => {
     if (switchingId !== null || (item.accessPlanId ?? null) === planId) return;
     setSwitchingId(item.id);
-    const result = await setLinePlan(item.resourceId, item.type, planId);
+    const result = await setLinePlan(item.resourceId, item.type, planId, { silent: true });
     setSwitchingId(null);
     if (!result.success) Alert.alert("Could not change the plan", result.message);
   };
@@ -86,6 +86,8 @@ const Cart = () => {
   const [itemToDelete, setItemToDelete] = useState<CartItem | null>(null);
   const [orderLoading, setOrderLoading] = useState(false);
   const [walletLoading, setWalletLoading] = useState(false);
+  // Set before the first await, so a quick second tap cannot start another payment.
+  const payingRef = useRef(false);
   const [walletSuccess, setWalletSuccess] = useState<{
     orderId?: number;
     amountDeducted: number;
@@ -166,11 +168,21 @@ const Cart = () => {
     setPromoMessage(null);
   };
 
+  // Bought items leave the cart and Tcoins or wallet balance may be spent.
+  const refreshAfterPaid = async () => {
+    setWantsTcoins(false);
+    await Promise.all([refreshCart(true), refetchTcoins(), refetchWallet()]);
+  };
+
   const handleProceedToPayment = async () => {
-    if (payable > 0 && !(await ensurePurchaseDetails())) return;
+    if (payingRef.current) return;
+    payingRef.current = true;
     setOrderLoading(true);
-    const result = await initiatePayment(tcoinsUsed > 0);
+    const ready = payable <= 0 || (await ensurePurchaseDetails());
+    const result = ready ? await initiatePayment(tcoinsUsed > 0) : null;
     setOrderLoading(false);
+    payingRef.current = false;
+    if (!result) return;
 
     if (!result.success) {
       Alert.alert(
@@ -192,8 +204,7 @@ const Cart = () => {
   const handleCashfreeDone = async (outcome: CashfreeOutcome) => {
     setCashfreeSession(null);
     if (outcome.status === "completed") {
-      setWantsTcoins(false);
-      await Promise.all([refreshCart(), refetchTcoins()]);
+      await refreshAfterPaid();
       Alert.alert("Payment Successful", "Your order has been placed!", [
         { text: "OK", onPress: () => router.replace("/user") },
       ]);
@@ -205,11 +216,14 @@ const Cart = () => {
   };
 
   const handleWalletPurchase = async () => {
-    if (!canPayWithWallet || walletLoading) return;
-    if (!(await ensurePurchaseDetails())) return;
+    if (!canPayWithWallet || payingRef.current) return;
+    payingRef.current = true;
     setWalletLoading(true);
-    const result = await walletPurchase(tcoinsUsed > 0);
+    const ready = await ensurePurchaseDetails();
+    const result = ready ? await walletPurchase(tcoinsUsed > 0) : null;
     setWalletLoading(false);
+    payingRef.current = false;
+    if (!result) return;
 
     if (!result.success) {
       Alert.alert(
@@ -254,6 +268,7 @@ const Cart = () => {
       if (params.token && user) {
         await setAuth(user, params.token);
       }
+      await refreshAfterPaid();
       Alert.alert("Payment Successful", "Your order has been placed!", [
         { text: "OK", onPress: () => router.replace("/user") },
       ]);
@@ -273,9 +288,9 @@ const Cart = () => {
 
     // Fallback: user manually closed the WebView, verify via API
     const result = await verifyPayment({ txnid });
-    console.log("Verify payment result:", result);
 
     if (result.orderStatus === "completed") {
+      await refreshAfterPaid();
       Alert.alert(
         "Payment Successful",
         result.message || "Your order has been placed!",

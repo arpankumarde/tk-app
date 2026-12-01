@@ -272,6 +272,37 @@ export const useBundleCheckout = () => {
     [token],
   );
 
+  /**
+   * The newest unpaid order for this bundle, or null. The server checkout page
+   * creates its order itself and never tells the app the id; `orders/list`
+   * (newest first) names a bundle order after the bundle, which is all there
+   * is to match on. Verifying an order only completes it when the gateway
+   * confirms the money, so a wrong match changes nothing.
+   */
+  const findPendingOrder = useCallback(
+    async (bundleTitle: string): Promise<number | null> => {
+      if (!token) return null;
+
+      try {
+        const response = await fetch(`${BASE_URL}/_api/orders/list`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await response.json().catch(() => null);
+        const payload = data?.json || data;
+        if (!response.ok || !Array.isArray(payload?.orders)) return null;
+        const match = payload.orders.find(
+          (order: any) =>
+            order?.status === "pending" && order?.title === bundleTitle,
+        );
+        return match ? Number(match.id) : null;
+      } catch (error) {
+        console.error("Error finding the bundle order:", error);
+        return null;
+      }
+    },
+    [token],
+  );
+
   return {
     purchasing,
     validatingPromo,
@@ -279,6 +310,7 @@ export const useBundleCheckout = () => {
     validatePromo,
     buildRedirectSource,
     checkItemAccess,
+    findPendingOrder,
   };
 };
 

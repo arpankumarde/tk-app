@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { Image, Text, TouchableOpacity, View } from "react-native";
 import { AccessEndsNote } from "@/components/AccessPlanPicker";
 import { useNow } from "@/hooks/useNow";
+import { isAccessEnded } from "@/types/accessPlans";
 
 interface EnrolledBundleCardProps {
   bundle: EnrolledBundle;
@@ -25,6 +26,9 @@ const formatDate = (value: string | null) => {
 
 const EnrolledBundleCard = ({ bundle, expanded }: EnrolledBundleCardProps) => {
   const now = useNow(60_000);
+  // Ended access locks the bundle's items, so they lead to the bundle page to renew.
+  const ended = isAccessEnded(bundle.accessExpiresAt, now);
+  const openBundle = () => router.push(`/bundles/${bundle.slug}` as any);
   const courses = bundle.courses || [];
   const tests = bundle.mockTests || [];
   const products = bundle.digitalProducts || [];
@@ -43,7 +47,7 @@ const EnrolledBundleCard = ({ bundle, expanded }: EnrolledBundleCardProps) => {
     <View className="bg-white dark:bg-night rounded-2xl border border-line dark:border-night-line shadow-sm mb-4 overflow-hidden">
       <TouchableOpacity
         activeOpacity={0.85}
-        onPress={() => router.push(`/bundles/${bundle.slug}` as any)}
+        onPress={openBundle}
         className="flex-row items-center p-4"
       >
         <Image
@@ -95,10 +99,12 @@ const EnrolledBundleCard = ({ bundle, expanded }: EnrolledBundleCardProps) => {
             <TouchableOpacity
               key={`course-${course.id}`}
               onPress={() =>
-                router.push({
-                  pathname: "/user/courses/[id]",
-                  params: { id: String(course.id) },
-                })
+                ended
+                  ? openBundle()
+                  : router.push({
+                      pathname: "/user/courses/[id]",
+                      params: { id: String(course.id) },
+                    })
               }
               className="flex-row items-center py-2.5"
             >
@@ -138,10 +144,12 @@ const EnrolledBundleCard = ({ bundle, expanded }: EnrolledBundleCardProps) => {
             <TouchableOpacity
               key={`test-${test.id}`}
               onPress={() =>
-                router.push({
-                  pathname: "/user/tests/[slug]",
-                  params: { slug: test.slug },
-                })
+                ended
+                  ? openBundle()
+                  : router.push({
+                      pathname: "/user/tests/[slug]",
+                      params: { slug: test.slug },
+                    })
               }
               className="flex-row items-center py-2.5"
             >
@@ -168,7 +176,7 @@ const EnrolledBundleCard = ({ bundle, expanded }: EnrolledBundleCardProps) => {
           {products.map((product) => (
             <TouchableOpacity
               key={`product-${product.id}`}
-              onPress={() => router.push("/user/products")}
+              onPress={() => (ended ? openBundle() : router.push("/user/products"))}
               className="flex-row items-center py-2.5"
             >
               <View className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 items-center justify-center mr-3">

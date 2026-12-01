@@ -420,9 +420,9 @@ const ShopScreen = () => {
         let url = `${BASE_URL}/_api/shop/list?sort=${sort}&page=${pageNum}&limit=${PAGE_LIMIT}`;
 
         if (searchQuery.trim())
-          url += `&search=${searchQuery.trim().replace(/ /g, "+")}`;
+          url += `&search=${encodeURIComponent(searchQuery.trim())}`;
         if (selectedCategories[0] !== "All Categories") {
-          url += `&category=${selectedCategories[0].replace(/ /g, "+")}`;
+          url += `&category=${encodeURIComponent(selectedCategories[0])}`;
         }
         if (minPrice.trim())
           url += `&minPrice=${encodeURIComponent(minPrice.trim())}`;

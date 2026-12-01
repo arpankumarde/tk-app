@@ -10,7 +10,7 @@ import {
 } from "@/utils/testProgress";
 import Feather from "@react-native-vector-icons/feather";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { usePreventScreenCapture } from "expo-screen-capture";
+import { usePreventScreenCapture } from "@/hooks/usePreventScreenCapture";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useColorScheme } from "nativewind";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -281,10 +281,21 @@ const TestAttemptScreen = () => {
   // The tick reads the clock from this ref, so running out is acted on in the
   // interval callback itself, once, and not inside a state updater.
   const remainingRef = useRef(0);
-  const setTimer = useCallback((seconds: number) => {
+  // The value setTimer last set and when. The tick works the clock out from
+  // the wall clock, so a restarted interval or time spent in the background
+  // (where JS timers pause) does not leave the clock behind the server's.
+  const clockAnchorRef = useRef({ seconds: 0, at: 0 });
+  const showClock = useCallback((seconds: number) => {
     remainingRef.current = seconds;
     setRemainingSeconds(seconds);
   }, []);
+  const setTimer = useCallback(
+    (seconds: number) => {
+      clockAnchorRef.current = { seconds, at: Date.now() };
+      showClock(seconds);
+    },
+    [showClock],
+  );
   // Set when the last clock runs out: the attempt is submitted as it stands and
   // the screen stays locked behind TimeUpDialog until that succeeds.
   const [timeUp, setTimeUp] = useState(false);
@@ -1148,20 +1159,22 @@ const TestAttemptScreen = () => {
     if (subjects.length === 0 || timeUp) return;
 
     const interval = setInterval(() => {
+      const anchor = clockAnchorRef.current;
+      const elapsed = Math.max(0, Math.floor((Date.now() - anchor.at) / 1000));
       if (isNoLimit) {
         const next = Math.min(
-          remainingRef.current + 1,
+          anchor.seconds + elapsed,
           NO_LIMIT_AUTO_SUBMIT_SECONDS,
         );
-        setTimer(next);
+        showClock(next);
         if (next >= NO_LIMIT_AUTO_SUBMIT_SECONDS) {
           handleTimeUp();
         }
         return;
       }
 
-      const next = Math.max(0, remainingRef.current - 1);
-      setTimer(next);
+      const next = Math.max(0, anchor.seconds - elapsed);
+      showClock(next);
       if (next > 0) return;
 
       if (subjectWiseTiming) {
@@ -1184,7 +1197,7 @@ const TestAttemptScreen = () => {
     handleSubmitSubject,
     handleTimeUp,
     isNoLimit,
-    setTimer,
+    showClock,
     timeUp,
   ]);
 

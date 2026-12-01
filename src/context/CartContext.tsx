@@ -7,8 +7,9 @@ import React, {
   useRef,
 } from "react";
 import { useAuth } from "./AuthContext";
-import { isAuthError } from "@/utils/authError";
+import { isAuthError, isAuthErrorBody } from "@/utils/authError";
 import { clientHeaders } from "@/utils/clientHeaders";
+import { apiErrorMessage } from "@/utils/liveApi";
 import type { CashfreeSession } from "@/types/live";
 import { normalizePlan, type AccessPlan } from "@/types/accessPlans";
 
@@ -440,16 +441,25 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
         body: JSON.stringify(reqBody),
       });
 
-      const data = await response.json();
-      const payload = data.json || data;
+      const data = await response.json().catch(() => null);
+      const payload = data?.json || data;
 
-      if (!response.ok || payload.error) {
+      // This endpoint answers 403 for accounts that may not buy, so only the
+      // body marker means the session is dead.
+      if (isAuthErrorBody(payload)) {
+        await invalidateSession();
+        return {
+          success: false,
+          error: "Your session expired. Please log in again.",
+        };
+      }
+
+      if (!response.ok || !payload || payload.error) {
         // A changed teacher offer: show the new prices before the student pays.
         void fetchCart(true);
         return {
           success: false,
-          error:
-            payload.details || payload.error || "Failed to initiate payment",
+          error: apiErrorMessage(payload, "Failed to initiate payment"),
         };
       }
 
@@ -482,7 +492,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
       console.error("Error initiating payment:", error);
       return { success: false, error: "Something went wrong" };
     }
-  }, [token, offerFields, fetchCart]);
+  }, [token, offerFields, fetchCart, invalidateSession]);
 
   const verifyPayment = useCallback(
     async (params: { txnid: string } | { orderId: number }) => {

@@ -74,6 +74,10 @@ export function formatAccessDate(value: string | Date): string {
 export const isAccessActive = (expiresAt: string | Date | null | undefined, now: number): boolean =>
   expiresAt === null || expiresAt === undefined || new Date(expiresAt).getTime() > now;
 
+/** Time-limited access that has run out; the content itself is locked until renewed. */
+export const isAccessEnded = (expiresAt: string | Date | null | undefined, now: number): boolean =>
+  !!expiresAt && !isAccessActive(expiresAt, now);
+
 /** The plan to buy: the student's pick, else the main plan. */
 export function selectedPlan(plans: AccessPlan[], chosenId: number | null | undefined): AccessPlan | null {
   if (plans.length === 0) return null;

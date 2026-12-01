@@ -24,3 +24,10 @@ export function isAuthError(status: number, payload?: any): boolean {
     (v) => typeof v === "string" && AUTH_FAILURE.test(v),
   );
 }
+
+/**
+ * For endpoints that also answer 401 or 403 for reasons other than a dead
+ * session (an account that may not buy, say): only the body marker counts.
+ */
+export const isAuthErrorBody = (payload?: any): boolean =>
+  isAuthError(0, payload);

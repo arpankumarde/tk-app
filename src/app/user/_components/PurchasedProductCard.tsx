@@ -18,6 +18,7 @@ import type { StudyNoteSection, StudyNoteText } from "@/types/studyNotes";
 import NoteDownloadSheet from "./NoteDownloadSheet";
 import { AccessEndsNote } from "@/components/AccessPlanPicker";
 import { useNow } from "@/hooks/useNow";
+import { isAccessEnded } from "@/types/accessPlans";
 
 const formatFileSize = (bytes: number | null) => {
   if (!bytes) return null;
@@ -44,7 +45,9 @@ const PurchasedProductCard = ({ product }: PurchasedProductCardProps) => {
   const userId = user?.id;
   const displayCategory = product.category?.trim() || "Notes";
   const hasMultipleFiles = (product.fileCount ?? 0) > 1;
-  const allowDownload = !!product.allowDownload;
+  // Ended access cannot read or save the files; Read leads to the note page to renew.
+  const ended = isAccessEnded(product.accessExpiresAt, now);
+  const allowDownload = !!product.allowDownload && !ended;
 
   const [filesModalVisible, setFilesModalVisible] = useState(false);
   const [files, setFiles] = useState<PurchasedProductFile[]>([]);
@@ -221,7 +224,8 @@ const PurchasedProductCard = ({ product }: PurchasedProductCardProps) => {
         <TouchableOpacity
           onPress={(e) => {
             e.stopPropagation();
-            openContents();
+            if (ended) router.push(`/(main)/product/${product.slug}` as any);
+            else openContents();
           }}
           disabled={filesLoading && !filesModalVisible}
           className="ml-2 bg-primary-deep px-4 h-10 rounded-full flex-row items-center"
@@ -230,13 +234,13 @@ const PurchasedProductCard = ({ product }: PurchasedProductCardProps) => {
             <ActivityIndicator size="small" color="#fff" />
           ) : (
             <Feather
-              name={hasMultipleFiles || hasChapters ? "folder" : "book-open"}
+              name={ended ? "refresh-cw" : hasMultipleFiles || hasChapters ? "folder" : "book-open"}
               size={14}
               color="#fff"
             />
           )}
           <Text className="text-white font-semibold text-sm ml-1.5">
-            {hasChapters ? "Open" : hasMultipleFiles ? "Files" : "Read"}
+            {ended ? "Renew" : hasChapters ? "Open" : hasMultipleFiles ? "Files" : "Read"}
           </Text>
         </TouchableOpacity>
       </TouchableOpacity>
