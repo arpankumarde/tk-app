@@ -1,322 +1,219 @@
-import Feather, {
-  type FeatherIconName,
-} from "@react-native-vector-icons/feather";
-import Ionicons from "@react-native-vector-icons/ionicons";
+import Feather from "@react-native-vector-icons/feather";
+import * as ScreenOrientation from "expo-screen-orientation";
 import { router, useLocalSearchParams } from "expo-router";
+import { useColorScheme } from "nativewind";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   Animated,
   BackHandler,
-  Dimensions,
+  Image,
   ScrollView,
   StatusBar,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
+import DetailHeader from "@/components/DetailHeader";
 import DocumentViewer from "@/components/DocumentViewer";
+import RichText from "@/components/RichText";
+import { themeColors, tintColors } from "@/constants/theme";
 import { useAuth } from "@/context/AuthContext";
 import { usePreventScreenCapture } from "@/hooks/usePreventScreenCapture";
-import * as ScreenOrientation from "expo-screen-orientation";
-import { useVideoPlayer, VideoView } from "expo-video";
+import { isAuthError } from "@/utils/authError";
+import { readCourseResume, saveLastLesson } from "@/utils/courseResume";
+import CourseOutline from "./_components/CourseOutline";
 import {
-  getGumletPlayerHTML,
-  getYouTubeEmbedUrl,
-  getYouTubePlayerHTML,
-  isGumletPlayerPageAllowed,
-  isYouTubeUrl,
-} from "@/utils/video";
-import { useColorScheme } from "nativewind";
-import { WebView } from "react-native-webview";
+  type CourseDetail,
+  type CourseLesson,
+  type CourseProgress,
+  type CourseSection,
+  formatMinutes,
+  lessonKind,
+  parseQuizQuestions,
+  pickResumeLesson,
+  sumMinutes,
+} from "./_components/courseTypes";
+import LessonQuiz from "./_components/LessonQuiz";
+import LessonVideo from "./_components/LessonVideo";
 
-interface CourseLesson {
-  id: number;
-  sectionId: number;
-  title: string;
-  description: string | null;
-  contentType: "video" | "text" | "quiz" | "pdf";
-  contentUrl: string | null;
-  textContent: string | null;
-  durationMinutes: number | null;
-  orderIndex: number;
-  isPreview: boolean;
-  createdAt: string;
-  updatedAt: string;
-  contentFileId: string | null;
-}
+const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
 
-interface CourseSection {
-  id: number;
-  courseId: number;
-  title: string;
-  description: string | null;
-  orderIndex: number;
-  lessons: CourseLesson[];
-}
+const errorText = (payload: any, fallback: string) =>
+  typeof payload?.error === "string"
+    ? payload.error
+    : Array.isArray(payload?.error)
+      ? payload.error[0]?.message || fallback
+      : fallback;
 
-interface CourseDetail {
-  id: number;
-  title: string;
-  description: string;
-  thumbnailUrl: string | null;
-  thumbnailImageUrl: string | null;
-  price: number;
-  level: string;
-  slug: string;
-  language: string;
-}
+const isVideoFile = (url: string) =>
+  url.toLowerCase().endsWith(".mp4") || url.includes("/course_videos/");
 
-interface CourseProgress {
-  enrollmentId: number;
-  completionPercentage: number;
-  completedLessonIds: number[];
-}
+type LoadError = { message: string; ended: boolean };
 
-type VideoPlayerKind = "r2" | "youtube" | "gumlet";
-
-interface SignedVideo {
-  url: string;
-  player: VideoPlayerKind;
-  gumletProcessing: boolean;
-}
-
-interface QuizQuestion {
-  id: string;
-  questionText: string;
-  optionA: string;
-  optionB: string;
-  optionC: string;
-  optionD: string;
-  optionE?: string;
-  correctAnswer: string;
-  explanation: string;
-}
-
-const CourseLessons = () => {
+const CoursePlayerScreen = () => {
   usePreventScreenCapture("course-player");
   const { id } = useLocalSearchParams();
-  const courseId = useMemo(
-    () => (Array.isArray(id) ? Number(id[0]) : Number(id)),
-    [id],
-  );
+  const courseId = Number(Array.isArray(id) ? id[0] : id);
   const { colorScheme } = useColorScheme();
-  const { token } = useAuth();
+  const c = themeColors(colorScheme);
+  const lavender = tintColors("lavender", colorScheme);
+  const mint = tintColors("mint", colorScheme);
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const { token, invalidateSession } = useAuth();
 
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<LoadError | null>(null);
   const [course, setCourse] = useState<CourseDetail | null>(null);
   const [sections, setSections] = useState<CourseSection[]>([]);
   const [progress, setProgress] = useState<CourseProgress | null>(null);
-  const [expandedSections, setExpandedSections] = useState<number[]>([0]);
+  const [lastLessonId, setLastLessonId] = useState<number | null>(null);
   const [selectedLesson, setSelectedLesson] = useState<CourseLesson | null>(
     null,
   );
-  const [videoUrl, setVideoUrl] = useState<string | null>(null);
-  const [videoPlayerKind, setVideoPlayerKind] =
-    useState<VideoPlayerKind | null>(null);
-  const [gumletProcessing, setGumletProcessing] = useState(false);
-  const [loadingVideo, setLoadingVideo] = useState(false);
-  const [quizAnswers, setQuizAnswers] = useState<Record<string, string>>({});
-  const [showQuizResults, setShowQuizResults] = useState(false);
   const [markingComplete, setMarkingComplete] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [forcedLandscape, setForcedLandscape] = useState(false);
   const drawerAnim = useRef(new Animated.Value(0)).current;
-  const screenWidth = Dimensions.get("window").width;
-  const drawerWidth = screenWidth * 0.82;
-
-  // Gumlet (DRM) lessons play only in Gumlet's embed, never in expo-video
-  const videoPlayer = useVideoPlayer(
-    videoUrl && !isYouTubeUrl(videoUrl) && videoPlayerKind !== "gumlet"
-      ? videoUrl
-      : null,
-    (player) => {
-      player.loop = false;
-    },
-  );
-
-  const totalLessons = useMemo(
-    () => sections.reduce((sum, s) => sum + s.lessons.length, 0),
-    [sections],
-  );
+  const drawerWidth = Math.min(width * 0.86, 420);
 
   const allLessons = useMemo(
     () => sections.flatMap((s) => s.lessons),
     [sections],
   );
+  const completed = useMemo(
+    () => new Set(progress?.completedLessonIds ?? []),
+    [progress],
+  );
+  const doneCount = allLessons.filter((l) => completed.has(l.id)).length;
+  const percent = Math.min(
+    100,
+    Math.round(progress?.completionPercentage ?? 0),
+  );
+  const finished =
+    allLessons.length > 0 &&
+    (percent >= 100 || doneCount === allLessons.length);
+  const resumeLesson = useMemo(
+    () => pickResumeLesson(allLessons, completed, lastLessonId),
+    [allLessons, completed, lastLessonId],
+  );
+  const totalMinutes = sumMinutes(allLessons);
 
-  const currentLessonIndex = useMemo(() => {
-    if (!selectedLesson) return -1;
-    return allLessons.findIndex((l) => l.id === selectedLesson.id);
-  }, [allLessons, selectedLesson]);
+  const currentIndex = selectedLesson
+    ? allLessons.findIndex((l) => l.id === selectedLesson.id)
+    : -1;
+  const currentSection = selectedLesson
+    ? sections.find((s) => s.id === selectedLesson.sectionId)
+    : undefined;
+  const hasPrev = currentIndex > 0;
+  const hasNext = currentIndex >= 0 && currentIndex < allLessons.length - 1;
+  const isVideo = selectedLesson?.contentType === "video";
+  const landscape = isVideo && width > height;
+  const currentDone = selectedLesson ? completed.has(selectedLesson.id) : false;
 
   useEffect(() => {
-    const fetchData = async () => {
+    if (!courseId || !token) return;
+    let active = true;
+    const load = async () => {
+      setLoading(true);
+      setError(null);
       try {
-        setLoading(true);
-        const headers: Record<string, string> = {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        };
-
-        const [lessonsRes, progressRes] = await Promise.all([
+        const headers = { Authorization: `Bearer ${token}` };
+        const [lessonsRes, progressRes, resume] = await Promise.all([
           fetch(
-            `${process.env.EXPO_PUBLIC_BASE_URL}/_api/student/course/lessons?courseId=${courseId}`,
+            `${BASE_URL}/_api/student/course/lessons?courseId=${courseId}`,
             { headers },
           ),
           fetch(
-            `${process.env.EXPO_PUBLIC_BASE_URL}/_api/student/course/progress?courseId=${courseId}`,
+            `${BASE_URL}/_api/student/course/progress?courseId=${courseId}`,
             { headers },
           ),
+          readCourseResume(courseId),
         ]);
-
-        const lessonsData = await lessonsRes.json();
-        const progressData = await progressRes.json();
-
-        const lessonsPayload = lessonsData.json || lessonsData;
-        const progressPayload = progressData.json || progressData;
-
-        if (lessonsPayload.course) setCourse(lessonsPayload.course);
-        if (lessonsPayload.sections) setSections(lessonsPayload.sections);
-        if (progressPayload) setProgress(progressPayload);
-
-        // DEBUG: log every lesson's content URL returned by the lessons API
-        // console.log(
-        //   "[CourseContent] lessons loaded:",
-        //   JSON.stringify(
-        //     (lessonsPayload.sections || []).flatMap((s: CourseSection) =>
-        //       s.lessons.map((l) => ({
-        //         id: l.id,
-        //         title: l.title,
-        //         contentType: l.contentType,
-        //         contentUrl: l.contentUrl,
-        //       })),
-        //     ),
-        //     null,
-        //     2,
-        //   ),
-        // );
-      } catch (err: any) {
-        setError(err.message || "Failed to load course");
+        const lessonsData = await lessonsRes.json().catch(() => null);
+        const lessonsPayload = lessonsData?.json || lessonsData;
+        if (!active) return;
+        if (isAuthError(lessonsRes.status, lessonsPayload)) {
+          await invalidateSession();
+          return;
+        }
+        if (!lessonsRes.ok || !lessonsPayload?.course) {
+          setError({
+            message:
+              lessonsRes.status === 403
+                ? "Your access to this course has ended. Renew it from the course page to keep learning."
+                : errorText(
+                    lessonsPayload,
+                    "Could not load this course. Check your connection and try again.",
+                  ),
+            ended: lessonsRes.status === 403,
+          });
+          return;
+        }
+        const progressData = progressRes.ok
+          ? await progressRes.json().catch(() => null)
+          : null;
+        if (!active) return;
+        setCourse(lessonsPayload.course);
+        setSections(lessonsPayload.sections || []);
+        setProgress(progressData?.json || progressData || null);
+        setLastLessonId(resume.lessonId);
+      } catch {
+        if (active) {
+          setError({
+            message:
+              "Could not load this course. Check your connection and try again.",
+            ended: false,
+          });
+        }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
-
-    if (courseId && token) fetchData();
-  }, [courseId, token]);
+    load();
+    return () => {
+      active = false;
+    };
+  }, [courseId, token, invalidateSession]);
 
   useEffect(() => {
-    if (selectedLesson?.contentType === "video") {
+    if (forcedLandscape) {
+      ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE);
+    } else if (isVideo) {
       ScreenOrientation.unlockAsync();
     } else {
       ScreenOrientation.lockAsync(
         ScreenOrientation.OrientationLock.PORTRAIT_UP,
       );
     }
-    return () => {
+  }, [isVideo, forcedLandscape]);
+
+  useEffect(
+    () => () => {
       ScreenOrientation.lockAsync(
         ScreenOrientation.OrientationLock.PORTRAIT_UP,
       );
-    };
-  }, [selectedLesson]);
+    },
+    [],
+  );
 
-  const fetchSignedVideoUrl = async (
-    lessonId: number,
-    videoUrl: string,
-  ): Promise<SignedVideo | null> => {
-    try {
-      setLoadingVideo(true);
-      const res = await fetch(
-        `${process.env.EXPO_PUBLIC_BASE_URL}/_api/student/course/signed-video-url`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ json: { lessonId, courseId, videoUrl } }),
-        },
-      );
-      const data = await res.json();
-      const payload = data.json || data;
-      // DEBUG: log the input video URL and the signed URL returned by the API
-      // console.log("[CourseContent] signed-video-url request:", {
-      //   lessonId,
-      //   courseId,
-      //   inputVideoUrl: videoUrl,
-      // });
-      // console.log(
-      //   "[CourseContent] signed-video-url returned:",
-      //   payload.signedUrl || null,
-      // );
-      const player: VideoPlayerKind =
-        payload.player === "gumlet" || payload.player === "youtube"
-          ? payload.player
-          : "r2";
-      const gumletProcessing =
-        player === "gumlet" && payload.gumletState === "processing";
-      if (!payload.signedUrl && !gumletProcessing) return null;
-      return { url: payload.signedUrl || "", player, gumletProcessing };
-    } catch (err) {
-      console.error("Failed to fetch signed video URL:", err);
-      return null;
-    } finally {
-      setLoadingVideo(false);
-    }
-  };
-
-  const handleLessonPress = async (lesson: CourseLesson) => {
-    // Clear previous lesson state
-    setVideoUrl(null);
-    setVideoPlayerKind(null);
-    setGumletProcessing(false);
-    setQuizAnswers({});
-    setShowQuizResults(false);
-    setSelectedLesson(lesson);
-
-    // DEBUG: log the lesson that was clicked and its raw content URL
-    // console.log("[CourseContent] lesson clicked:", {
-    //   id: lesson.id,
-    //   title: lesson.title,
-    //   contentType: lesson.contentType,
-    //   contentUrl: lesson.contentUrl,
-    // });
-
-    if (lesson.contentType === "video") {
-      if (lesson.contentUrl && isYouTubeUrl(lesson.contentUrl)) {
-        // console.log(
-        //   "[CourseContent] YouTube video URL (used directly):",
-        //   lesson.contentUrl,
-        // );
-        // console.log(
-        //   "[CourseContent] YouTube iframe embed URL:",
-        //   getYouTubeEmbedUrl(lesson.contentUrl),
-        // );
-        setVideoPlayerKind("youtube");
-        setVideoUrl(lesson.contentUrl);
-        return;
-      }
-      const signed = await fetchSignedVideoUrl(
-        lesson.id,
-        lesson.contentUrl || "",
-      );
-      if (signed) {
-        setVideoPlayerKind(signed.player);
-        setGumletProcessing(signed.gumletProcessing);
-        setVideoUrl(signed.url || null);
-      }
-    }
-  };
-
-  const toggleSection = (index: number) => {
-    setExpandedSections((prev) =>
-      prev.includes(index) ? prev.filter((i) => i !== index) : [...prev, index],
-    );
-  };
+  const openLesson = useCallback(
+    (lesson: CourseLesson) => {
+      setForcedLandscape(false);
+      setSelectedLesson(lesson);
+      setLastLessonId(lesson.id);
+      saveLastLesson(courseId, lesson.id);
+    },
+    [courseId],
+  );
 
   const closeDrawer = useCallback(() => {
     Animated.timing(drawerAnim, {
@@ -326,178 +223,114 @@ const CourseLessons = () => {
     }).start(() => setDrawerOpen(false));
   }, [drawerAnim]);
 
-  const closeLesson = useCallback(() => {
-    setSelectedLesson(null);
-    setVideoUrl(null);
-    setVideoPlayerKind(null);
-    setGumletProcessing(false);
-    setQuizAnswers({});
-    setShowQuizResults(false);
-    closeDrawer();
-  }, [closeDrawer]);
-
-  useEffect(() => {
-    if (!selectedLesson) return;
-    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      closeLesson();
-      return true;
-    });
-    return () => sub.remove();
-  }, [selectedLesson, closeLesson]);
-
   const openDrawer = () => {
     setDrawerOpen(true);
     Animated.timing(drawerAnim, {
       toValue: 1,
-      duration: 260,
+      duration: 240,
       useNativeDriver: true,
     }).start();
   };
 
-  const handleDrawerLessonPress = (lesson: CourseLesson) => {
-    closeDrawer();
-    handleLessonPress(lesson);
-  };
+  const exitLandscape = useCallback(() => {
+    setForcedLandscape(false);
+    ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
+  }, []);
 
-  const isLessonCompleted = (lessonId: number) =>
-    progress?.completedLessonIds.includes(lessonId) ?? false;
+  const closeLesson = useCallback(() => {
+    setSelectedLesson(null);
+    setForcedLandscape(false);
+    if (drawerOpen) closeDrawer();
+  }, [closeDrawer, drawerOpen]);
 
-  const isCurrentLessonCompleted = selectedLesson
-    ? isLessonCompleted(selectedLesson.id)
-    : false;
+  useEffect(() => {
+    if (!selectedLesson) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (drawerOpen) closeDrawer();
+      else if (landscape) exitLandscape();
+      else closeLesson();
+      return true;
+    });
+    return () => sub.remove();
+  }, [
+    selectedLesson,
+    drawerOpen,
+    landscape,
+    closeDrawer,
+    exitLandscape,
+    closeLesson,
+  ]);
 
-  const goToPreviousLesson = () => {
-    if (currentLessonIndex > 0) {
-      handleLessonPress(allLessons[currentLessonIndex - 1]);
-    }
-  };
-
-  const goToNextLesson = () => {
-    if (currentLessonIndex < allLessons.length - 1) {
-      handleLessonPress(allLessons[currentLessonIndex + 1]);
-    }
-  };
-
-  const handleMarkComplete = async (autoNavigate = true) => {
-    if (!selectedLesson || !token) return;
-    try {
+  const setLessonDone = useCallback(
+    async (lesson: CourseLesson, done: boolean) => {
+      if (!token) return false;
       setMarkingComplete(true);
-      const res = await fetch(
-        `${process.env.EXPO_PUBLIC_BASE_URL}/_api/student/course/mark-complete`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
+      try {
+        const res = await fetch(
+          `${BASE_URL}/_api/student/course/${done ? "mark-complete" : "mark-incomplete"}`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ json: { lessonId: lesson.id } }),
           },
-          body: JSON.stringify({ json: { lessonId: selectedLesson.id } }),
-        },
-      );
-      const data = await res.json();
-      const payload = data.json || data;
-
-      if (payload.success) {
-        setProgress((prev) => {
-          if (!prev) return prev;
-          return {
-            ...prev,
-            completedLessonIds: [...prev.completedLessonIds, selectedLesson.id],
-            completionPercentage: payload.completionPercentage,
-          };
-        });
-        // Auto-navigate to next lesson
-        if (autoNavigate && currentLessonIndex < allLessons.length - 1) {
-          setTimeout(() => {
-            handleLessonPress(allLessons[currentLessonIndex + 1]);
-          }, 400);
+        );
+        const data = await res.json().catch(() => null);
+        const payload = data?.json || data;
+        if (isAuthError(res.status, payload)) {
+          await invalidateSession();
+          return false;
         }
-      } else if (payload.error) {
-        const msg =
-          typeof payload.error === "string"
-            ? payload.error
-            : Array.isArray(payload.error)
-              ? payload.error[0]?.message
-              : "Failed to mark complete";
-        Alert.alert("Error", msg || "Failed to mark complete");
-      }
-    } catch {
-      Alert.alert("Error", "Failed to mark lesson as complete");
-    } finally {
-      setMarkingComplete(false);
-    }
-  };
-
-  const handleMarkIncomplete = async () => {
-    if (!selectedLesson || !token) return;
-    try {
-      setMarkingComplete(true);
-      const res = await fetch(
-        `${process.env.EXPO_PUBLIC_BASE_URL}/_api/student/course/mark-incomplete`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ json: { lessonId: selectedLesson.id } }),
-        },
-      );
-      const data = await res.json();
-      const payload = data.json || data;
-
-      if (payload.success) {
+        if (!payload?.success) {
+          Alert.alert(
+            "Could not update the lesson",
+            errorText(payload, "Check your connection and try again."),
+          );
+          return false;
+        }
         setProgress((prev) => {
-          if (!prev) return prev;
+          const ids = new Set(prev?.completedLessonIds ?? []);
+          if (done) ids.add(lesson.id);
+          else ids.delete(lesson.id);
           return {
-            ...prev,
-            completedLessonIds: prev.completedLessonIds.filter(
-              (id) => id !== selectedLesson!.id,
+            enrollmentId: prev?.enrollmentId ?? 0,
+            completedLessonIds: [...ids],
+            completionPercentage: Number(
+              payload.completionPercentage ?? prev?.completionPercentage ?? 0,
             ),
-            completionPercentage: payload.completionPercentage,
           };
         });
-      } else if (payload.error) {
-        const msg =
-          typeof payload.error === "string"
-            ? payload.error
-            : Array.isArray(payload.error)
-              ? payload.error[0]?.message
-              : "Failed to update";
-        Alert.alert("Error", msg || "Failed to mark incomplete");
+        return true;
+      } catch {
+        Alert.alert(
+          "Could not update the lesson",
+          "Check your connection and try again.",
+        );
+        return false;
+      } finally {
+        setMarkingComplete(false);
       }
-    } catch {
-      Alert.alert("Error", "Failed to mark lesson as incomplete");
-    } finally {
-      setMarkingComplete(false);
+    },
+    [token, invalidateSession],
+  );
+
+  const completeAndContinue = async () => {
+    if (!selectedLesson) return;
+    if (currentDone) {
+      setLessonDone(selectedLesson, false);
+      return;
     }
+    const ok = await setLessonDone(selectedLesson, true);
+    if (ok && hasNext) openLesson(allLessons[currentIndex + 1]);
   };
 
-  const parseQuizQuestions = (textContent: string | null): QuizQuestion[] => {
-    if (!textContent) return [];
-    try {
-      const parsed = JSON.parse(textContent);
-      return parsed.questions || [];
-    } catch {
-      return [];
+  const onVideoEnded = useCallback(() => {
+    if (selectedLesson && !completed.has(selectedLesson.id)) {
+      setLessonDone(selectedLesson, true);
     }
-  };
-
-  const getLessonIcon = (
-    contentType: string,
-    completed: boolean,
-  ): { name: FeatherIconName; color: string } => {
-    if (completed) return { name: "check-circle", color: "#10b981" };
-    switch (contentType) {
-      case "video":
-        return { name: "play-circle", color: "#3A9590" };
-      case "quiz":
-        return { name: "help-circle", color: "#3A9590" };
-      case "pdf":
-        return { name: "file", color: "#3A9590" };
-      default:
-        return { name: "file-text", color: "#3A9590" };
-    }
-  };
+  }, [selectedLesson, completed, setLessonDone]);
 
   if (loading) {
     return (
@@ -509,727 +342,395 @@ const CourseLessons = () => {
 
   if (error || !course) {
     return (
-      <SafeAreaView className="flex-1 bg-paper dark:bg-night items-center justify-center p-6">
-        <Text className="w-full text-xl font-bold text-ink dark:text-white mb-4 text-center">
-          {error || "Something went wrong"}
-        </Text>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          className="px-6 py-3 bg-primary-deep rounded-full"
-        >
-          <Text className="text-white font-bold">Go Back</Text>
-        </TouchableOpacity>
+      <SafeAreaView
+        edges={["top", "left", "right"]}
+        className="flex-1 bg-paper dark:bg-night"
+      >
+        <DetailHeader title="Course" />
+        <View className="flex-1 items-center justify-center px-8">
+          <View className="w-14 h-14 rounded-2xl items-center justify-center bg-sand dark:bg-night-raised">
+            <Feather
+              name={error?.ended ? "lock" : "wifi-off"}
+              size={24}
+              color={c.inkSoft}
+            />
+          </View>
+          <Text className="mt-4 text-lg font-bold text-ink dark:text-white text-center">
+            {error?.ended ? "Access ended" : "Course not loaded"}
+          </Text>
+          <Text className="mt-1 text-sm leading-5 text-ink-soft dark:text-night-soft text-center">
+            {error?.message || "Something went wrong. Try again."}
+          </Text>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            className="mt-6 px-6 py-3 bg-primary-deep rounded-xl"
+          >
+            <Text className="text-white font-bold">Go back</Text>
+          </TouchableOpacity>
+        </View>
       </SafeAreaView>
     );
   }
 
+  const thumb = [course.thumbnailImageUrl, course.thumbnailUrl].find(
+    (u): u is string => !!u && !isVideoFile(u),
+  );
+  const ctaLabel = finished
+    ? "Watch again"
+    : doneCount > 0 || lastLessonId != null
+      ? "Continue"
+      : "Start course";
+  const ctaLesson = finished ? allLessons[0] : resumeLesson;
+  const ctaIndex = ctaLesson
+    ? allLessons.findIndex((l) => l.id === ctaLesson.id)
+    : -1;
+
   return (
     <SafeAreaView
-      className="flex-1 bg-paper dark:bg-night"
       edges={["top", "left", "right"]}
+      className="flex-1 bg-paper dark:bg-night"
     >
       <StatusBar
         barStyle={colorScheme === "dark" ? "light-content" : "dark-content"}
       />
+      <DetailHeader title="My course" />
 
-      {/* Header */}
-      <View className="px-6 pt-6 pb-6 flex-row items-center bg-white dark:bg-night border-b border-line dark:border-night-line">
-        <TouchableOpacity
-          onPress={() => router.back()}
-          className="w-11 h-11 bg-sand dark:bg-night-raised rounded-xl items-center justify-center mr-4 border border-line dark:border-night-line"
-        >
-          <Feather name="chevron-left" size={26} color="#3A9590" />
-        </TouchableOpacity>
-        <View className="flex-1">
+      <ScrollView
+        className="flex-1"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{
+          padding: 16,
+          paddingBottom: insets.bottom + 32,
+        }}
+      >
+        <View className="rounded-3xl border border-line dark:border-night-line bg-paper dark:bg-night-raised p-4">
+          {thumb ? (
+            <Image
+              source={{ uri: thumb }}
+              className="w-full aspect-video rounded-2xl bg-sand dark:bg-night"
+              resizeMode="cover"
+            />
+          ) : null}
           <Text
-            className="text-ink dark:text-white font-extrabold text-xl tracking-tight"
-            numberOfLines={1}
+            className={`${thumb ? "mt-4" : ""} text-xl font-extrabold leading-7 text-ink dark:text-white`}
           >
             {course.title}
           </Text>
-          <View className="flex-row items-center mt-1 gap-1.5">
-            <View className="bg-sky-tint dark:bg-night-raised px-2 py-0.5 rounded-md">
-              <Text className="text-sky dark:text-sky-light text-[9px] font-extrabold uppercase">
-                {course.level}
-              </Text>
-            </View>
-            <View className="bg-sand dark:bg-night-raised px-2 py-0.5 rounded-md">
-              <Text className="text-ink-soft dark:text-night-soft text-[9px] font-extrabold uppercase">
-                {totalLessons} Lessons
-              </Text>
-            </View>
-          </View>
-        </View>
-      </View>
-
-      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-        {/* Progress Card */}
-        <View className="mx-6 mt-6 mb-8 p-6 bg-sand dark:bg-night-raised rounded-2xl border border-line dark:border-night-line">
-          <View className="flex-row items-center justify-between mb-5">
-            <View>
-              <Text className="text-ink dark:text-white font-extrabold text-xl">
-                Course Progress
-              </Text>
-              <Text className="text-ink-soft dark:text-night-soft text-xs font-bold mt-1">
-                {(progress?.completionPercentage ?? 0) >= 100
-                  ? "You've completed this course!"
-                  : "Keep it up! Almost there."}
-              </Text>
-            </View>
-            <View className="items-end">
-              <Text
-                className={`font-extrabold text-2xl ${(progress?.completionPercentage ?? 0) >= 100 ? "text-emerald-700 dark:text-emerald-400" : "text-primary-deep dark:text-primary-light"}`}
-              >
-                {Math.round(progress?.completionPercentage ?? 0)}%
-              </Text>
-            </View>
-          </View>
-
-          <View className="h-3 bg-line dark:bg-night-line rounded-full overflow-hidden mb-6">
-            <View
-              className={`h-full rounded-full ${(progress?.completionPercentage ?? 0) >= 100 ? "bg-emerald-500" : "bg-primary-deep"}`}
-              style={{
-                width: `${Math.min(progress?.completionPercentage ?? 0, 100)}%`,
-              }}
-            />
-          </View>
-
-          <View className="flex-row items-center justify-between">
-            <View className="flex-row items-center bg-white dark:bg-night-raised px-4 py-2.5 rounded-2xl border border-line dark:border-night-line flex-1 mr-3">
-              <Feather name="book-open" size={16} color="#3A9590" />
-              <View className="ml-3">
-                <Text className="text-ink-soft dark:text-night-soft text-[10px] font-bold uppercase">
-                  Completed
-                </Text>
-                <Text className="text-ink dark:text-night-soft text-xs font-extrabold">
-                  {progress?.completedLessonIds.length ?? 0} / {totalLessons}
-                </Text>
-              </View>
-            </View>
-
-            <View className="flex-row items-center bg-white dark:bg-night-raised px-4 py-2.5 rounded-2xl border border-line dark:border-night-line flex-1">
-              <Feather name="clock" size={16} color="#3A9590" />
-              <View className="ml-3">
-                <Text className="text-ink-soft dark:text-night-soft text-[10px] font-bold uppercase">
-                  Sections
-                </Text>
-                <Text className="text-ink dark:text-night-soft text-xs font-extrabold">
-                  {sections.length} Ready
-                </Text>
-              </View>
-            </View>
-          </View>
-        </View>
-
-        {/* Sections & Lessons */}
-        <View className="px-6 mb-10">
-          <View className="flex-row items-baseline justify-between mb-6">
-            <Text className="text-3xl font-extrabold text-ink dark:text-white tracking-tight">
-              Course Content
-            </Text>
-            <Text className="text-ink-soft dark:text-night-soft text-xs font-bold">
-              {sections.length} Sections
-            </Text>
-          </View>
-
-          {sections.map((section, sectionIdx) => {
-            const isExpanded = expandedSections.includes(sectionIdx);
-            const completedCount = section.lessons.filter((l) =>
-              isLessonCompleted(l.id),
-            ).length;
-            const isFullyCompleted =
-              completedCount === section.lessons.length &&
-              section.lessons.length > 0;
-
-            return (
-              <View
-                key={section.id}
-                className={`mb-4 bg-sand dark:bg-night-raised border border-line dark:border-night-line rounded-2xl overflow-hidden ${isExpanded ? "border-primary-line bg-white dark:bg-night-raised" : ""}`}
-              >
-                <TouchableOpacity
-                  onPress={() => toggleSection(sectionIdx)}
-                  activeOpacity={0.7}
-                  className="px-5 py-4 flex-row items-center justify-between"
+          <View className="flex-row flex-wrap gap-2 mt-3">
+            {[
+              course.level
+                ? course.level.charAt(0).toUpperCase() + course.level.slice(1)
+                : null,
+              `${allLessons.length} lessons`,
+              totalMinutes ? formatMinutes(totalMinutes) : null,
+              course.language,
+            ]
+              .filter((v): v is string => !!v)
+              .map((chip) => (
+                <View
+                  key={chip}
+                  className="px-2.5 py-1 rounded-lg"
+                  style={{ backgroundColor: lavender.bg }}
                 >
-                  <View className="flex-1 mr-4">
-                    <View className="flex-row items-center mb-1">
-                      {isFullyCompleted && (
-                        <View className="bg-emerald-500 rounded-full w-4 h-4 items-center justify-center mr-2">
-                          <Feather name="check" size={10} color="white" />
-                        </View>
-                      )}
-                      <Text
-                        className={`text-ink dark:text-white font-extrabold text-lg ${isFullyCompleted ? "text-ink-soft dark:text-night-soft" : ""}`}
-                      >
-                        {section.title}
-                      </Text>
-                    </View>
-                    <View className="flex-row items-center">
-                      <Text className="text-ink-soft dark:text-night-soft text-[10px] font-bold uppercase tracking-wider">
-                        {section.lessons.length} Lessons • {completedCount}{" "}
-                        Completed
-                      </Text>
-                    </View>
-                  </View>
-                  <View
-                    className={`w-10 h-10 rounded-xl items-center justify-center ${isExpanded ? "bg-primary-deep" : "bg-white dark:bg-night-raised border border-line dark:border-night-line"}`}
+                  <Text
+                    className="text-xs font-bold"
+                    style={{ color: lavender.fg }}
                   >
-                    <Feather
-                      name={isExpanded ? "chevron-up" : "chevron-down"}
-                      size={20}
-                      color={isExpanded ? "white" : "#3A9590"}
-                    />
-                  </View>
-                </TouchableOpacity>
+                    {chip}
+                  </Text>
+                </View>
+              ))}
+          </View>
 
-                {expandedSections.includes(sectionIdx) && (
-                  <View className="px-5 pb-5 pt-2">
-                    {section.lessons.map((lesson, lessonIdx) => {
-                      const completed = isLessonCompleted(lesson.id);
-                      const icon = getLessonIcon(lesson.contentType, completed);
+          <View className="mt-5">
+            <View className="flex-row items-center justify-between mb-2">
+              <Text className="text-sm font-semibold text-ink-soft dark:text-night-soft">
+                {finished
+                  ? "Course complete"
+                  : `${doneCount} of ${allLessons.length} lessons done`}
+              </Text>
+              <Text
+                className="text-sm font-extrabold"
+                style={{ color: finished ? mint.fg : c.accentText }}
+              >
+                {percent}%
+              </Text>
+            </View>
+            <View className="h-2 rounded-full bg-sand dark:bg-night overflow-hidden">
+              <View
+                className={`h-full rounded-full ${finished ? "" : "bg-primary-deep dark:bg-primary"}`}
+                style={{
+                  width: `${percent}%`,
+                  backgroundColor: finished ? mint.fg : undefined,
+                }}
+              />
+            </View>
+          </View>
 
-                      return (
-                        <TouchableOpacity
-                          key={lesson.id}
-                          onPress={() => handleLessonPress(lesson)}
-                          disabled={loadingVideo}
-                          activeOpacity={0.6}
-                          className={`flex-row items-center py-4 ${lessonIdx !== section.lessons.length - 1 ? "border-b border-line dark:border-night-line" : ""}`}
-                        >
-                          <View
-                            className={`w-11 h-11 rounded-2xl items-center justify-center mr-4 ${completed ? "bg-emerald-50 dark:bg-emerald-900/20" : "bg-primary-tint dark:bg-night-raised"}`}
-                          >
-                            <Feather
-                              name={icon.name}
-                              size={20}
-                              color={icon.color}
-                            />
-                          </View>
-                          <View className="flex-1">
-                            <Text
-                              className={`text-[15px] font-bold leading-tight ${completed ? "text-ink-soft dark:text-night-soft line-through decoration-line dark:decoration-night-line" : "text-ink dark:text-night-soft"}`}
-                            >
-                              {lesson.title}
-                            </Text>
-                            <View className="flex-row items-center mt-1.5">
-                              <View className="bg-sand dark:bg-night-line px-2 py-0.5 rounded-md mr-2">
-                                <Text className="text-ink-soft dark:text-night-soft text-[10px] font-extrabold uppercase">
-                                  {lesson.contentType}
-                                </Text>
-                              </View>
-                              {lesson.durationMinutes ? (
-                                <View className="flex-row items-center">
-                                  <Feather
-                                    name="clock"
-                                    size={10}
-                                    color="#7C8396"
-                                  />
-                                  <Text className="text-ink-soft dark:text-night-soft text-[10px] font-bold ml-1">
-                                    {lesson.durationMinutes} min
-                                  </Text>
-                                </View>
-                              ) : null}
-                            </View>
-                          </View>
-                          <View
-                            className={`w-8 h-8 rounded-full items-center justify-center ${completed ? "bg-emerald-50 dark:bg-emerald-900/20" : "bg-sand dark:bg-night-raised"}`}
-                          >
-                            {completed ? (
-                              <Ionicons
-                                name="checkmark-circle"
-                                size={20}
-                                color="#10b981"
-                              />
-                            ) : lesson.contentType === "video" ? (
-                              <Feather
-                                name="play"
-                                size={14}
-                                color="#3A9590"
-                                style={{ marginLeft: 2 }}
-                              />
-                            ) : (
-                              <Feather
-                                name="chevron-right"
-                                size={20}
-                                color="#A9B0C2"
-                              />
-                            )}
-                          </View>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
-                )}
+          {ctaLesson ? (
+            <TouchableOpacity
+              onPress={() => openLesson(ctaLesson)}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              className="mt-5 flex-row items-center rounded-2xl bg-primary-deep px-4 py-3.5"
+            >
+              <View className="w-10 h-10 rounded-full bg-white items-center justify-center mr-3">
+                <Feather
+                  name={lessonKind(ctaLesson.contentType).icon}
+                  size={18}
+                  color="#1F5C63"
+                  style={
+                    ctaLesson.contentType === "video"
+                      ? { marginLeft: 2 }
+                      : undefined
+                  }
+                />
               </View>
-            );
-          })}
+              <View className="flex-1">
+                <Text className="text-base font-extrabold text-white">
+                  {ctaLabel}
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  className="mt-0.5 text-xs font-semibold text-primary-tint"
+                >
+                  Lesson {ctaIndex + 1} · {ctaLesson.title}
+                </Text>
+              </View>
+              <Feather name="arrow-right" size={20} color="#FFFFFF" />
+            </TouchableOpacity>
+          ) : null}
         </View>
 
-        <View className="h-6" />
+        <View className="flex-row items-baseline justify-between mt-7 mb-3">
+          <Text className="text-lg font-extrabold text-ink dark:text-white">
+            Course content
+          </Text>
+          <Text className="text-xs font-semibold text-ink-soft dark:text-night-soft">
+            {sections.length} {sections.length === 1 ? "unit" : "units"}
+          </Text>
+        </View>
+
+        {sections.length > 0 ? (
+          <CourseOutline
+            key={finished ? "done" : resumeLesson?.id}
+            sections={sections}
+            completed={completed}
+            nextLessonId={finished ? null : resumeLesson?.id}
+            onLessonPress={openLesson}
+          />
+        ) : (
+          <View className="items-center rounded-2xl bg-sand dark:bg-night-raised px-6 py-10">
+            <Feather name="inbox" size={24} color={c.inkSoft} />
+            <Text className="mt-3 text-sm font-semibold text-ink-soft dark:text-night-soft text-center">
+              Lessons for this course have not been added yet.
+            </Text>
+          </View>
+        )}
       </ScrollView>
 
-      {/* Lesson content overlay: rendered in the main window (not a Modal) so FLAG_SECURE covers it */}
+      {/* Rendered in the main window (not a Modal) so FLAG_SECURE covers it */}
+      {/* The video keeps one place in this tree in both orientations, so rotating never reloads it */}
       {selectedLesson ? (
-        <SafeAreaView className="absolute top-0 bottom-0 left-0 right-0 bg-white dark:bg-night">
-          {/* ── Navbar ── */}
-          <View className="flex-row items-center px-4 py-3 bg-white dark:bg-night border-b border-line dark:border-night-line">
-            <TouchableOpacity
-              onPress={closeLesson}
-              className="w-10 h-10 rounded-xl items-center justify-center mr-3 bg-sand dark:bg-night-raised border border-line dark:border-night-line"
-            >
-              <Feather name="chevron-left" size={20} color="#3A9590" />
-            </TouchableOpacity>
-            <View className="flex-1 mr-3">
-              <Text
-                className="text-ink dark:text-white font-extrabold text-base"
-                numberOfLines={1}
+        <SafeAreaView
+          edges={landscape ? [] : ["top", "left", "right", "bottom"]}
+          className={`absolute inset-0 ${landscape ? "bg-black" : "bg-paper dark:bg-night"}`}
+        >
+          <StatusBar
+            hidden={landscape}
+            barStyle={colorScheme === "dark" ? "light-content" : "dark-content"}
+          />
+          {landscape ? null : (
+            <View className="flex-row items-center px-3 py-2 border-b border-line dark:border-night-line">
+              <TouchableOpacity
+                onPress={closeLesson}
+                accessibilityRole="button"
+                accessibilityLabel="Back to course"
+                className="w-10 h-10 rounded-full items-center justify-center bg-sand dark:bg-night-raised"
               >
-                {selectedLesson?.title}
-              </Text>
-              <Text className="text-ink-soft dark:text-night-soft text-[11px] font-bold mt-0.5">
-                Lesson {currentLessonIndex + 1} of {allLessons.length}
-              </Text>
-            </View>
-            {isCurrentLessonCompleted && (
-              <View className="flex-row items-center bg-emerald-50 dark:bg-emerald-900/20 px-2.5 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800 mr-2">
-                <Feather name="check-circle" size={14} color="#10b981" />
-                <Text className="text-emerald-600 dark:text-emerald-400 text-[10px] font-extrabold ml-1 uppercase">
-                  Done
-                </Text>
-              </View>
-            )}
-            <TouchableOpacity
-              onPress={openDrawer}
-              className="w-10 h-10 rounded-xl items-center justify-center bg-sand dark:bg-night-raised border border-line dark:border-night-line"
-            >
-              <Feather name="menu" size={20} color="#3A9590" />
-            </TouchableOpacity>
-          </View>
-
-          {/* ── Content Area ── */}
-          {/* Video */}
-          {selectedLesson?.contentType === "video" ? (
-            loadingVideo && !videoUrl ? (
-              <View className="flex-1 items-center justify-center bg-black">
-                <ActivityIndicator size="large" color="#3A9590" />
-                <Text className="text-ink-soft font-bold text-sm mt-4">
-                  Loading video...
-                </Text>
-              </View>
-            ) : gumletProcessing ? (
-              <View className="flex-1 items-center justify-center bg-black px-8">
-                <Feather name="shield" size={32} color="#3A9590" />
-                <Text className="text-line font-bold text-sm mt-4 text-center">
-                  This video is being prepared for secure playback.
-                </Text>
-                <Text className="text-ink-soft text-xs mt-2 text-center">
-                  Please check again in a few minutes.
-                </Text>
-                <TouchableOpacity
-                  onPress={() =>
-                    selectedLesson && handleLessonPress(selectedLesson)
-                  }
-                  className="mt-5 px-5 py-2.5 rounded-xl bg-primary-deep"
+                <Feather name="chevron-left" size={22} color={c.ink} />
+              </TouchableOpacity>
+              <View className="flex-1 mx-3">
+                <Text
+                  numberOfLines={1}
+                  className="text-sm font-bold text-ink dark:text-white"
                 >
-                  <Text className="text-ink font-bold text-sm">
-                    Check again
+                  Lesson {currentIndex + 1} of {allLessons.length}
+                </Text>
+                {currentSection ? (
+                  <Text
+                    numberOfLines={1}
+                    className="text-xs text-ink-soft dark:text-night-soft"
+                  >
+                    {currentSection.title}
                   </Text>
-                </TouchableOpacity>
+                ) : null}
               </View>
-            ) : videoUrl ? (
-              videoPlayerKind === "gumlet" ? (
-                <WebView
-                  source={{
-                    html: getGumletPlayerHTML(videoUrl),
-                    baseUrl: "https://testkart.in",
-                  }}
-                  style={{ flex: 1, backgroundColor: "#000" }}
-                  javaScriptEnabled
-                  domStorageEnabled
-                  allowsProtectedMedia
-                  allowsFullscreenVideo
-                  allowsInlineMediaPlayback
-                  mediaPlaybackRequiresUserAction={false}
-                  originWhitelist={["*"]}
-                  onShouldStartLoadWithRequest={(request) =>
-                    !request.isTopFrame ||
-                    isGumletPlayerPageAllowed(request.url)
-                  }
-                />
-              ) : isYouTubeUrl(videoUrl) ? (
-                <WebView
-                  source={{
-                    html: getYouTubePlayerHTML(getYouTubeEmbedUrl(videoUrl)),
-                    baseUrl: "https://testkart.in",
-                  }}
-                  style={{ flex: 1, backgroundColor: "#000" }}
-                  javaScriptEnabled
-                  domStorageEnabled
-                  allowsFullscreenVideo
-                  allowsInlineMediaPlayback
-                  mediaPlaybackRequiresUserAction={false}
-                  originWhitelist={["*"]}
+              <TouchableOpacity
+                onPress={openDrawer}
+                accessibilityRole="button"
+                accessibilityLabel="All lessons"
+                className="h-10 px-3 rounded-full flex-row items-center bg-sand dark:bg-night-raised"
+              >
+                <Feather name="list" size={16} color={c.ink} />
+                <Text className="ml-1.5 text-xs font-bold text-ink dark:text-white">
+                  Lessons
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {isVideo ? (
+            <LessonVideo
+              key={selectedLesson.id}
+              courseId={courseId}
+              lesson={selectedLesson}
+              token={token || ""}
+              fill={landscape}
+              onEnded={onVideoEnded}
+            />
+          ) : null}
+
+          {landscape ? null : selectedLesson.contentType === "pdf" ? (
+            <>
+              <LessonTitle lesson={selectedLesson} done={currentDone} compact />
+              {selectedLesson.contentUrl ? (
+                <DocumentViewer
+                  key={selectedLesson.contentUrl}
+                  source={{ kind: "pdfUrl", url: selectedLesson.contentUrl }}
                 />
               ) : (
-                <VideoView
-                  player={videoPlayer}
-                  style={{ flex: 1, backgroundColor: "#000" }}
-                  nativeControls
-                  fullscreenOptions={{ enable: false }}
-                  contentFit="contain"
+                <EmptyLesson
+                  icon="file"
+                  text="This PDF is not available yet."
                 />
-              )
-            ) : (
-              <View className="flex-1 items-center justify-center bg-black">
-                <Feather name="video-off" size={32} color="#4A5063" />
-                <Text className="text-ink-soft mt-3 text-sm font-medium">
-                  Video not available
-                </Text>
-              </View>
-            )
-          ) : null}
-
-          {/* Text Content */}
-          {selectedLesson?.contentType === "text" ? (
-            selectedLesson.textContent ? (
-              <ScrollView
-                className="flex-1 bg-paper dark:bg-night"
-                contentContainerStyle={{ padding: 24, paddingBottom: 40 }}
-                showsVerticalScrollIndicator={false}
-              >
-                <Text className="text-ink dark:text-night-soft text-base leading-7">
-                  {selectedLesson.textContent}
-                </Text>
-              </ScrollView>
-            ) : (
-              <View className="flex-1 items-center justify-center bg-white dark:bg-night">
-                <Feather name="file-text" size={32} color="#4A5063" />
-                <Text className="text-ink-soft mt-3 text-sm font-medium">
-                  No content available
-                </Text>
-              </View>
-            )
-          ) : null}
-
-          {/* PDF Content */}
-          {selectedLesson?.contentType === "pdf" ? (
-            selectedLesson.contentUrl ? (
-              <DocumentViewer
-                key={selectedLesson.contentUrl}
-                source={{ kind: "pdfUrl", url: selectedLesson.contentUrl }}
+              )}
+            </>
+          ) : (
+            <ScrollView
+              className="flex-1"
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ paddingBottom: 24 }}
+            >
+              <LessonTitle
+                lesson={selectedLesson}
+                done={currentDone}
+                onFullScreen={
+                  isVideo ? () => setForcedLandscape(true) : undefined
+                }
               />
-            ) : (
-              <View className="flex-1 items-center justify-center bg-white dark:bg-night">
-                <Feather name="file" size={32} color="#4A5063" />
-                <Text className="text-ink-soft mt-3 text-sm font-medium">
-                  PDF not available
-                </Text>
+              <View className="px-4">
+                {selectedLesson.contentType === "text" ? (
+                  selectedLesson.textContent ? (
+                    <RichText content={selectedLesson.textContent} />
+                  ) : (
+                    <EmptyLesson
+                      icon="file-text"
+                      text="This lesson has no text yet."
+                    />
+                  )
+                ) : selectedLesson.contentType === "quiz" ? (
+                  <LessonQuiz
+                    key={selectedLesson.id}
+                    questions={parseQuizQuestions(selectedLesson.textContent)}
+                    onSubmitted={() => {
+                      if (!currentDone) setLessonDone(selectedLesson, true);
+                    }}
+                  />
+                ) : selectedLesson.description ? (
+                  <RichText content={selectedLesson.description} />
+                ) : null}
               </View>
-            )
-          ) : null}
 
-          {/* Quiz Content */}
-          {selectedLesson?.contentType === "quiz" ? (
-            selectedLesson.textContent ? (
-              <ScrollView
-                className="flex-1 bg-paper dark:bg-night"
-                contentContainerStyle={{ padding: 24, paddingBottom: 40 }}
-                showsVerticalScrollIndicator={false}
-              >
-                {(() => {
-                  const questions = parseQuizQuestions(
-                    selectedLesson.textContent,
-                  );
-                  if (questions.length === 0) {
-                    return (
-                      <View className="items-center justify-center py-20">
-                        <Feather
-                          name="alert-circle"
-                          size={32}
-                          color="#4A5063"
-                        />
-                        <Text className="text-ink-soft mt-3 text-sm">
-                          No quiz questions available
-                        </Text>
-                      </View>
-                    );
-                  }
-                  return (
-                    <>
-                      <Text className="text-ink dark:text-white font-extrabold text-xl mb-6">
-                        Quiz • {questions.length} Questions
-                      </Text>
-                      {questions.map((q, qIdx) => {
-                        const options = [
-                          { key: "A", text: q.optionA },
-                          { key: "B", text: q.optionB },
-                          { key: "C", text: q.optionC },
-                          { key: "D", text: q.optionD },
-                          { key: "E", text: q.optionE },
-                        ].filter((opt) => opt.key !== "E" || opt.text);
-                        const selectedAnswer = quizAnswers[q.id];
-                        return (
-                          <View key={q.id} className="mb-6">
-                            <Text className="text-ink dark:text-white font-bold text-sm mb-3">
-                              Q{qIdx + 1}. {q.questionText}
-                            </Text>
-                            {options.map((opt) => {
-                              const isSelected = selectedAnswer === opt.key;
-                              const isCorrectOption =
-                                showQuizResults && opt.key === q.correctAnswer;
+              {isVideo ? (
+                <View
+                  className={`px-4 ${selectedLesson.description ? "mt-6" : "mt-1"}`}
+                >
+                  <Text className="mb-3 text-base font-extrabold text-ink dark:text-white">
+                    Course content
+                  </Text>
+                  <CourseOutline
+                    key={selectedLesson.id}
+                    sections={sections}
+                    completed={completed}
+                    currentLessonId={selectedLesson.id}
+                    onLessonPress={openLesson}
+                  />
+                </View>
+              ) : null}
+            </ScrollView>
+          )}
 
-                              let optionStyle =
-                                "border-line dark:border-night-line";
-                              if (showQuizResults && isCorrectOption) {
-                                optionStyle =
-                                  "border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20";
-                              } else if (
-                                showQuizResults &&
-                                isSelected &&
-                                !isCorrectOption
-                              ) {
-                                optionStyle =
-                                  "border-red-500 bg-red-50 dark:bg-red-900/20";
-                              } else if (isSelected && !showQuizResults) {
-                                optionStyle =
-                                  "border-primary bg-primary-tint dark:bg-night-raised";
-                              }
-
-                              return (
-                                <TouchableOpacity
-                                  key={opt.key}
-                                  disabled={showQuizResults}
-                                  onPress={() =>
-                                    setQuizAnswers((prev) => ({
-                                      ...prev,
-                                      [q.id]: opt.key,
-                                    }))
-                                  }
-                                  className={`flex-row items-center p-3 mb-2 rounded-xl border ${optionStyle}`}
-                                >
-                                  <View
-                                    className={`w-6 h-6 rounded-full border-2 items-center justify-center mr-3 ${
-                                      isSelected
-                                        ? showQuizResults
-                                          ? isCorrectOption
-                                            ? "border-emerald-500 bg-emerald-500"
-                                            : "border-red-500 bg-red-500"
-                                          : "border-primary bg-primary-deep"
-                                        : "border-line dark:border-night-line"
-                                    }`}
-                                  >
-                                    {isSelected && (
-                                      <Text className="text-white text-[10px] font-extrabold">
-                                        {opt.key}
-                                      </Text>
-                                    )}
-                                    {!isSelected && (
-                                      <Text className="text-ink-soft text-[10px] font-bold">
-                                        {opt.key}
-                                      </Text>
-                                    )}
-                                  </View>
-                                  <Text
-                                    className={`flex-1 text-sm font-medium ${
-                                      showQuizResults && isCorrectOption
-                                        ? "text-emerald-700 dark:text-emerald-400"
-                                        : "text-ink dark:text-night-soft"
-                                    }`}
-                                  >
-                                    {opt.text}
-                                  </Text>
-                                  {showQuizResults && isCorrectOption && (
-                                    <Ionicons
-                                      name="checkmark-circle"
-                                      size={18}
-                                      color="#10b981"
-                                    />
-                                  )}
-                                </TouchableOpacity>
-                              );
-                            })}
-                            {showQuizResults && q.explanation ? (
-                              <View className="mt-2 p-3 bg-sky-tint dark:bg-night-raised rounded-xl">
-                                <Text className="text-sky dark:text-sky-light text-xs font-medium">
-                                  {q.explanation}
-                                </Text>
-                              </View>
-                            ) : null}
-                          </View>
-                        );
-                      })}
-
-                      {!showQuizResults ? (
-                        <TouchableOpacity
-                          onPress={() =>
-                            Alert.alert(
-                              "Submit Quiz",
-                              "Are you sure you want to submit your answers?",
-                              [
-                                { text: "Cancel", style: "cancel" },
-                                {
-                                  text: "Submit",
-                                  onPress: () => {
-                                    setShowQuizResults(true);
-                                    if (!isCurrentLessonCompleted) {
-                                      handleMarkComplete(false);
-                                    }
-                                  },
-                                },
-                              ],
-                            )
-                          }
-                          className="bg-primary-deep h-14 rounded-2xl items-center justify-center mb-6"
-                        >
-                          <Text className="text-white font-extrabold text-base">
-                            Submit Quiz
-                          </Text>
-                        </TouchableOpacity>
-                      ) : (
-                        <View className="mb-6 p-4 bg-sand dark:bg-night-raised rounded-2xl border border-line dark:border-night-line items-center">
-                          <Text className="text-ink dark:text-white font-extrabold text-lg mb-1">
-                            Score:{" "}
-                            {
-                              questions.filter(
-                                (q) => quizAnswers[q.id] === q.correctAnswer,
-                              ).length
-                            }{" "}
-                            / {questions.length}
-                          </Text>
-                          <TouchableOpacity
-                            onPress={() => {
-                              setQuizAnswers({});
-                              setShowQuizResults(false);
-                            }}
-                            className="mt-3 px-6 py-2.5 bg-primary-deep rounded-full"
-                          >
-                            <Text className="text-white font-bold text-sm">
-                              Retry Quiz
-                            </Text>
-                          </TouchableOpacity>
-                        </View>
-                      )}
-                    </>
-                  );
-                })()}
-              </ScrollView>
-            ) : (
-              <View className="flex-1 items-center justify-center bg-white dark:bg-night">
-                <Feather name="help-circle" size={32} color="#4A5063" />
-                <Text className="text-ink-soft mt-3 text-sm font-medium">
-                  No quiz available
-                </Text>
-              </View>
-            )
-          ) : null}
-
-          {/* ── Sticky Bottom Bar ── */}
-          <View className="bg-white dark:bg-night border-t border-line dark:border-night-line px-4 py-3">
-            <View className="flex-row items-center justify-between">
-              {/* Previous */}
+          {landscape ? null : (
+            <View className="flex-row items-center gap-2 px-3 py-2.5 border-t border-line dark:border-night-line bg-paper dark:bg-night">
               <TouchableOpacity
-                onPress={goToPreviousLesson}
-                disabled={currentLessonIndex <= 0 || loadingVideo}
-                activeOpacity={0.7}
-                className={`flex-row items-center px-4 py-2.5 rounded-xl border ${
-                  currentLessonIndex <= 0
-                    ? "border-line dark:border-night-line"
-                    : "border-primary-line bg-primary-tint dark:bg-night-raised"
-                }`}
-                style={{ opacity: currentLessonIndex <= 0 ? 0.35 : 1 }}
+                onPress={() =>
+                  hasPrev && openLesson(allLessons[currentIndex - 1])
+                }
+                disabled={!hasPrev}
+                accessibilityRole="button"
+                accessibilityLabel="Previous lesson"
+                className="w-12 h-12 rounded-xl items-center justify-center border border-line dark:border-night-line"
               >
                 <Feather
                   name="chevron-left"
-                  size={16}
-                  color={currentLessonIndex <= 0 ? "#7C8396" : "#3A9590"}
+                  size={22}
+                  color={hasPrev ? c.ink : c.line}
                 />
-                <Text
-                  className={`font-bold text-sm ml-0.5 ${
-                    currentLessonIndex <= 0
-                      ? "text-line dark:text-night-soft"
-                      : "text-primary-deep dark:text-primary-light"
-                  }`}
-                >
-                  Previous
-                </Text>
               </TouchableOpacity>
-
-              {/* Mark Complete / Incomplete */}
               <TouchableOpacity
-                onPress={
-                  isCurrentLessonCompleted
-                    ? handleMarkIncomplete
-                    : () => handleMarkComplete()
-                }
+                onPress={completeAndContinue}
                 disabled={markingComplete}
-                activeOpacity={0.7}
-                className={`flex-row items-center px-5 py-2.5 rounded-xl ${
-                  isCurrentLessonCompleted ? "bg-emerald-500" : "bg-primary-deep"
-                }`}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+                className={`flex-1 h-12 rounded-xl flex-row items-center justify-center ${currentDone ? "" : "bg-primary-deep"}`}
+                style={currentDone ? { backgroundColor: mint.bg } : undefined}
               >
                 {markingComplete ? (
-                  <ActivityIndicator size="small" color="white" />
+                  <ActivityIndicator
+                    size="small"
+                    color={currentDone ? mint.fg : "#FFFFFF"}
+                  />
                 ) : (
                   <>
-                    <Ionicons
-                      name={
-                        isCurrentLessonCompleted
-                          ? "checkmark-circle"
-                          : "checkmark-circle-outline"
-                      }
+                    <Feather
+                      name={currentDone ? "check-circle" : "check"}
                       size={18}
-                      color="white"
+                      color={currentDone ? mint.fg : "#FFFFFF"}
                     />
-                    <Text className="text-white font-extrabold text-sm ml-1.5">
-                      {isCurrentLessonCompleted ? "Completed" : "Mark Complete"}
+                    <Text
+                      className={`ml-2 text-[15px] font-bold ${currentDone ? "" : "text-white"}`}
+                      style={currentDone ? { color: mint.fg } : undefined}
+                    >
+                      {currentDone
+                        ? "Completed"
+                        : hasNext
+                          ? "Complete and next"
+                          : "Mark complete"}
                     </Text>
                   </>
                 )}
               </TouchableOpacity>
-
-              {/* Next */}
               <TouchableOpacity
-                onPress={goToNextLesson}
-                disabled={
-                  currentLessonIndex >= allLessons.length - 1 || loadingVideo
+                onPress={() =>
+                  hasNext && openLesson(allLessons[currentIndex + 1])
                 }
-                activeOpacity={0.7}
-                className={`flex-row items-center px-4 py-2.5 rounded-xl border ${
-                  currentLessonIndex >= allLessons.length - 1
-                    ? "border-line dark:border-night-line"
-                    : "border-primary-line bg-primary-tint dark:bg-night-raised"
-                }`}
-                style={{
-                  opacity:
-                    currentLessonIndex >= allLessons.length - 1 ? 0.35 : 1,
-                }}
+                disabled={!hasNext}
+                accessibilityRole="button"
+                accessibilityLabel="Next lesson"
+                className="w-12 h-12 rounded-xl items-center justify-center border border-line dark:border-night-line"
               >
-                <Text
-                  className={`font-bold text-sm mr-0.5 ${
-                    currentLessonIndex >= allLessons.length - 1
-                      ? "text-line dark:text-night-soft"
-                      : "text-primary-deep dark:text-primary-light"
-                  }`}
-                >
-                  Next
-                </Text>
                 <Feather
                   name="chevron-right"
-                  size={16}
-                  color={
-                    currentLessonIndex >= allLessons.length - 1
-                      ? "#7C8396"
-                      : "#3A9590"
-                  }
+                  size={22}
+                  color={hasNext ? c.ink : c.line}
                 />
               </TouchableOpacity>
             </View>
-          </View>
+          )}
 
-          {/* ── Lesson Drawer (slides from right) ── */}
-          {drawerOpen && (
+          {drawerOpen && !landscape ? (
             <View className="absolute inset-0" style={{ zIndex: 50 }}>
-              {/* Backdrop */}
               <Animated.View
                 style={{
                   position: "absolute",
@@ -1237,7 +738,7 @@ const CourseLessons = () => {
                   left: 0,
                   right: 0,
                   bottom: 0,
-                  backgroundColor: "rgba(0,0,0,0.45)",
+                  backgroundColor: "rgba(0,0,0,0.5)",
                   opacity: drawerAnim,
                 }}
               >
@@ -1247,15 +748,16 @@ const CourseLessons = () => {
                   onPress={closeDrawer}
                 />
               </Animated.View>
-
-              {/* Panel */}
               <Animated.View
+                className="bg-paper dark:bg-night"
                 style={{
                   position: "absolute",
                   top: 0,
                   right: 0,
                   bottom: 0,
                   width: drawerWidth,
+                  paddingTop: insets.top,
+                  paddingBottom: insets.bottom,
                   transform: [
                     {
                       translateX: drawerAnim.interpolate({
@@ -1264,144 +766,144 @@ const CourseLessons = () => {
                       }),
                     },
                   ],
-                  backgroundColor:
-                    colorScheme === "dark" ? "#151925" : "#ffffff",
-                  borderLeftWidth: 1,
-                  borderLeftColor:
-                    colorScheme === "dark" ? "#2F3546" : "#e5e7eb",
-                  shadowColor: "#000",
-                  shadowOffset: { width: -4, height: 0 },
-                  shadowOpacity: 0.15,
-                  shadowRadius: 12,
                   elevation: 20,
                 }}
               >
-                {/* Drawer Header */}
-                <SafeAreaView edges={["top"]}>
-                  <View className="flex-row items-center px-5 py-4 border-b border-line dark:border-night-line">
+                <View className="flex-row items-center px-4 py-3 border-b border-line dark:border-night-line">
+                  <View className="flex-1 mr-3">
                     <Text
-                      className="flex-1 text-ink dark:text-white font-extrabold text-base"
                       numberOfLines={1}
+                      className="text-base font-extrabold text-ink dark:text-white"
                     >
-                      {course?.title}
+                      {course.title}
                     </Text>
-                    <TouchableOpacity
-                      onPress={closeDrawer}
-                      className="w-9 h-9 rounded-lg items-center justify-center bg-sand dark:bg-night-raised"
-                    >
-                      <Feather
-                        name="x"
-                        size={18}
-                        color={colorScheme === "dark" ? "#7C8396" : "#4A5063"}
-                      />
-                    </TouchableOpacity>
-                  </View>
-
-                  {/* Progress */}
-                  <View className="px-5 py-3 border-b border-line dark:border-night-line">
-                    <Text className="text-ink-soft dark:text-night-soft text-xs font-extrabold mb-2">
-                      {Math.round(progress?.completionPercentage ?? 0)}%
-                      Complete
+                    <Text className="mt-0.5 text-xs font-semibold text-ink-soft dark:text-night-soft">
+                      {doneCount} of {allLessons.length} done · {percent}%
                     </Text>
-                    <View className="h-2 bg-sand dark:bg-night-raised rounded-full overflow-hidden">
-                      <View
-                        className="h-full bg-emerald-500 rounded-full"
-                        style={{
-                          width: `${Math.min(progress?.completionPercentage ?? 0, 100)}%`,
-                        }}
-                      />
-                    </View>
                   </View>
-                </SafeAreaView>
-
-                {/* Sections & Lessons */}
+                  <TouchableOpacity
+                    onPress={closeDrawer}
+                    accessibilityLabel="Close lessons"
+                    className="w-9 h-9 rounded-full items-center justify-center bg-sand dark:bg-night-raised"
+                  >
+                    <Feather name="x" size={18} color={c.ink} />
+                  </TouchableOpacity>
+                </View>
                 <ScrollView
                   className="flex-1"
                   showsVerticalScrollIndicator={false}
                 >
-                  {sections.map((section) => (
-                    <View key={section.id}>
-                      {/* Section Header */}
-                      <View className="px-5 pt-5 pb-2">
-                        <Text className="text-[11px] font-extrabold text-ink-soft dark:text-night-soft uppercase tracking-widest">
-                          {section.title}
-                        </Text>
-                      </View>
-
-                      {/* Lessons */}
-                      {section.lessons.map((lesson) => {
-                        const completed = isLessonCompleted(lesson.id);
-                        const isCurrent = selectedLesson?.id === lesson.id;
-
-                        return (
-                          <TouchableOpacity
-                            key={lesson.id}
-                            onPress={() => handleDrawerLessonPress(lesson)}
-                            activeOpacity={0.6}
-                            className={`flex-row items-center px-5 py-3 mx-2 rounded-xl ${
-                              isCurrent
-                                ? "bg-primary-tint dark:bg-night-raised border border-primary-line"
-                                : ""
-                            }`}
-                          >
-                            <View className="mr-3">
-                              {completed ? (
-                                <Ionicons
-                                  name="checkmark-circle"
-                                  size={22}
-                                  color="#10b981"
-                                />
-                              ) : isCurrent ? (
-                                <Feather
-                                  name="play-circle"
-                                  size={22}
-                                  color="#3A9590"
-                                />
-                              ) : (
-                                <Feather
-                                  name="circle"
-                                  size={22}
-                                  color={
-                                    colorScheme === "dark"
-                                      ? "#4A5063"
-                                      : "#A9B0C2"
-                                  }
-                                />
-                              )}
-                            </View>
-                            <View className="flex-1">
-                              <Text
-                                className={`text-sm font-bold ${
-                                  isCurrent
-                                    ? "text-primary-deep dark:text-primary-light"
-                                    : completed
-                                      ? "text-ink-soft dark:text-night-soft"
-                                      : "text-ink dark:text-night-soft"
-                                }`}
-                                numberOfLines={2}
-                              >
-                                {lesson.title}
-                              </Text>
-                              {lesson.durationMinutes ? (
-                                <Text className="text-ink-soft dark:text-night-soft text-[10px] font-bold mt-0.5">
-                                  {lesson.durationMinutes} min
-                                </Text>
-                              ) : null}
-                            </View>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
-                  ))}
+                  <CourseOutline
+                    key={selectedLesson.id}
+                    sections={sections}
+                    completed={completed}
+                    currentLessonId={selectedLesson.id}
+                    onLessonPress={(lesson) => {
+                      closeDrawer();
+                      openLesson(lesson);
+                    }}
+                    variant="flat"
+                  />
                   <View className="h-8" />
                 </ScrollView>
               </Animated.View>
             </View>
-          )}
+          ) : null}
         </SafeAreaView>
       ) : null}
     </SafeAreaView>
   );
 };
 
-export default CourseLessons;
+const LessonTitle = ({
+  lesson,
+  done,
+  compact = false,
+  onFullScreen,
+}: {
+  lesson: CourseLesson;
+  done: boolean;
+  compact?: boolean;
+  onFullScreen?: () => void;
+}) => {
+  const { colorScheme } = useColorScheme();
+  const c = themeColors(colorScheme);
+  const mint = tintColors("mint", colorScheme);
+  const kind = lessonKind(lesson.contentType);
+  return (
+    <View
+      className={
+        compact
+          ? "px-4 py-2.5 border-b border-line dark:border-night-line"
+          : "px-4 pt-4 pb-4"
+      }
+    >
+      <Text
+        numberOfLines={compact ? 1 : undefined}
+        className={`${compact ? "text-base" : "text-xl leading-7"} font-extrabold text-ink dark:text-white`}
+      >
+        {lesson.title}
+      </Text>
+      {!compact ? (
+        <View className="flex-row items-center flex-wrap gap-2 mt-2">
+          <View className="flex-row items-center px-2.5 py-1 rounded-lg bg-sand dark:bg-night-raised">
+            <Feather name={kind.icon} size={12} color={c.inkSoft} />
+            <Text className="ml-1.5 text-xs font-bold text-ink-soft dark:text-night-soft">
+              {kind.label}
+              {lesson.durationMinutes
+                ? ` · ${formatMinutes(lesson.durationMinutes)}`
+                : ""}
+            </Text>
+          </View>
+          {done ? (
+            <View
+              className="flex-row items-center px-2.5 py-1 rounded-lg"
+              style={{ backgroundColor: mint.bg }}
+            >
+              <Feather name="check" size={12} color={mint.fg} />
+              <Text
+                className="ml-1 text-xs font-bold"
+                style={{ color: mint.fg }}
+              >
+                Completed
+              </Text>
+            </View>
+          ) : null}
+          {onFullScreen ? (
+            <TouchableOpacity
+              onPress={onFullScreen}
+              accessibilityRole="button"
+              className="flex-row items-center px-2.5 py-1 rounded-lg border border-line dark:border-night-line ml-auto"
+            >
+              <Feather name="maximize" size={12} color={c.ink} />
+              <Text className="ml-1.5 text-xs font-bold text-ink dark:text-white">
+                Full screen
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+};
+
+const EmptyLesson = ({
+  icon,
+  text,
+}: {
+  icon: "file" | "file-text";
+  text: string;
+}) => {
+  const { colorScheme } = useColorScheme();
+  const c = themeColors(colorScheme);
+  return (
+    <View className="flex-1 items-center justify-center py-16">
+      <Feather name={icon} size={28} color={c.inkSoft} />
+      <Text className="mt-3 text-sm font-semibold text-ink-soft dark:text-night-soft">
+        {text}
+      </Text>
+    </View>
+  );
+};
+
+export default CoursePlayerScreen;
