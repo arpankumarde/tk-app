@@ -117,8 +117,10 @@ const Cart = () => {
   );
   const offerCodes = cart.teacherOffers.map((o) => o.code).join(", ");
 
+  const nothingToPay = payable <= 0;
+
   const availableWalletBalance = walletBalance?.availableBalance ?? 0;
-  const hasWallet = availableWalletBalance > 0;
+  const hasWallet = availableWalletBalance > 0 && !nothingToPay;
   const canPayWithWallet = hasWallet && availableWalletBalance >= payable;
 
   const handleRemoveItem = (item: CartItem) => {
@@ -178,7 +180,7 @@ const Cart = () => {
     if (payingRef.current) return;
     payingRef.current = true;
     setOrderLoading(true);
-    const ready = payable <= 0 || (await ensurePurchaseDetails());
+    const ready = nothingToPay || (await ensurePurchaseDetails());
     const result = ready ? await initiatePayment(tcoinsUsed > 0) : null;
     setOrderLoading(false);
     payingRef.current = false;
@@ -186,9 +188,17 @@ const Cart = () => {
 
     if (!result.success) {
       Alert.alert(
-        "Payment Failed",
+        nothingToPay ? "Could not place your order" : "Payment Failed",
         (result as any).error || "Failed to initiate payment",
       );
+      return;
+    }
+
+    if (result.gateway === "free") {
+      await refreshAfterPaid();
+      Alert.alert("Order placed", "Your items are ready in your account.", [
+        { text: "OK", onPress: () => router.replace("/user") },
+      ]);
       return;
     }
 
@@ -692,7 +702,7 @@ const Cart = () => {
                 />
               )}
 
-              {/* Wallet Section — only render when balance > 0 */}
+              {/* Wallet Section - only when there is a balance and something to pay */}
               {hasWallet && (
                 <View className="mb-3 rounded-2xl border border-primary-line bg-primary-tint dark:bg-night-raised p-4">
                   <View className="flex-row items-center justify-between mb-3">
@@ -772,9 +782,9 @@ const Cart = () => {
                   <ActivityIndicator size="small" color="white" />
                 ) : (
                   <>
-                    <Feather name="lock" size={18} color="white" />
+                    <Feather name={nothingToPay ? "check" : "lock"} size={18} color="white" />
                     <Text className="text-white font-extrabold text-lg ml-2">
-                      Proceed to Payment
+                      {nothingToPay ? "Get it free" : "Proceed to Payment"}
                     </Text>
                   </>
                 )}

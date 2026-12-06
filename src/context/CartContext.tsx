@@ -463,6 +463,15 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
         };
       }
 
+      // Nothing left to pay (a full-discount coupon): the order is already complete.
+      if (payload.gateway === "free") {
+        return {
+          success: true,
+          gateway: "free" as const,
+          orderId: payload.orderId as number,
+        };
+      }
+
       // The server picks the gateway (admin Settings); Cashfree comes back as a session.
       if (payload.gateway === "cashfree" && payload.cashfree) {
         return {
