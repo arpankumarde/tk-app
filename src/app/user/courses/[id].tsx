@@ -1,6 +1,6 @@
 import Feather from "@react-native-vector-icons/feather";
 import * as ScreenOrientation from "expo-screen-orientation";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useColorScheme } from "nativewind";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -9,6 +9,7 @@ import {
   Animated,
   BackHandler,
   Image,
+  Platform,
   ScrollView,
   StatusBar,
   Text,
@@ -390,6 +391,7 @@ const CoursePlayerScreen = () => {
       edges={["top", "left", "right"]}
       className="flex-1 bg-paper dark:bg-night"
     >
+      <Stack.Screen options={{ gestureEnabled: !selectedLesson }} />
       <StatusBar
         barStyle={colorScheme === "dark" ? "light-content" : "dark-content"}
       />
@@ -589,6 +591,19 @@ const CoursePlayerScreen = () => {
               fill={landscape}
               onEnded={onVideoEnded}
             />
+          ) : null}
+
+          {Platform.OS === "ios" && landscape && forcedLandscape ? (
+            <TouchableOpacity
+              onPress={exitLandscape}
+              accessibilityRole="button"
+              accessibilityLabel="Exit full screen"
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              className="absolute top-3 w-10 h-10 rounded-full items-center justify-center bg-ink"
+              style={{ left: 12, zIndex: 60 }}
+            >
+              <Feather name="minimize" size={20} color="#FFFFFF" />
+            </TouchableOpacity>
           ) : null}
 
           {landscape ? null : selectedLesson.contentType === "pdf" ? (

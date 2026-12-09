@@ -1,4 +1,5 @@
-import { View, Text, TouchableOpacity, Modal, Alert } from "react-native";
+import AppModal from "@/components/AppModal";
+import { View, Text, TouchableOpacity, Alert } from "react-native";
 import Feather, { type FeatherIconName } from "@react-native-vector-icons/feather";
 import { useColorScheme } from "nativewind";
 import { useNoteDownload } from "../_hooks/useNoteDownload";
@@ -98,7 +99,7 @@ export default function NoteDownloadSheet({
   };
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={close}>
+    <AppModal visible transparent animationType="slide" onRequestClose={close}>
       <View className="flex-1 justify-end bg-black/60">
         <View className="rounded-t-3xl bg-white pb-8 dark:bg-night">
           <View className="flex-row items-center justify-between border-b border-line px-6 pb-4 pt-5 dark:border-night-line">
@@ -221,6 +222,6 @@ export default function NoteDownloadSheet({
           </View>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }

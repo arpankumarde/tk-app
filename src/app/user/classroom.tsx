@@ -1,6 +1,6 @@
 import { useAuth } from "@/context/AuthContext";
 import Feather from "@react-native-vector-icons/feather";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useColorScheme } from "nativewind";
 import { useMemo, useRef, useState } from "react";
 import {
@@ -117,6 +117,7 @@ export default function Classroom() {
 
   return (
     <SafeAreaView edges={["top", "left", "right", "bottom"]} className="flex-1 bg-paper dark:bg-night">
+      <Stack.Screen options={{ gestureEnabled: false }} />
       <View className="flex-row items-center px-4 py-2.5 border-b border-line dark:border-night-line">
         <TouchableOpacity
           onPress={confirmLeave}

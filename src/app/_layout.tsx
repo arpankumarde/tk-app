@@ -17,9 +17,13 @@ import "../../global.css";
 
 export { default as ErrorBoundary } from "@/components/ScreenError";
 
-if (Constants.executionEnvironment !== ExecutionEnvironment.StoreClient) {
+const CLARITY_ID = process.env.EXPO_PUBLIC_CLARITY_ID;
+if (
+  CLARITY_ID &&
+  Constants.executionEnvironment !== ExecutionEnvironment.StoreClient
+) {
   try {
-    Clarity.initialize(process.env.EXPO_PUBLIC_CLARITY_ID!);
+    Clarity.initialize(CLARITY_ID);
   } catch (e) {
     console.warn("Clarity failed to initialize:", e);
   }

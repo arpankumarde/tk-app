@@ -1,3 +1,4 @@
+import AppModal from "@/components/AppModal";
 import { isPaymentAppUrl, openPaymentApp } from "@/utils/upiIntent";
 import { HIDE_WEBVIEW_UA_JS } from "@/utils/paymentWebView";
 import BlinkingDot from "@/components/BlinkingDot";
@@ -24,7 +25,6 @@ import {
   Alert,
   Image,
   Linking,
-  Modal,
   ScrollView,
   Share,
   StatusBar,
@@ -1361,7 +1361,7 @@ const LiveTestDetails = () => {
           )}
         </View>
         {/* ── Feedback Modal ─────────────────────────── */}
-        <Modal
+        <AppModal
           visible={enrollResult.visible}
           transparent
           animationType="fade"
@@ -1464,7 +1464,7 @@ const LiveTestDetails = () => {
               )}
             </View>
           </View>
-        </Modal>
+        </AppModal>
 
         {token && (
           <CashfreeCheckout
@@ -1477,7 +1477,7 @@ const LiveTestDetails = () => {
 
         {/* ── PayU Payment WebView ─────────────────────── */}
         {payuData && (
-          <Modal
+          <AppModal
             visible={webViewVisible}
             animationType="slide"
             onRequestClose={handleWebViewClose}
@@ -1531,7 +1531,7 @@ const LiveTestDetails = () => {
                 )}
               />
             </SafeAreaView>
-          </Modal>
+          </AppModal>
         )}
       </SafeAreaView>
     </View>

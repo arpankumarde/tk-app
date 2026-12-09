@@ -1,3 +1,4 @@
+import AppModal from "@/components/AppModal";
 import ScientificCalculator from "@/components/ScientificCalculator";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -11,7 +12,7 @@ import {
 import Feather from "@react-native-vector-icons/feather";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { usePreventScreenCapture } from "@/hooks/usePreventScreenCapture";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useColorScheme } from "nativewind";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -20,7 +21,6 @@ import {
   AppState,
   BackHandler,
   FlatList,
-  Modal,
   ScrollView,
   StatusBar,
   Text,
@@ -1472,6 +1472,7 @@ const TestAttemptScreen = () => {
       edges={["top", "left", "right"]}
       className="flex-1 bg-paper dark:bg-night"
     >
+      <Stack.Screen options={{ gestureEnabled: false }} />
       <StatusBar
         barStyle={colorScheme === "dark" ? "light-content" : "dark-content"}
       />
@@ -2063,7 +2064,7 @@ const TestAttemptScreen = () => {
         </View>
       </View>
 
-      <Modal
+      <AppModal
         transparent
         animationType="fade"
         visible={showSubmitConfirm}
@@ -2179,7 +2180,7 @@ const TestAttemptScreen = () => {
             </View>
           </View>
         </View>
-      </Modal>
+      </AppModal>
       <LeaveTestDialog
         visible={showLeaveConfirm}
         isLive={mode === "live"}

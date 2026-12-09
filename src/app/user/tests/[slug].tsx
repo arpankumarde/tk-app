@@ -1,3 +1,4 @@
+import AppModal from "@/components/AppModal";
 import { useState, useEffect, useCallback } from "react";
 import {
   View,
@@ -8,7 +9,6 @@ import {
   StatusBar,
   Image,
   Alert,
-  Modal,
   TextInput,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -592,7 +592,7 @@ const EnrolledTestDetails = () => {
       </ScrollView>
 
       {/* Review Modal */}
-      <Modal
+      <AppModal
         visible={isReviewModalVisible}
         transparent
         animationType="fade"
@@ -680,10 +680,10 @@ const EnrolledTestDetails = () => {
             </View>
           </View>
         </View>
-      </Modal>
+      </AppModal>
 
       {/* Success Modal */}
-      <Modal visible={showSuccessReviewModal} transparent animationType="fade">
+      <AppModal visible={showSuccessReviewModal} transparent animationType="fade">
         <View className="flex-1 bg-black/60 items-center justify-center px-6">
           <View className="bg-white dark:bg-night w-full max-w-xs rounded-[44px] p-8 border border-line dark:border-night-line shadow-2xl items-center">
             {/* Design Element */}
@@ -709,7 +709,7 @@ const EnrolledTestDetails = () => {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </AppModal>
     </SafeAreaView>
   );
 };

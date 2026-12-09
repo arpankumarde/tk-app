@@ -1,3 +1,4 @@
+import AppModal from "@/components/AppModal";
 import React, { useState } from "react";
 import {
   View,
@@ -5,7 +6,6 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
-  Modal,
   ScrollView,
 } from "react-native";
 import Feather from "@react-native-vector-icons/feather";
@@ -246,7 +246,7 @@ const PurchasedProductCard = ({ product }: PurchasedProductCardProps) => {
       </TouchableOpacity>
 
       {/* Multi-file picker */}
-      <Modal
+      <AppModal
         visible={filesModalVisible}
         transparent
         animationType="slide"
@@ -378,7 +378,7 @@ const PurchasedProductCard = ({ product }: PurchasedProductCardProps) => {
             )}
           </View>
         </View>
-      </Modal>
+      </AppModal>
 
       {downloadTarget && (
         <NoteDownloadSheet

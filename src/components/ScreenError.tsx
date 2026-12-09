@@ -2,7 +2,7 @@ import Feather from "@react-native-vector-icons/feather";
 import type { ErrorBoundaryProps } from "expo-router";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { Platform, Text, TouchableOpacity, View } from "react-native";
 
 // Shown by Expo Router in place of a route that threw while rendering, so one
 // broken screen no longer takes the whole app down.
@@ -40,7 +40,8 @@ export default function ScreenError({ error, retry }: ErrorBoundaryProps) {
       </Text>
       <Text className="text-sm font-bold text-ink-soft dark:text-night-soft text-center leading-5 mb-8">
         This screen could not be shown. Try again, or go back to the home
-        screen. If it keeps happening, update the app from the Play Store.
+        screen. If it keeps happening, update the app from the
+        {Platform.OS === "ios" ? " App Store" : " Play Store"}.
       </Text>
       <View className="w-full flex-row gap-3">
         <TouchableOpacity

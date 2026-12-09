@@ -1,3 +1,4 @@
+import AppModal from "@/components/AppModal";
 import { isPaymentAppUrl, openPaymentApp } from "@/utils/upiIntent";
 import { HIDE_WEBVIEW_UA_JS } from "@/utils/paymentWebView";
 import { useRef, useState } from "react";
@@ -11,7 +12,6 @@ import {
   TextInput,
   StatusBar,
   Alert,
-  Modal,
   Linking,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -337,7 +337,7 @@ const Cart = () => {
         <SafeAreaView edges={["top", "left", "right"]} className="flex-1">
           <DetailHeader title="Cart" />
         </SafeAreaView>
-        <Modal
+        <AppModal
           visible
           transparent
           animationType="fade"
@@ -392,7 +392,7 @@ const Cart = () => {
               </View>
             </View>
           </View>
-        </Modal>
+        </AppModal>
       </View>
     );
   }
@@ -806,7 +806,7 @@ const Cart = () => {
 
       {/* PayU Payment WebView */}
       {payuData && payuData.success && (
-        <Modal
+        <AppModal
           visible={webViewVisible}
           animationType="slide"
           onRequestClose={() => handleWebViewClose((payuData as any).txnid)}
@@ -863,11 +863,11 @@ const Cart = () => {
               )}
             />
           </SafeAreaView>
-        </Modal>
+        </AppModal>
       )}
 
       {/* Delete Confirmation Modal */}
-      <Modal
+      <AppModal
         visible={!!itemToDelete}
         transparent
         animationType="fade"
@@ -915,7 +915,7 @@ const Cart = () => {
             </View>
           </View>
         </View>
-      </Modal>
+      </AppModal>
     </View>
   );
 };

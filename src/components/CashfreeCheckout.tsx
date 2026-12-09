@@ -1,3 +1,4 @@
+import AppModal from "@/components/AppModal";
 import type { CashfreeSession, MandateSession } from "@/types/live";
 import { livePost } from "@/utils/liveApi";
 import { HIDE_WEBVIEW_UA_JS } from "@/utils/paymentWebView";
@@ -7,7 +8,6 @@ import { useColorScheme } from "nativewind";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Modal,
   Text,
   TouchableOpacity,
   View,
@@ -195,7 +195,7 @@ export default function CashfreeCheckout({
   const gateway = mandate ? "cashfree_mandate" : "cashfree";
 
   return (
-    <Modal
+    <AppModal
       visible
       animationType="slide"
       onRequestClose={() => !verifying && settle(false)}
@@ -233,6 +233,8 @@ export default function CashfreeCheckout({
         ) : (
           <WebView
             source={{ html: checkoutHtml(cfg), baseUrl: BASE_URL }}
+            // The default list drops UPI links on iOS.
+            originWhitelist={["*"]}
             injectedJavaScriptBeforeContentLoaded={HIDE_WEBVIEW_UA_JS}
             onShouldStartLoadWithRequest={({ url }) => {
               if (isReturnUrl(url, gateway)) {
@@ -269,6 +271,6 @@ export default function CashfreeCheckout({
           />
         )}
       </SafeAreaView>
-    </Modal>
+    </AppModal>
   );
 }

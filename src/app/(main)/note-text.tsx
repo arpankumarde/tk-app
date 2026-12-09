@@ -167,7 +167,8 @@ export default function NoteTextScreen() {
       <WebView
         key={isDark ? "dark" : "light"}
         source={{ html: buildTextHtml(wrapTables(sanitizeHtml(state.content)), isDark) }}
-        originWhitelist={["about:blank"]}
+        // With a narrower list iOS opens embedded videos in Safari.
+        originWhitelist={["*"]}
         onShouldStartLoadWithRequest={(request) => {
           if (
             request.url === "about:blank" ||

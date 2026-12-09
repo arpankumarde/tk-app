@@ -1,6 +1,6 @@
+import AppModal from "@/components/AppModal";
 import {
   ActivityIndicator,
-  Modal,
   Text,
   TouchableOpacity,
   View,
@@ -56,7 +56,7 @@ const LeaveTestDialog = ({
   onPause,
 }: LeaveTestDialogProps) => {
   return (
-    <Modal
+    <AppModal
       transparent
       animationType="fade"
       visible={visible}
@@ -108,7 +108,7 @@ const LeaveTestDialog = ({
           </View>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 };
 

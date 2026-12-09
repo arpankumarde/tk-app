@@ -1,3 +1,4 @@
+import AppModal from "@/components/AppModal";
 import { KindTint, tintColors, type TintName } from "@/constants/theme";
 import { isPaymentAppUrl, openPaymentApp } from "@/utils/upiIntent";
 import { HIDE_WEBVIEW_UA_JS } from "@/utils/paymentWebView";
@@ -42,7 +43,6 @@ import {
   Alert,
   Image,
   Linking,
-  Modal,
   ScrollView,
   Share,
   StatusBar,
@@ -887,7 +887,7 @@ const BundleDetailsScreen = () => {
 
       {/* PayU checkout WebView, or the promo checkout page (PayU or Cashfree) */}
       {checkoutSource && (
-        <Modal
+        <AppModal
           visible={checkoutVisible}
           animationType="slide"
           onRequestClose={() => handleWebViewClose()}
@@ -1005,7 +1005,7 @@ const BundleDetailsScreen = () => {
               )}
             />
           </SafeAreaView>
-        </Modal>
+        </AppModal>
       )}
 
       {/* Verifying overlay */}

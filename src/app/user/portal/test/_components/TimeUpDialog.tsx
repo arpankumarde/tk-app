@@ -1,6 +1,6 @@
+import AppModal from "@/components/AppModal";
 import {
   ActivityIndicator,
-  Modal,
   Text,
   TouchableOpacity,
   View,
@@ -27,7 +27,7 @@ const TimeUpDialog = ({
   onLeave,
 }: TimeUpDialogProps) => {
   return (
-    <Modal transparent animationType="fade" visible={visible}>
+    <AppModal transparent animationType="fade" visible={visible}>
       <View className="flex-1 bg-black/50 px-6 items-center justify-center">
         <View className="w-full max-w-sm bg-white dark:bg-night rounded-[32px] overflow-hidden shadow-2xl border border-line dark:border-night-line">
           <View className="p-6">
@@ -76,7 +76,7 @@ const TimeUpDialog = ({
           )}
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 };
 

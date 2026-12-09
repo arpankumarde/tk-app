@@ -764,6 +764,7 @@ const CourseDetails = () => {
                 html: isYouTubeUrl(selectedLesson.contentUrl)
                   ? getYouTubePlayerHTML(getYouTubeEmbedUrl(selectedLesson.contentUrl))
                   : getVideoPlayerHTML(selectedLesson.contentUrl),
+                baseUrl: "https://testkart.in",
               }}
               style={{ flex: 1, backgroundColor: "#000" }}
               allowsInlineMediaPlayback

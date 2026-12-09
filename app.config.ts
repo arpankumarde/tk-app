@@ -18,11 +18,22 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   scheme: "testkart",
   userInterfaceStyle: "automatic",
   ios: {
+    bundleIdentifier: "com.testkart.mocktest.courses.studynotes",
+    appleTeamId: "KBYF22MNWQ",
+    buildNumber: "86",
+    appStoreUrl: "https://apps.apple.com/app/id6852389787",
+    supportsTablet: false,
+    config: {
+      usesNonExemptEncryption: false,
+    },
+    associatedDomains: ["applinks:testkart.in"],
     infoPlist: {
       NSCameraUsageDescription:
         "Testkart uses the camera so your teacher can see you in live classes.",
       NSMicrophoneUsageDescription:
         "Testkart uses the microphone so you can talk to your teacher in live classes.",
+      NSPhotoLibraryUsageDescription:
+        "Testkart opens your photos so you can pick a profile photo or a picture of your PAN card.",
     },
   },
   android: {
@@ -91,7 +102,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     webBrowser(),
     Sharing(),
     Video(),
-    secureStore(),
+    secureStore({ faceIDPermission: false }),
     Fonts(),
     Image(),
   ],

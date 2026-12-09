@@ -1,4 +1,5 @@
-import { ActivityIndicator, Modal, TouchableOpacity, View, Text } from "react-native";
+import AppModal from "@/components/AppModal";
+import { ActivityIndicator, TouchableOpacity, View, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import Feather from "@react-native-vector-icons/feather";
@@ -45,7 +46,7 @@ export default function PayuSheet({
   if (!source) return null;
 
   return (
-    <Modal visible animationType="slide" onRequestClose={finish}>
+    <AppModal visible animationType="slide" onRequestClose={finish}>
       <SafeAreaView className="flex-1 bg-white dark:bg-night">
         <View className="flex-row items-center justify-between px-4 py-3 border-b border-line dark:border-night-line">
           <Text className="text-base font-extrabold text-ink dark:text-white">
@@ -86,6 +87,6 @@ export default function PayuSheet({
           )}
         />
       </SafeAreaView>
-    </Modal>
+    </AppModal>
   );
 }

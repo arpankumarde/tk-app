@@ -1,3 +1,4 @@
+import AppModal from "@/components/AppModal";
 import React, {
   createContext,
   useCallback,
@@ -9,7 +10,6 @@ import React, {
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   ScrollView,
   Text,
@@ -229,7 +229,7 @@ function PurchaseDetailsSheet({
   };
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="fade"
@@ -370,6 +370,6 @@ function PurchaseDetailsSheet({
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
-    </Modal>
+    </AppModal>
   );
 }

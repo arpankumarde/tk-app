@@ -1,6 +1,7 @@
+import AppModal from "@/components/AppModal";
 import Feather from "@react-native-vector-icons/feather";
 import { useState } from "react";
-import { Modal, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 
 interface ScientificCalculatorProps {
   visible: boolean;
@@ -113,7 +114,7 @@ const ScientificCalculator = ({
   ];
 
   return (
-    <Modal visible={visible} transparent animationType="fade">
+    <AppModal visible={visible} transparent animationType="fade">
       <View className="flex-1 bg-black/50 items-center justify-center px-6">
         <View className="bg-sand dark:bg-night w-full rounded-xl overflow-hidden shadow-2xl border border-line dark:border-night-line">
           {/* Header */}
@@ -217,7 +218,7 @@ const ScientificCalculator = ({
           </View>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 };
 
