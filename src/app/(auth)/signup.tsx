@@ -1,3 +1,4 @@
+import AppleSignIn from "@/components/AppleSignIn";
 import LoginIllustration from "@/components/LoginIllustration";
 import { APP_CLIENT_HEADERS } from "@/constants/appClient";
 import { themeColors } from "@/constants/theme";
@@ -266,6 +267,17 @@ const Signup = () => {
                 </>
               )}
             </TouchableOpacity>
+
+            <AppleSignIn
+              mode="signup"
+              disabled={loading || otpLoading}
+              onHaveAccount={() =>
+                router.replace({
+                  pathname: "/login",
+                  params: returnTo ? { returnTo } : {},
+                })
+              }
+            />
 
             <View className="flex-row items-center my-6">
               <View className="flex-1 h-px bg-line dark:bg-night-line" />

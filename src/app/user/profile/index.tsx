@@ -20,6 +20,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import EmailVerification from "./_components/EmailVerification";
+import AppleLink from "./_components/AppleLink";
 import GoogleLink from "./_components/GoogleLink";
 import MobileVerification from "./_components/MobileVerification";
 
@@ -253,6 +254,8 @@ export default function ProfileEditScreen() {
               <EmailVerification />
 
               <GoogleLink />
+
+              <AppleLink />
 
               <MobileVerification />
 

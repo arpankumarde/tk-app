@@ -1,3 +1,4 @@
+import AppleAuthentication from "expo-apple-authentication/plugin";
 import Fonts from "expo-font/plugin";
 import Image from "expo-image/plugin";
 import Router from "expo-router/plugin";
@@ -23,6 +24,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     buildNumber: "86",
     appStoreUrl: "https://apps.apple.com/app/id6852389787",
     supportsTablet: false,
+    usesAppleSignIn: true,
     config: {
       usesNonExemptEncryption: false,
     },
@@ -105,6 +107,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     secureStore({ faceIDPermission: false }),
     Fonts(),
     Image(),
+    AppleAuthentication(),
   ],
   experiments: {
     typedRoutes: true,
