@@ -2,6 +2,11 @@ import Blob from "@/components/Blob";
 import BottomTabs from "@/components/BottomTabs";
 import LiveCourseCard from "@/components/LiveCourseCard";
 import TutorCard, { subjectLabel } from "@/components/TutorCard";
+import TutorFilterSheet, {
+  countTutorFilters,
+  matchesTutorFilters,
+  NO_TUTOR_FILTERS,
+} from "@/components/TutorFilterSheet";
 import { themeColors, tintColors, type TintName } from "@/constants/theme";
 import { useAuth } from "@/context/AuthContext";
 import type { LiveCourseSummary, Tutor } from "@/types/live";
@@ -41,6 +46,27 @@ const topSubjects = (tutors: Tutor[]) => {
     .map(([s]) => s);
 };
 
+type TutorPage = {
+  teachers: Tutor[];
+  totalPages?: number;
+  languageOptions?: { label: string }[];
+};
+
+// 48 is the most the server returns at once. Filters run on the whole list, so
+// the other pages are read too.
+const loadTutors = async (): Promise<TutorPage> => {
+  const first = await liveGet<TutorPage>("experts/list?limit=48");
+  const rest = await Promise.all(
+    Array.from({ length: Math.max(0, (first.totalPages ?? 1) - 1) }, (_, i) =>
+      liveGet<TutorPage>(`experts/list?limit=48&page=${i + 2}`),
+    ),
+  );
+  const byId = new Map(
+    [first, ...rest].flatMap((p) => p.teachers ?? []).map((t) => [t.id, t]),
+  );
+  return { ...first, teachers: [...byId.values()] };
+};
+
 // The live classes hub: tutors who take 1:1 trials, and live courses (the
 // group classes that replaced standalone group lessons on the web).
 const OneOnOne = () => {
@@ -54,17 +80,23 @@ const OneOnOne = () => {
   const [failed, setFailed] = useState(false);
   const [subject, setSubject] = useState<string | null>(null);
   const subjects = topSubjects(tutors);
-  const shownTutors = subject
+  const [languages, setLanguages] = useState<string[]>([]);
+  const [filters, setFilters] = useState(NO_TUTOR_FILTERS);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const filterCount = countTutorFilters(filters);
+  const subjectTutors = subject
     ? tutors.filter((t) => (t.expertiseAreas ?? []).map(subjectLabel).includes(subject))
     : tutors;
+  const shownTutors = subjectTutors.filter((t) => matchesTutorFilters(t, filters));
   const peach = tintColors("peach", colorScheme);
 
   const load = useCallback(async () => {
     const [t, l] = await Promise.allSettled([
-      liveGet<{ teachers: Tutor[] }>("experts/list?limit=48"),
+      loadTutors(),
       liveGet<{ courses: LiveCourseSummary[] }>("live-courses/list?limit=6"),
     ]);
     if (t.status === "fulfilled") {
+      setLanguages((t.value.languageOptions ?? []).map((l) => l.label));
       setTutors(
         (t.value.teachers ?? []).filter(
           (x) => x.mentorshipEnabled && x.trialFrom != null,
@@ -222,10 +254,41 @@ const OneOnOne = () => {
                 })}
               </ScrollView>
             ) : null}
+            {tutors.length > 0 ? (
+              <TouchableOpacity
+                onPress={() => setFilterOpen(true)}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+                className="mx-5 mt-3 flex-row items-center self-start h-10 px-4 rounded-full border border-line dark:border-night-line bg-white dark:bg-night-raised"
+              >
+                <Feather name="sliders" size={15} color="#3A9590" />
+                <Text className="ml-2 text-sm font-bold text-primary-deep dark:text-primary-light">
+                  {filterCount > 0 ? `Filters (${filterCount})` : "Filters"}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
             {tutors.length === 0 ? (
               <Text className="px-5 mt-3 text-sm text-ink-soft dark:text-night-soft">
                 No tutors are taking 1:1 classes right now.
               </Text>
+            ) : shownTutors.length === 0 ? (
+              <View className="mx-5 mt-4 p-5 rounded-xl bg-sand dark:bg-night-raised">
+                <Text className="font-semibold text-ink dark:text-white">
+                  No tutors match these filters
+                </Text>
+                <Text className="mt-1 text-sm text-ink-soft dark:text-night-soft">
+                  Try removing a filter or widening your price range.
+                </Text>
+                <TouchableOpacity
+                  onPress={() => {
+                    setSubject(null);
+                    setFilters(NO_TUTOR_FILTERS);
+                  }}
+                  className="mt-4 self-start px-5 py-2.5 rounded-lg bg-primary-deep"
+                >
+                  <Text className="font-bold text-white">Clear filters</Text>
+                </TouchableOpacity>
+              </View>
             ) : (
               <View className="px-5 mt-4" style={{ gap: 12 }}>
                 {shownTutors.map((t) => (
@@ -261,6 +324,18 @@ const OneOnOne = () => {
         )}
       </ScrollView>
       <BottomTabs />
+      {filterOpen ? (
+        <TutorFilterSheet
+          tutors={subjectTutors}
+          languages={languages}
+          initial={filters}
+          onApply={(next) => {
+            setFilters(next);
+            setFilterOpen(false);
+          }}
+          onClose={() => setFilterOpen(false)}
+        />
+      ) : null}
     </SafeAreaView>
   );
 };

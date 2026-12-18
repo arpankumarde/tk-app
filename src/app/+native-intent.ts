@@ -1,3 +1,5 @@
+import { recordLinkTouch } from "@/utils/attribution";
+
 export function redirectSystemPath({
   path,
   initial: _initial,
@@ -7,6 +9,7 @@ export function redirectSystemPath({
 }): string {
   try {
     const { pathname, search, hash } = parsePath(path);
+    recordLinkTouch(search);
     const segments = pathname.split("/").filter(Boolean);
     const [first, second] = segments;
     const out = (target: string) => `${target}${search}`;
@@ -15,6 +18,12 @@ export function redirectSystemPath({
     if (first === "login-link") {
       const token = hash || new URLSearchParams(search).get("token") || "";
       return `/login-link?token=${encodeURIComponent(token)}`;
+    }
+
+    // Affiliate links. The server route would set a cookie, which only helps a browser.
+    if (first === "_api" && second === "affiliate" && segments[2] === "visit") {
+      const code = new URLSearchParams(search).get("ref") || "";
+      return `/affiliate-link?code=${encodeURIComponent(code)}`;
     }
 
     if (first === "order" && second) return out(`/user/orders/${second}`);

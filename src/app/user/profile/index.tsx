@@ -23,6 +23,7 @@ import EmailVerification from "./_components/EmailVerification";
 import AppleLink from "./_components/AppleLink";
 import GoogleLink from "./_components/GoogleLink";
 import MobileVerification from "./_components/MobileVerification";
+import WhatsAppNumber from "./_components/WhatsAppNumber";
 
 const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL ?? "https://testkart.in";
 
@@ -258,6 +259,8 @@ export default function ProfileEditScreen() {
               <AppleLink />
 
               <MobileVerification />
+
+              <WhatsAppNumber />
 
               {user.location && (
                 <View className="flex-row items-center p-5">

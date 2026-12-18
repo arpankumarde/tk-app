@@ -36,7 +36,8 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { clientHeaders } from "@/utils/clientHeaders";
+import { trackBuyClick, trackStorefrontEvent, useTrackView } from "@/utils/analytics";
+import { trackingHeaders } from "@/utils/clientHeaders";
 import { plural, type StudyNoteSection, type StudyNoteText } from "@/types/studyNotes";
 
 const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
@@ -127,6 +128,7 @@ const ProductDetails = () => {
   const { addToCart, adding: addingToCart } = useAddToCart();
   const accessPlans = useItemAccessPlans("digital_product", product?.id);
   const buildShareUrl = useBuildShareUrl();
+  useTrackView("digital_product", product?.id);
   const scrollRef = useRef<ScrollView>(null);
   const reviewsY = useRef(0);
   const contentsY = useRef(0);
@@ -192,6 +194,7 @@ const ProductDetails = () => {
 
   const handleEnrollFree = async () => {
     if (!product) return;
+    trackBuyClick("digital_product", product.id, "enroll_free", token);
     if (!token) {
       router.push("/login");
       return;
@@ -203,8 +206,9 @@ const ProductDetails = () => {
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
-          ...clientHeaders(),
+          ...trackingHeaders(),
         },
+        credentials: "omit",
         body: JSON.stringify({ json: { digitalProductId: product.id } }),
       });
       const data: FreeEnrollResponse = await response.json();
@@ -232,6 +236,7 @@ const ProductDetails = () => {
 
   const handleShare = async () => {
     try {
+      trackStorefrontEvent("share", "digital_product", product?.id, token);
       await Share.share({
         message: `Check out this study note: ${product?.title}\n${buildShareUrl(`${BASE_URL}/study-notes/${product?.slug}`)}`,
       });

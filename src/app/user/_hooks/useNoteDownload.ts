@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Platform } from "react-native";
 import { File, Paths } from "expo-file-system";
-import * as IntentLauncher from "expo-intent-launcher";
-import * as Sharing from "expo-sharing";
 import { useAuth } from "@/context/AuthContext";
+import { openPdf, sharePdf } from "@/utils/openPdf";
 import {
   findSavedNote,
   partialNoteFile,
@@ -16,9 +14,6 @@ import { NoteLinkError, requestNoteLink } from "./noteLink";
 const SAVE_ERROR =
   "Could not save this note. Check your connection and free space, then try again.";
 const NO_SPACE = "There is not enough free space on this device to save this note.";
-const PDF_MIME = "application/pdf";
-// Intent.FLAG_GRANT_READ_URI_PERMISSION
-const GRANT_READ = 1;
 
 /**
  * Saves a purchased study note on the device for offline reading and hands
@@ -104,40 +99,12 @@ export const useNoteDownload = ({
   }, []);
 
   const share = useCallback(async () => {
-    if (!saved) return;
-    if (!(await Sharing.isAvailableAsync())) {
-      Alert.alert("Not available", "Sharing is not available on this device.");
-      return;
-    }
-    try {
-      await Sharing.shareAsync(saved.uri, {
-        mimeType: PDF_MIME,
-        UTI: "com.adobe.pdf",
-        dialogTitle: title,
-      });
-    } catch (err: any) {
-      console.error("Note share error:", err?.message, err);
-    }
+    if (saved) await sharePdf(saved, title);
   }, [saved, title]);
 
-  // Android opens the note straight in a PDF app (or asks which one); iOS has
-  // no such intent, so its share sheet lists the apps that can open it.
   const openWith = useCallback(async () => {
-    if (!saved) return;
-    if (Platform.OS === "android") {
-      try {
-        await IntentLauncher.startActivityAsync("android.intent.action.VIEW", {
-          data: saved.contentUri,
-          type: PDF_MIME,
-          flags: GRANT_READ,
-        });
-        return;
-      } catch (err: any) {
-        console.warn("No app opened the note:", err?.message);
-      }
-    }
-    await share();
-  }, [saved, share]);
+    if (saved) await openPdf(saved, title);
+  }, [saved, title]);
 
   const remove = useCallback(() => {
     if (userId == null) return;

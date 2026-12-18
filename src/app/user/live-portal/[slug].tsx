@@ -15,6 +15,7 @@ import Feather from "@react-native-vector-icons/feather";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useColorScheme } from "nativewind";
 import { useAuth } from "@/context/AuthContext";
+import { trackingHeaders } from "@/utils/clientHeaders";
 import BlinkingDot from "@/components/BlinkingDot";
 import { StartAttemptRequest, StartAttemptResponse } from "../types";
 
@@ -133,7 +134,9 @@ const LivePortal = () => {
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
+            ...trackingHeaders(),
           },
+          credentials: "omit",
           body: JSON.stringify({ json: startPayload }),
         },
       );

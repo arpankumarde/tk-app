@@ -34,7 +34,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
-import { clientHeaders } from "@/utils/clientHeaders";
+import { trackBuyClick, trackStorefrontEvent, useTrackView } from "@/utils/analytics";
+import { trackingHeaders } from "@/utils/clientHeaders";
 import CashfreeCheckout, { type CashfreeOutcome } from "@/components/CashfreeCheckout";
 import type { CashfreeSession } from "@/types/live";
 
@@ -234,6 +235,7 @@ const LiveTestDetails = () => {
   // The same PayU order check the cart uses, keyed by txnid.
   const { verifyPayment } = useCartContext();
   const buildShareUrl = useBuildShareUrl();
+  useTrackView("live_test", liveTest?.id);
 
   const now = useNow();
 
@@ -327,6 +329,7 @@ const LiveTestDetails = () => {
   }, [activeTab, liveTest]);
 
   const handleFreeEnroll = async () => {
+    trackBuyClick("live_test", liveTest?.id, "enroll_free", token);
     if (!user || !token) {
       router.push("/login");
       return;
@@ -340,7 +343,9 @@ const LiveTestDetails = () => {
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
+          ...trackingHeaders(),
         },
+        credentials: "omit",
         body: JSON.stringify({ json: { liveTestId: liveTest.id } }),
       });
 
@@ -378,6 +383,7 @@ const LiveTestDetails = () => {
   };
 
   const handlePaidEnroll = async () => {
+    trackBuyClick("live_test", liveTest?.id, "buy_now", token);
     if (!user || !token) {
       router.push("/login");
       return;
@@ -391,8 +397,9 @@ const LiveTestDetails = () => {
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
-          ...clientHeaders(),
+          ...trackingHeaders(),
         },
+        credentials: "omit",
         body: JSON.stringify({
           json: {
             liveTestId: liveTest!.id,
@@ -523,6 +530,7 @@ const LiveTestDetails = () => {
 
   const handleShare = async () => {
     try {
+      trackStorefrontEvent("share", "live_test", liveTest?.id, token);
       await Share.share({
         message: `Check out this live test: ${liveTest?.title}\n${buildShareUrl(`${BASE_URL}/live-test/${liveTest?.slug}`)}`,
       });

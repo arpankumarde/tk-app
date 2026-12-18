@@ -8,7 +8,9 @@ export interface CourseLesson {
   title: string;
   description: string | null;
   contentType: LessonKind;
+  /** Null for a PDF the server only shows as page images (see LessonPdfPages). */
   contentUrl: string | null;
+  allowDownload?: boolean | null;
   textContent: string | null;
   durationMinutes: number | null;
   orderIndex: number;

@@ -67,6 +67,8 @@ export interface EnrolledCoursesResponse {
   total: number;
 }
 
+export type DownloadRequestStatus = "pending" | "approved" | "declined";
+
 export interface PurchasedProduct {
   purchaseId: number;
   purchasedAt: string;
@@ -82,6 +84,8 @@ export interface PurchasedProduct {
   fileCount?: number;
   /** The teacher lets buyers save this note's PDFs and open them elsewhere. */
   allowDownload?: boolean;
+  /** The student's own request to turn downloads on. Absent on older servers. */
+  downloadRequestStatus?: DownloadRequestStatus | null;
   /** When access ends; null = no expiry. Sent by servers with access plans (04-12-2026). */
   accessExpiresAt?: string | null;
 }

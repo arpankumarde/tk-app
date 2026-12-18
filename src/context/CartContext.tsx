@@ -8,7 +8,7 @@ import React, {
 } from "react";
 import { useAuth } from "./AuthContext";
 import { isAuthError, isAuthErrorBody } from "@/utils/authError";
-import { clientHeaders } from "@/utils/clientHeaders";
+import { trackingHeaders } from "@/utils/clientHeaders";
 import { apiErrorMessage } from "@/utils/liveApi";
 import type { CashfreeSession } from "@/types/live";
 import { normalizePlan, type AccessPlan } from "@/types/accessPlans";
@@ -436,8 +436,9 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
-          ...clientHeaders(),
+          ...trackingHeaders(),
         },
+        credentials: "omit",
         body: JSON.stringify(reqBody),
       });
 
@@ -551,8 +552,9 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
-          ...clientHeaders(),
+          ...trackingHeaders(),
         },
+        credentials: "omit",
         body: JSON.stringify({ json: offerFields(useTcoins) }),
       });
 

@@ -43,9 +43,10 @@ const PurchaseDetailsContext = createContext<(() => Promise<boolean>) | null>(
 
 /**
  * The web's PurchaseDetailsGate. Before a paid checkout starts, a student still
- * on a generated User_ name or with no billing state saved is asked for just
- * what is missing; both go on the tax invoice. A failed read never blocks a
- * payment. Resolves false when the student closes the sheet.
+ * on a generated User_ name, with a phone number as their name, or with no
+ * billing state saved is asked for just what is missing; both go on the tax
+ * invoice. A failed read never blocks a payment. Resolves false when the student
+ * closes the sheet.
  */
 export const PurchaseDetailsProvider: React.FC<{
   children: React.ReactNode;
@@ -169,7 +170,7 @@ function PurchaseDetailsSheet({
       if (trimmed.length > 80)
         return setError("Name must be 80 characters or less.");
       if (isPlaceholderName(trimmed))
-        return setError("Please enter your real name.");
+        return setError("Please enter your real name, not a phone number.");
     }
     if (needs.state && !state) return setError("Please select your state.");
     setError(null);

@@ -16,10 +16,27 @@ import Feather, {
 } from "@react-native-vector-icons/feather";
 import * as ImagePicker from "expo-image-picker";
 import { Image } from "expo-image";
-import { useBankDetails, BankDetailsInput } from "../../_hooks/useBankDetails";
+import {
+  isPayoutEligible,
+  useBankDetails,
+  type AdultBankDetailsInput,
+  type BankDetailsInput,
+  type GuardianRelationship,
+} from "../../_hooks/useBankDetails";
 import type { WalletTabHandle } from "../../types";
 
-function maskAccount(num: string) {
+// student/bank-details/add refuses an adult's details under this balance.
+const MIN_BALANCE_FOR_BANK = 50;
+
+const RELATIONSHIPS: { value: GuardianRelationship; label: string }[] = [
+  { value: "mother", label: "Mother" },
+  { value: "father", label: "Father" },
+  { value: "legal_guardian", label: "Legal guardian" },
+];
+
+type AdultForm = Omit<AdultBankDetailsInput, "ageDeclaration">;
+
+function maskAccount(num: string | null) {
   if (!num) return "";
   if (num.length <= 4) return num;
   return `${"•".repeat(Math.max(num.length - 4, 4))}${num.slice(-4)}`;
@@ -94,7 +111,7 @@ function Field({
   last,
 }: {
   label: string;
-  value: string;
+  value: string | null | undefined;
   last?: boolean;
 }) {
   return (
@@ -108,9 +125,51 @@ function Field({
         className="text-ink dark:text-white font-bold text-[15px] mt-0.5"
         numberOfLines={1}
       >
-        {value}
+        {value || "Not added"}
       </Text>
     </View>
+  );
+}
+
+function Choice({
+  label,
+  selected,
+  disabled,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      disabled={disabled}
+      activeOpacity={0.8}
+      accessibilityRole="radio"
+      accessibilityState={{ selected, disabled }}
+      className={`mb-2 flex-row items-center rounded-xl border px-3 py-3 ${
+        selected
+          ? "border-primary-deep bg-primary-tint dark:border-primary-light dark:bg-primary-night"
+          : "border-line bg-white dark:border-night-line dark:bg-night-raised"
+      }`}
+    >
+      <Feather
+        name={selected ? "check-circle" : "circle"}
+        size={16}
+        color={selected ? "#3A9590" : "#7C8396"}
+      />
+      <Text
+        className={`ml-2.5 text-sm font-bold ${
+          selected
+            ? "text-primary-deep dark:text-primary-light"
+            : "text-ink dark:text-white"
+        }`}
+      >
+        {label}
+      </Text>
+    </TouchableOpacity>
   );
 }
 
@@ -170,10 +229,12 @@ function FormInput({
 
 export default function WalletBank({
   token,
+  availableBalance,
   colorScheme,
   ref,
 }: {
   token: string | null;
+  availableBalance: number;
   colorScheme?: "light" | "dark";
   ref?: Ref<WalletTabHandle>;
 }) {
@@ -183,7 +244,14 @@ export default function WalletBank({
   useImperativeHandle(ref, () => ({ refresh: refetch }), [refetch]);
 
   const [formOpen, setFormOpen] = useState(false);
-  const [form, setForm] = useState<BankDetailsInput>({
+  const [age, setAge] = useState<BankDetailsInput["ageDeclaration"] | null>(
+    null,
+  );
+  const [guardianName, setGuardianName] = useState("");
+  const [relationship, setRelationship] = useState<GuardianRelationship | null>(
+    null,
+  );
+  const [form, setForm] = useState<AdultForm>({
     bankAccountHolderName: "",
     bankAccountNumber: "",
     bankIfscCode: "",
@@ -193,7 +261,12 @@ export default function WalletBank({
     panCardImageBase64: "",
   });
 
+  const isMinor = bankDetails?.ageDeclaration === "minor";
+
   const openForm = () => {
+    setAge(bankDetails?.ageDeclaration ?? null);
+    setGuardianName(bankDetails?.guardianName ?? "");
+    setRelationship(bankDetails?.guardianRelationship ?? null);
     setForm({
       bankAccountHolderName: bankDetails?.bankAccountHolderName ?? "",
       bankAccountNumber: bankDetails?.bankAccountNumber ?? "",
@@ -206,7 +279,7 @@ export default function WalletBank({
     setFormOpen(true);
   };
 
-  const updateField = (key: keyof BankDetailsInput, value: string) => {
+  const updateField = (key: keyof AdultForm, value: string) => {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
 
@@ -245,7 +318,57 @@ export default function WalletBank({
     }
   };
 
+  const save = async (input: BankDetailsInput, savedMessage: string) => {
+    const result = await saveBankDetails(input);
+    if (result.ok) {
+      setFormOpen(false);
+      Alert.alert("Submitted", savedMessage);
+    } else {
+      Alert.alert("Save failed", result.error);
+    }
+  };
+
+  const submitGuardian = () => {
+    const name = guardianName.trim();
+    if (name.length < 2 || name.length > 120) {
+      Alert.alert(
+        "Guardian name",
+        "Enter your parent or guardian's full name.",
+      );
+      return;
+    }
+    if (!relationship) {
+      Alert.alert("Relationship", "Choose how this person is related to you.");
+      return;
+    }
+    void save(
+      {
+        ageDeclaration: "minor",
+        guardianName: name,
+        guardianRelationship: relationship,
+      },
+      "Guardian information sent for review. Withdrawals remain on hold.",
+    );
+  };
+
   const submit = async () => {
+    if (!age) {
+      Alert.alert("Your age", "Tell us whether you are 18 or older.");
+      return;
+    }
+    if (age === "minor") {
+      submitGuardian();
+      return;
+    }
+
+    if (availableBalance < MIN_BALANCE_FOR_BANK) {
+      Alert.alert(
+        "Not enough balance",
+        `You need at least ₹${MIN_BALANCE_FOR_BANK} in your wallet before you can add bank details.`,
+      );
+      return;
+    }
+
     const IFSC_RE = /^[A-Z]{4}0[A-Z0-9]{6}$/;
     const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
     const UPI_RE = /^[\w.-]+@[\w.-]+$/;
@@ -293,22 +416,19 @@ export default function WalletBank({
       return;
     }
 
-    const result = await saveBankDetails({
-      bankAccountHolderName: form.bankAccountHolderName.trim(),
-      bankAccountNumber: form.bankAccountNumber.trim(),
-      bankIfscCode: form.bankIfscCode.trim().toUpperCase(),
-      bankName: form.bankName.trim(),
-      upiId: form.upiId?.trim() || undefined,
-      panNumber: form.panNumber.trim().toUpperCase(),
-      panCardImageBase64: form.panCardImageBase64.trim(),
-    });
-
-    if (result.ok) {
-      setFormOpen(false);
-      Alert.alert("Submitted", "Bank details saved. Verification is pending.");
-    } else {
-      Alert.alert("Save failed", result.error);
-    }
+    await save(
+      {
+        ageDeclaration: "adult",
+        bankAccountHolderName: form.bankAccountHolderName.trim(),
+        bankAccountNumber: form.bankAccountNumber.trim(),
+        bankIfscCode: form.bankIfscCode.trim().toUpperCase(),
+        bankName: form.bankName.trim(),
+        upiId: form.upiId?.trim() || undefined,
+        panNumber: form.panNumber.trim().toUpperCase(),
+        panCardImageBase64: form.panCardImageBase64.trim(),
+      },
+      "Bank details saved. Verification is pending.",
+    );
   };
 
   return (
@@ -329,7 +449,9 @@ export default function WalletBank({
               className="bg-primary-deep rounded-xl px-4 py-2 flex-row items-center"
             >
               <Feather name="edit-2" size={12} color="#fff" />
-              <Text className="text-white font-extrabold text-xs ml-1">Edit</Text>
+              <Text className="text-white font-extrabold text-xs ml-1">
+                Edit
+              </Text>
             </TouchableOpacity>
           </View>
 
@@ -343,22 +465,45 @@ export default function WalletBank({
                   </Text>
                 </View>
               )}
-            <View className="mt-4">
-              <Field
-                label="Account Holder"
-                value={bankDetails.bankAccountHolderName}
-              />
-              <Field
-                label="Account Number"
-                value={maskAccount(bankDetails.bankAccountNumber)}
-              />
-              <Field label="IFSC" value={bankDetails.bankIfscCode} />
-              <Field label="Bank" value={bankDetails.bankName} />
-              {bankDetails.upiId ? (
-                <Field label="UPI ID" value={bankDetails.upiId} />
-              ) : null}
-              <Field label="PAN" value={bankDetails.panNumber} last />
-            </View>
+            <Text className="mt-3 text-xs leading-[18px] text-ink-soft dark:text-night-soft">
+              {isPayoutEligible(bankDetails)
+                ? "Bank details and age reviewed. You can request withdrawals."
+                : "Withdrawals stay on hold until Testkart approves your eligibility."}
+            </Text>
+            {isMinor ? (
+              <View className="mt-3">
+                <Field
+                  label="Parent or guardian"
+                  value={bankDetails.guardianName}
+                />
+                <Field
+                  label="Relationship"
+                  value={
+                    RELATIONSHIPS.find(
+                      (r) => r.value === bankDetails.guardianRelationship,
+                    )?.label
+                  }
+                  last
+                />
+              </View>
+            ) : (
+              <View className="mt-3">
+                <Field
+                  label="Account Holder"
+                  value={bankDetails.bankAccountHolderName}
+                />
+                <Field
+                  label="Account Number"
+                  value={maskAccount(bankDetails.bankAccountNumber)}
+                />
+                <Field label="IFSC" value={bankDetails.bankIfscCode} />
+                <Field label="Bank" value={bankDetails.bankName} />
+                {bankDetails.upiId ? (
+                  <Field label="UPI ID" value={bankDetails.upiId} />
+                ) : null}
+                <Field label="PAN" value={bankDetails.panNumber} last />
+              </View>
+            )}
           </View>
         </>
       ) : (
@@ -427,147 +572,210 @@ export default function WalletBank({
               </Text>
             )}
 
-            <ScrollView showsVerticalScrollIndicator={false}>
-              <FormInput
-                label="Account Holder Name"
-                value={form.bankAccountHolderName}
-                onChangeText={(t) => updateField("bankAccountHolderName", t)}
-                placeholder="Full name as per bank"
-                editable={!saving}
-                colorScheme={colorScheme}
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
+              <Text className="text-ink dark:text-night-soft text-xs font-bold mb-1.5">
+                Are you 18 years or older?
+              </Text>
+              <Choice
+                label="I am 18 or older"
+                selected={age === "adult"}
+                disabled={saving}
+                onPress={() => setAge("adult")}
               />
-              <FormInput
-                label="Account Number"
-                value={form.bankAccountNumber}
-                onChangeText={(t) => updateField("bankAccountNumber", t)}
-                placeholder="Bank account number"
-                keyboardType="numeric"
-                editable={!saving}
-                colorScheme={colorScheme}
+              <Choice
+                label="I am below 18"
+                selected={age === "minor"}
+                disabled={saving}
+                onPress={() => setAge("minor")}
               />
-              <FormInput
-                label="IFSC Code"
-                value={form.bankIfscCode}
-                onChangeText={(t) =>
-                  updateField("bankIfscCode", t.toUpperCase())
-                }
-                placeholder="e.g. SBIN0001234"
-                autoCapitalize="characters"
-                editable={!saving}
-                colorScheme={colorScheme}
-              />
-              <FormInput
-                label="Bank Name"
-                value={form.bankName}
-                onChangeText={(t) => updateField("bankName", t)}
-                placeholder="e.g. State Bank of India"
-                editable={!saving}
-                colorScheme={colorScheme}
-              />
-              <FormInput
-                label="UPI ID (optional)"
-                value={form.upiId ?? ""}
-                onChangeText={(t) => updateField("upiId", t)}
-                placeholder="name@provider"
-                autoCapitalize="none"
-                editable={!saving}
-                colorScheme={colorScheme}
-              />
-              <FormInput
-                label="PAN Number"
-                value={form.panNumber}
-                onChangeText={(t) => updateField("panNumber", t.toUpperCase())}
-                placeholder="e.g. ABCDE1234F"
-                autoCapitalize="characters"
-                editable={!saving}
-                colorScheme={colorScheme}
-              />
-              <View style={{ marginBottom: 12 }}>
-                <Text className="text-ink dark:text-night-soft text-xs font-bold mb-1.5">
-                  PAN Card Image
-                </Text>
-                {form.panCardImageBase64 ? (
-                  <View
-                    style={{
-                      borderWidth: 1,
-                      borderColor:
-                        colorScheme === "dark" ? "#2F3546" : "#E3E5EB",
-                      borderRadius: 12,
-                      padding: 8,
-                    }}
-                  >
-                    <Image
-                      source={{
-                        uri: /^(https?|data):/i.test(form.panCardImageBase64)
-                          ? form.panCardImageBase64
-                          : `data:image/jpeg;base64,${form.panCardImageBase64}`,
-                      }}
-                      style={{
-                        width: "100%",
-                        height: 160,
-                        borderRadius: 8,
-                        backgroundColor: "#F3F4F7",
-                      }}
-                      contentFit="contain"
+              {age === "minor" && (
+                <View className="mt-2">
+                  <Text className="mb-3 text-xs leading-[18px] text-ink-soft dark:text-night-soft">
+                    Ask your parent or legal guardian before you submit their
+                    name. It is used for manual review only, and withdrawals
+                    remain on hold. Do not send their bank or identity documents
+                    here.
+                  </Text>
+                  <FormInput
+                    label="Parent or guardian name"
+                    value={guardianName}
+                    onChangeText={setGuardianName}
+                    placeholder="Full name"
+                    autoCapitalize="words"
+                    editable={!saving}
+                    colorScheme={colorScheme}
+                  />
+                  <Text className="text-ink dark:text-night-soft text-xs font-bold mb-1.5">
+                    Relationship to you
+                  </Text>
+                  {RELATIONSHIPS.map((r) => (
+                    <Choice
+                      key={r.value}
+                      label={r.label}
+                      selected={relationship === r.value}
+                      disabled={saving}
+                      onPress={() => setRelationship(r.value)}
                     />
-                    <View className="flex-row mt-2">
+                  ))}
+                </View>
+              )}
+              {age === "adult" && (
+                <View className="mt-2">
+                  <FormInput
+                    label="Account Holder Name"
+                    value={form.bankAccountHolderName}
+                    onChangeText={(t) =>
+                      updateField("bankAccountHolderName", t)
+                    }
+                    placeholder="Full name as per bank"
+                    editable={!saving}
+                    colorScheme={colorScheme}
+                  />
+                  <FormInput
+                    label="Account Number"
+                    value={form.bankAccountNumber}
+                    onChangeText={(t) => updateField("bankAccountNumber", t)}
+                    placeholder="Bank account number"
+                    keyboardType="numeric"
+                    editable={!saving}
+                    colorScheme={colorScheme}
+                  />
+                  <FormInput
+                    label="IFSC Code"
+                    value={form.bankIfscCode}
+                    onChangeText={(t) =>
+                      updateField("bankIfscCode", t.toUpperCase())
+                    }
+                    placeholder="e.g. SBIN0001234"
+                    autoCapitalize="characters"
+                    editable={!saving}
+                    colorScheme={colorScheme}
+                  />
+                  <FormInput
+                    label="Bank Name"
+                    value={form.bankName}
+                    onChangeText={(t) => updateField("bankName", t)}
+                    placeholder="e.g. State Bank of India"
+                    editable={!saving}
+                    colorScheme={colorScheme}
+                  />
+                  <FormInput
+                    label="UPI ID (optional)"
+                    value={form.upiId ?? ""}
+                    onChangeText={(t) => updateField("upiId", t)}
+                    placeholder="name@provider"
+                    autoCapitalize="none"
+                    editable={!saving}
+                    colorScheme={colorScheme}
+                  />
+                  <FormInput
+                    label="PAN Number"
+                    value={form.panNumber}
+                    onChangeText={(t) =>
+                      updateField("panNumber", t.toUpperCase())
+                    }
+                    placeholder="e.g. ABCDE1234F"
+                    autoCapitalize="characters"
+                    editable={!saving}
+                    colorScheme={colorScheme}
+                  />
+                  <View style={{ marginBottom: 12 }}>
+                    <Text className="text-ink dark:text-night-soft text-xs font-bold mb-1.5">
+                      PAN Card Image
+                    </Text>
+                    {form.panCardImageBase64 ? (
+                      <View
+                        style={{
+                          borderWidth: 1,
+                          borderColor:
+                            colorScheme === "dark" ? "#2F3546" : "#E3E5EB",
+                          borderRadius: 12,
+                          padding: 8,
+                        }}
+                      >
+                        <Image
+                          source={{
+                            uri: /^(https?|data):/i.test(
+                              form.panCardImageBase64,
+                            )
+                              ? form.panCardImageBase64
+                              : `data:image/jpeg;base64,${form.panCardImageBase64}`,
+                          }}
+                          style={{
+                            width: "100%",
+                            height: 160,
+                            borderRadius: 8,
+                            backgroundColor: "#F3F4F7",
+                          }}
+                          contentFit="contain"
+                        />
+                        <View className="flex-row mt-2">
+                          <TouchableOpacity
+                            onPress={pickPanImage}
+                            disabled={saving}
+                            activeOpacity={0.8}
+                            className="flex-1 bg-sand dark:bg-night-raised rounded-xl py-2.5 items-center mr-2 flex-row justify-center"
+                          >
+                            <Feather
+                              name="refresh-cw"
+                              size={14}
+                              color={
+                                colorScheme === "dark" ? "#A9B0C2" : "#4A5063"
+                              }
+                            />
+                            <Text className="text-ink dark:text-night-soft font-bold text-xs ml-1.5">
+                              Replace
+                            </Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            onPress={() =>
+                              updateField("panCardImageBase64", "")
+                            }
+                            disabled={saving}
+                            activeOpacity={0.8}
+                            className="flex-1 bg-red-50 dark:bg-red-900/20 rounded-xl py-2.5 items-center flex-row justify-center"
+                          >
+                            <Feather name="trash-2" size={14} color="#EF4444" />
+                            <Text className="text-red-500 font-bold text-xs ml-1.5">
+                              Remove
+                            </Text>
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+                    ) : (
                       <TouchableOpacity
                         onPress={pickPanImage}
                         disabled={saving}
                         activeOpacity={0.8}
-                        className="flex-1 bg-sand dark:bg-night-raised rounded-xl py-2.5 items-center mr-2 flex-row justify-center"
+                        style={{
+                          borderWidth: 1,
+                          borderStyle: "dashed",
+                          borderColor:
+                            colorScheme === "dark" ? "#2F3546" : "#A9B0C2",
+                          borderRadius: 12,
+                          paddingVertical: 24,
+                          alignItems: "center",
+                        }}
                       >
                         <Feather
-                          name="refresh-cw"
-                          size={14}
-                          color={colorScheme === "dark" ? "#A9B0C2" : "#4A5063"}
+                          name="upload"
+                          size={24}
+                          color={colorScheme === "dark" ? "#7C8396" : "#4A5063"}
                         />
-                        <Text className="text-ink dark:text-night-soft font-bold text-xs ml-1.5">
-                          Replace
+                        <Text className="text-ink-soft dark:text-night-soft font-bold text-sm mt-2">
+                          Pick PAN Image
+                        </Text>
+                        <Text className="text-ink-soft text-[11px] mt-0.5">
+                          Max 5MB
                         </Text>
                       </TouchableOpacity>
-                      <TouchableOpacity
-                        onPress={() => updateField("panCardImageBase64", "")}
-                        disabled={saving}
-                        activeOpacity={0.8}
-                        className="flex-1 bg-red-50 dark:bg-red-900/20 rounded-xl py-2.5 items-center flex-row justify-center"
-                      >
-                        <Feather name="trash-2" size={14} color="#EF4444" />
-                        <Text className="text-red-500 font-bold text-xs ml-1.5">
-                          Remove
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
+                    )}
                   </View>
-                ) : (
-                  <TouchableOpacity
-                    onPress={pickPanImage}
-                    disabled={saving}
-                    activeOpacity={0.8}
-                    style={{
-                      borderWidth: 1,
-                      borderStyle: "dashed",
-                      borderColor:
-                        colorScheme === "dark" ? "#2F3546" : "#A9B0C2",
-                      borderRadius: 12,
-                      paddingVertical: 24,
-                      alignItems: "center",
-                    }}
-                  >
-                    <Feather
-                      name="upload"
-                      size={24}
-                      color={colorScheme === "dark" ? "#7C8396" : "#4A5063"}
-                    />
-                    <Text className="text-ink-soft dark:text-night-soft font-bold text-sm mt-2">
-                      Pick PAN Image
-                    </Text>
-                    <Text className="text-ink-soft text-[11px] mt-0.5">
-                      Max 5MB
-                    </Text>
-                  </TouchableOpacity>
-                )}
-              </View>
+                </View>
+              )}
             </ScrollView>
 
             <TouchableOpacity
@@ -587,7 +795,11 @@ export default function WalletBank({
                 <ActivityIndicator color="#fff" />
               ) : (
                 <Text className="text-white font-extrabold text-base">
-                  {bankDetails ? "Update Details" : "Save Details"}
+                  {age === "minor"
+                    ? "Submit for review"
+                    : bankDetails
+                      ? "Update Details"
+                      : "Save Details"}
                 </Text>
               )}
             </TouchableOpacity>

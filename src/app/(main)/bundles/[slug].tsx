@@ -20,6 +20,7 @@ import { useAuth } from "@/context/AuthContext";
 import { usePurchaseDetailsGate } from "@/context/PurchaseDetailsContext";
 import { useCartContext } from "@/context/CartContext";
 import { useBuildShareUrl } from "@/hooks/useBuildShareUrl";
+import { trackBuyClick, trackStorefrontEvent, useTrackView } from "@/utils/analytics";
 import {
   useBundleCheckout,
   type PromoPreview,
@@ -130,6 +131,7 @@ const BundleDetailsScreen = () => {
   } = useBundleCheckout();
 
   const [bundle, setBundle] = useState<BundleDetails | null>(null);
+  useTrackView("bundle", bundle?.id);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -405,6 +407,9 @@ const BundleDetailsScreen = () => {
   const handleBuy = async () => {
     if (!bundle) return;
 
+    if (!bundle.isEnrolled) {
+      trackBuyClick("bundle", bundle.id, bundle.price > 0 ? "buy_now" : "enroll_free", token);
+    }
     if (!token) {
       router.push("/login");
       return;
@@ -497,6 +502,7 @@ const BundleDetailsScreen = () => {
   const handleShare = async () => {
     if (!bundle) return;
     try {
+      trackStorefrontEvent("share", "bundle", bundle.id, token);
       await Share.share({
         message: `Check out this bundle: ${bundle.title}\n${buildShareUrl(
           `${BASE_URL}/bundles/${bundle.slug}`,

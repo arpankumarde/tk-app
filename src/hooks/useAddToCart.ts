@@ -2,10 +2,19 @@ import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "expo-router";
 import { useCartContext } from "@/context/CartContext";
+import { trackBuyClick, trackStorefrontEvent, type StorefrontEntity } from "@/utils/analytics";
+import { trackingHeaders } from "@/utils/clientHeaders";
 
 const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
 
 type CartItemType = "test" | "course" | "digitalProduct" | "live";
+
+const ENTITY: Record<CartItemType, StorefrontEntity> = {
+  test: "mock_test",
+  course: "course",
+  digitalProduct: "digital_product",
+  live: "live_test",
+};
 
 export const useAddToCart = () => {
   const { token } = useAuth();
@@ -16,7 +25,8 @@ export const useAddToCart = () => {
   /**
    * `accessPlanId` picks an access plan (null = the main plan). Left out, the
    * server adds the main plan; on an item already in the cart it switches the plan.
-   * `silent` refreshes the cart without its full-screen loading state.
+   * `silent` refreshes the cart without its full-screen loading state and is
+   * not counted as an add to cart.
    */
   const addToCart = async (
     itemId: number,
@@ -24,6 +34,7 @@ export const useAddToCart = () => {
     accessPlanId?: number | null,
     opts?: { silent?: boolean },
   ) => {
+    if (!opts?.silent) trackBuyClick(ENTITY[type], itemId, "add", token);
     if (!token) {
       router.push("/login" as any);
       return { success: false, message: "Please log in to add items to cart" };
@@ -50,7 +61,9 @@ export const useAddToCart = () => {
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
+          ...trackingHeaders(),
         },
+        credentials: "omit",
         body: JSON.stringify(reqBody),
       });
 
@@ -65,6 +78,7 @@ export const useAddToCart = () => {
         };
       }
 
+      if (!opts?.silent) trackStorefrontEvent("add_to_cart", ENTITY[type], itemId, token);
       await refreshCart(opts?.silent);
 
       return {

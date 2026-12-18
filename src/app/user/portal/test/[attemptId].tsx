@@ -1,4 +1,5 @@
 import AppModal from "@/components/AppModal";
+import SaveQuestionButton from "@/components/SaveQuestionButton";
 import ScientificCalculator from "@/components/ScientificCalculator";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -12,6 +13,7 @@ import {
 import Feather from "@react-native-vector-icons/feather";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { usePreventScreenCapture } from "@/hooks/usePreventScreenCapture";
+import { useSavedQuestions } from "@/hooks/useSavedQuestions";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useColorScheme } from "nativewind";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -248,6 +250,7 @@ const TestAttemptScreen = () => {
   // Live attempts are never paused: their clock runs to the live end.
   const canPause = mode !== "live";
   const insets = useSafeAreaInsets();
+  const savedQuestions = useSavedQuestions();
 
   const [loading, setLoading] = useState(true);
   const [subjectWiseTiming, setSubjectWiseTiming] = useState(false);
@@ -1757,6 +1760,10 @@ const TestAttemptScreen = () => {
                   >
                     {currentGlobalIndex + 1}/{allSubjectQuestions.length}
                   </Text>
+                  <SaveQuestionButton
+                    id={currentQuestion.id}
+                    saved={savedQuestions}
+                  />
                 </View>
               </View>
               {currentQuestion.paragraphText

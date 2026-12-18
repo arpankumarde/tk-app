@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Feather from "@react-native-vector-icons/feather";
 import { router, useLocalSearchParams } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
+import { trackingHeaders } from "@/utils/clientHeaders";
 
 const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
 
@@ -16,7 +17,7 @@ type Step =
 const post = async (path: string, body: object) => {
   const res = await fetch(`${BASE_URL}/_api/${path}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...trackingHeaders() },
     body: JSON.stringify({ json: body }),
     credentials: "omit",
   });

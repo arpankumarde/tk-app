@@ -1,6 +1,7 @@
 import AppleSignIn from "@/components/AppleSignIn";
 import LoginIllustration from "@/components/LoginIllustration";
 import { APP_CLIENT_HEADERS } from "@/constants/appClient";
+import { trackingHeaders } from "@/utils/clientHeaders";
 import { themeColors } from "@/constants/theme";
 import { useAuth } from "@/context/AuthContext";
 import { safeReturnPath } from "@/utils/returnPath";
@@ -151,8 +152,9 @@ const Login = () => {
             };
       const res = await fetch(endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...trackingHeaders() },
         body: JSON.stringify({ json: payload }),
+        credentials: "omit",
       });
       const data = await res.json();
       const result = data.json || data;
@@ -217,19 +219,17 @@ const Login = () => {
             edges={["top"]}
             className="bg-sky-tint dark:bg-[#202D33] rounded-b-[32px] overflow-hidden"
           >
-            <View className="flex-row justify-end px-5 pt-2">
+            <View className="px-4 pt-2">
+              <LoginIllustration height={130} />
               <TouchableOpacity
                 onPress={() => router.replace("/(main)" as any)}
                 accessibilityRole="button"
-                className="px-4 h-9 rounded-full bg-white dark:bg-night-raised items-center justify-center"
+                className="absolute top-2 right-5 px-4 h-9 rounded-full bg-white dark:bg-night-raised items-center justify-center"
               >
                 <Text className="text-sm font-bold text-ink dark:text-white">
                   Skip
                 </Text>
               </TouchableOpacity>
-            </View>
-            <View className="px-4 pt-1">
-              <LoginIllustration height={200} />
             </View>
           </SafeAreaView>
 
@@ -242,8 +242,12 @@ const Login = () => {
               pick up where you left off.
             </Text>
 
+            <View className="mt-4">
+              <AppleSignIn mode="login" disabled={loading || otpLoading} />
+            </View>
+
             <TouchableOpacity
-              className="mt-7 flex-row items-center justify-center border border-line dark:border-night-line rounded-2xl h-14 bg-white dark:bg-night-raised"
+              className="mt-3 flex-row items-center justify-center border border-line dark:border-night-line rounded-2xl h-14 bg-white dark:bg-night-raised"
               onPress={handleGoogleSignIn}
               disabled={loading}
             >
@@ -258,8 +262,6 @@ const Login = () => {
                 </>
               )}
             </TouchableOpacity>
-
-            <AppleSignIn mode="login" disabled={loading || otpLoading} />
 
             <View className="flex-row items-center my-6">
               <View className="flex-1 h-px bg-line dark:bg-night-line" />

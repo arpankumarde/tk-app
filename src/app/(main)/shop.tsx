@@ -1,7 +1,9 @@
 import BottomTabs from "@/components/BottomTabs";
 import StoreHeader from "@/components/StoreHeader";
 import CardGrid from "@/components/card/CardGrid";
+import FeaturedRow from "@/components/card/FeaturedRow";
 import HomeContentCard from "@/components/HomeContentCard";
+import { useCatalogueFeatured } from "@/hooks/useCatalogueFeatured";
 import Feather from "@react-native-vector-icons/feather";
 import { useColorScheme } from "nativewind";
 import { useCallback, useEffect, useState } from "react";
@@ -470,6 +472,21 @@ const ShopScreen = () => {
     fetchProducts(1);
   }, [fetchProducts]);
 
+  const featured = useCatalogueFeatured<Product>(
+    "notes",
+    !searchQuery.trim() &&
+      sort === "popular" &&
+      currentPage === 1 &&
+      selectedCategories[0] === "All Categories" &&
+      !minPrice.trim() &&
+      !maxPrice.trim() &&
+      selectedLanguage === "All Languages",
+  );
+  const featuredIds = new Set(featured.map((product) => product.id));
+  const noteCard = (product: Product, index: number) => (
+    <HomeContentCard key={product.slug || index} kind="note" item={product} fill />
+  );
+
   const totalPages = Math.ceil(totalCount / PAGE_LIMIT);
   const pageWindowStart = Math.max(1, currentPage - 2);
   const pageWindowEnd = Math.min(totalPages, pageWindowStart + 4);
@@ -587,11 +604,14 @@ const ShopScreen = () => {
         ) : (
           <View className="pb-10 px-5">
             {products.length > 0 ? (
-              <CardGrid>
-                {products.map((product, index) => (
-                  <HomeContentCard key={product.slug || index} kind="note" item={product} fill />
-                ))}
-              </CardGrid>
+              <>
+                {featured.length > 0 ? (
+                  <FeaturedRow title="Featured study notes">{featured.map(noteCard)}</FeaturedRow>
+                ) : null}
+                <CardGrid>
+                  {products.filter((product) => !featuredIds.has(product.id)).map(noteCard)}
+                </CardGrid>
+              </>
             ) : (
               <View className="items-center justify-center py-20 px-8">
                 <View className="w-20 h-20 bg-sand dark:bg-night-raised rounded-full items-center justify-center mb-6">

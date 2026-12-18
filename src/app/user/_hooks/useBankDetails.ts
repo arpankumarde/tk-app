@@ -4,23 +4,41 @@ const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
 
 export type BankVerificationStatus = "verified" | "pending" | "rejected";
 
+export type GuardianRelationship = "mother" | "father" | "legal_guardian";
+
+// Under 18s submit only a guardian's name, so their bank fields come back null.
 export interface StudentBankDetails {
   id: number;
   studentId: number;
-  bankAccountHolderName: string;
-  bankAccountNumber: string;
-  bankIfscCode: string;
-  bankName: string;
+  ageDeclaration?: "adult" | "minor" | null;
+  guardianName?: string | null;
+  guardianRelationship?: GuardianRelationship | null;
+  bankAccountHolderName: string | null;
+  bankAccountNumber: string | null;
+  bankIfscCode: string | null;
+  bankName: string | null;
   upiId?: string | null;
-  panNumber: string;
-  panCardImageBase64?: string;
+  panNumber: string | null;
+  panCardImageBase64?: string | null;
+  payoutEligibility?: string | null;
+  payoutReviewedAt?: string | null;
+  payoutReviewedBy?: number | null;
   verificationStatus: BankVerificationStatus;
   rejectionReason?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
 
-export interface BankDetailsInput {
+/** The server pays out only once an admin has approved the student as an adult. */
+export const isPayoutEligible = (details: StudentBankDetails | null) =>
+  details?.verificationStatus === "verified" &&
+  details.ageDeclaration !== "minor" &&
+  details.payoutEligibility === "adult_verified" &&
+  !!details.payoutReviewedAt &&
+  details.payoutReviewedBy != null;
+
+export interface AdultBankDetailsInput {
+  ageDeclaration: "adult";
   bankAccountHolderName: string;
   bankAccountNumber: string;
   bankIfscCode: string;
@@ -30,11 +48,20 @@ export interface BankDetailsInput {
   panCardImageBase64: string;
 }
 
+export interface GuardianInput {
+  ageDeclaration: "minor";
+  guardianName: string;
+  guardianRelationship: GuardianRelationship;
+}
+
+export type BankDetailsInput = AdultBankDetailsInput | GuardianInput;
+
 export const useBankDetails = (token: string | null) => {
   const [bankDetails, setBankDetails] = useState<StudentBankDetails | null>(
     null,
   );
   const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const fetchBankDetails = useCallback(async () => {
@@ -47,14 +74,13 @@ export const useBankDetails = (token: string | null) => {
       if (res.ok) {
         const data = await res.json();
         const payload =
-          data && typeof data === "object" && "json" in data
-            ? data.json
-            : data;
+          data && typeof data === "object" && "json" in data ? data.json : data;
         setBankDetails(
           payload && typeof payload === "object" && payload.verificationStatus
             ? payload
             : null,
         );
+        setLoaded(true);
       }
     } catch {
       // ignore
@@ -110,6 +136,7 @@ export const useBankDetails = (token: string | null) => {
   return {
     bankDetails,
     loading,
+    loaded,
     saving,
     refetch: fetchBankDetails,
     saveBankDetails,

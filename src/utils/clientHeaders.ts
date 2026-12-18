@@ -1,13 +1,18 @@
 import { Dimensions, Platform } from "react-native";
 import * as Application from "expo-application";
 import * as Device from "expo-device";
+import { affiliateVisitHeaders } from "@/utils/affiliateVisit";
+import { getInstallId, touchHeader } from "@/utils/attribution";
 
 /**
- * Headers that tell the server which app, device and OS a request came from.
+ * Headers that tell the server which app, install, device and OS a request came
+ * from. X-Client-Install-Id is the visitor id behind the signup source, funnel
+ * and order attribution (helpers/readVisitorContext in the Floot project).
  * The backend stores them on every order it creates (helpers/orderClientInfo
  * in the Floot project), so send them on each call that can create an order,
  * including WebView pages that create one (pass them as the source headers).
  * The server shape-checks each value and drops anything that does not fit.
+ * The last opened affiliate link goes along, so the order counts for its owner.
  */
 let cached: Record<string, string> | null = null;
 
@@ -35,7 +40,7 @@ function screenSize(): string | null {
 
 export function clientHeaders(): Record<string, string> {
   if (Platform.OS !== "android" && Platform.OS !== "ios") return {};
-  if (cached) return cached;
+  if (cached) return { ...cached, ...affiliateVisitHeaders() };
 
   const headers: Record<string, string> = {
     "X-Client-Platform": Platform.OS,
@@ -63,6 +68,19 @@ export function clientHeaders(): Record<string, string> {
     headers["X-App-Version"] = build ? `${version} (${build})` : version;
   }
 
+  const installId = getInstallId();
+  if (!installId) return { ...headers, ...affiliateVisitHeaders() };
+  headers["X-Client-Install-Id"] = installId;
+
   cached = headers;
-  return headers;
+  return { ...headers, ...affiliateVisitHeaders() };
+}
+
+/**
+ * clientHeaders plus the traffic source, for sign-ins, orders and events. The
+ * source travels as a cookie header, so send it with `credentials: "omit"` and
+ * never as WebView source headers.
+ */
+export function trackingHeaders(): Record<string, string> {
+  return { ...clientHeaders(), ...touchHeader() };
 }

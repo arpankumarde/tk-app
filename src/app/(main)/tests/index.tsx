@@ -2,7 +2,9 @@ import { KindTint, tintColors } from "@/constants/theme";
 import BottomTabs from "@/components/BottomTabs";
 import StoreHeader from "@/components/StoreHeader";
 import CardGrid from "@/components/card/CardGrid";
+import FeaturedRow from "@/components/card/FeaturedRow";
 import HomeContentCard from "@/components/HomeContentCard";
+import { useCatalogueFeatured } from "@/hooks/useCatalogueFeatured";
 import { useAuth } from "@/context/AuthContext";
 import Feather from "@react-native-vector-icons/feather";
 import { useColorScheme } from "nativewind";
@@ -499,13 +501,23 @@ const ShopScreen = () => {
 
   const activeSortLabel = SORT_OPTIONS.find((opt) => opt.value === sort)?.label;
 
-  const testCards = useMemo(
-    () =>
-      tests.map((test, index) => (
-        <HomeContentCard key={`${test.id}-${index}`} kind="test" item={test} fill />
-      )),
-    [tests],
+  const featured = useCatalogueFeatured<ExamTest>(
+    "tests",
+    !searchQuery.trim() &&
+      sort === "popular" &&
+      priceType === "all" &&
+      !minPrice.trim() &&
+      !maxPrice.trim() &&
+      selectedLanguage === "All Languages",
   );
+
+  const [featuredCards, testCards] = useMemo(() => {
+    const card = (test: ExamTest, index: number) => (
+      <HomeContentCard key={`${test.id}-${index}`} kind="test" item={test} fill />
+    );
+    const picked = new Set(featured.map((test) => test.id));
+    return [featured.map(card), tests.filter((test) => !picked.has(test.id)).map(card)];
+  }, [tests, featured]);
 
   return (
     <SafeAreaView
@@ -594,6 +606,9 @@ const ShopScreen = () => {
           <View className="px-5 pb-10">
             {tests.length > 0 ? (
               <>
+                {featuredCards.length > 0 ? (
+                  <FeaturedRow title="Featured test series">{featuredCards}</FeaturedRow>
+                ) : null}
                 <CardGrid>{testCards}</CardGrid>
 
                 {hasMore && (

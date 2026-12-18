@@ -2,7 +2,7 @@ import { useAuth } from "@/context/AuthContext";
 import type { BundlePaymentData, EnrolledBundle } from "@/types/bundle";
 import type { CashfreeSession } from "@/types/live";
 import { isAuthError } from "@/utils/authError";
-import { clientHeaders } from "@/utils/clientHeaders";
+import { clientHeaders, trackingHeaders } from "@/utils/clientHeaders";
 import { useCallback, useState } from "react";
 
 const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
@@ -75,8 +75,9 @@ export const useBundleCheckout = () => {
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
-            ...clientHeaders(),
+            ...trackingHeaders(),
           },
+          credentials: "omit",
           body: JSON.stringify({
             json: useTcoins ? { bundleId, useTcoins } : { bundleId },
           }),

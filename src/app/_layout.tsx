@@ -7,6 +7,7 @@ import { CartProvider } from "@/context/CartContext";
 import { PurchaseDetailsProvider } from "@/context/PurchaseDetailsContext";
 import { EnrollmentProvider } from "@/context/EnrollmentContext";
 import { useForceUpdate } from "@/hooks/useForceUpdate";
+import { initAttribution } from "@/utils/attribution";
 import { restoreThemePreference } from "@/utils/themePreference";
 import * as Clarity from "@microsoft/react-native-clarity";
 import Constants, { ExecutionEnvironment } from "expo-constants";
@@ -35,6 +36,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     restoreThemePreference().finally(() => setThemeReady(true));
+    void initAttribution();
   }, []);
 
   if (!themeReady) return null;

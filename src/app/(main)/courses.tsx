@@ -1,6 +1,8 @@
 import BottomTabs from "@/components/BottomTabs";
 import CardGrid from "@/components/card/CardGrid";
+import FeaturedRow from "@/components/card/FeaturedRow";
 import HomeContentCard from "@/components/HomeContentCard";
+import { useCatalogueFeatured } from "@/hooks/useCatalogueFeatured";
 import StoreHeader from "@/components/StoreHeader";
 import Feather from "@react-native-vector-icons/feather";
 import { useColorScheme } from "nativewind";
@@ -522,23 +524,34 @@ const CourseScreen = () => {
     [page, totalPages],
   );
 
-  const courseCards = useMemo(
-    () =>
-      courses.map((course, index) => (
-        <HomeContentCard
-          key={course.slug || index}
-          kind="course"
-          item={{
-            ...course,
-            thumbnailUrl: course.thumbnailImageUrl || course.thumbnailUrl,
-            rating: course.avgRating ?? course.rating,
-            studentsEnrolled: course.enrollmentCount,
-          }}
-          fill
-        />
-      )),
-    [courses],
+  const featured = useCatalogueFeatured<any>(
+    "courses",
+    !searchQuery.trim() &&
+      sort === "popular" &&
+      page === 1 &&
+      selectedCategories[0] === "All Categories" &&
+      selectedLevel === "All Levels" &&
+      selectedLanguage === "All Languages" &&
+      priceType === "all",
   );
+
+  const [featuredCards, courseCards] = useMemo(() => {
+    const card = (course: any, index: number) => (
+      <HomeContentCard
+        key={course.slug || index}
+        kind="course"
+        item={{
+          ...course,
+          thumbnailUrl: course.thumbnailImageUrl || course.thumbnailUrl,
+          rating: course.avgRating ?? course.rating,
+          studentsEnrolled: course.enrollmentCount,
+        }}
+        fill
+      />
+    );
+    const picked = new Set(featured.map((course) => course.id));
+    return [featured.map(card), courses.filter((course) => !picked.has(course.id)).map(card)];
+  }, [courses, featured]);
 
   const handleApplyFilters = useCallback(
     (f: { search: string; price: string; level: string; lang: string }) => {
@@ -613,6 +626,9 @@ const CourseScreen = () => {
           <View className="px-5 pb-10">
             {courses.length > 0 ? (
               <>
+                {featuredCards.length > 0 ? (
+                  <FeaturedRow title="Featured courses">{featuredCards}</FeaturedRow>
+                ) : null}
                 <CardGrid>{courseCards}</CardGrid>
 
                 {/* Pagination Controls — static className + dynamic style */}

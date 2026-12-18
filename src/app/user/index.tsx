@@ -419,6 +419,12 @@ export default function ProfileScreen() {
               label="Wallet"
               detail="Balance, T-coins and withdrawals"
               onPress={() => router.push("/user/wallet")}
+            />
+            <MenuRow
+              icon="share-2"
+              label="Affiliate programme"
+              detail="Share products and earn learning credits"
+              onPress={() => router.push("/user/affiliate" as any)}
               last
             />
           </View>
@@ -430,7 +436,7 @@ export default function ProfileScreen() {
             <MenuRow
               icon="user"
               label="Edit profile"
-              detail="Name, email and mobile number"
+              detail="Name, email, mobile and WhatsApp"
               onPress={() => router.push("/user/profile")}
             />
             <MenuRow

@@ -14,6 +14,11 @@ import Feather, {
   type FeatherIconName,
 } from "@react-native-vector-icons/feather";
 import { useWithdrawals, Withdrawal } from "../../_hooks/useWithdrawals";
+import {
+  isPayoutEligible,
+  useBankDetails,
+  type StudentBankDetails,
+} from "../../_hooks/useBankDetails";
 import type { WalletTabHandle } from "../../types";
 
 // The server rejects requests under this amount (student/withdrawal/request).
@@ -21,6 +26,39 @@ const MIN_WITHDRAWAL = 50;
 
 function formatCurrency(amount: number) {
   return `₹${amount.toLocaleString("en-IN")}`;
+}
+
+// The server pays out only to a verified adult account, so say what is missing.
+function bankHold(details: StudentBankDetails | null) {
+  if (isPayoutEligible(details)) return null;
+  if (!details) {
+    return {
+      title: "Add your bank details first",
+      text: "Open the Bank tab to add the account your withdrawals should go to.",
+    };
+  }
+  if (details.ageDeclaration === "minor") {
+    return {
+      title: "Withdrawals are on hold",
+      text: "Your guardian information has been submitted. Withdrawals remain on hold.",
+    };
+  }
+  if (details.verificationStatus === "rejected") {
+    return {
+      title: "Your bank details were rejected",
+      text: details.rejectionReason || "Open the Bank tab to correct them.",
+    };
+  }
+  if (details.verificationStatus === "verified") {
+    return {
+      title: "Payout eligibility is not approved",
+      text: "Your bank details are verified. Contact Testkart support to have your eligibility reviewed.",
+    };
+  }
+  return {
+    title: "Your bank details are being checked",
+    text: "You can request a withdrawal once your bank details and eligibility are approved.",
+  };
 }
 
 function formatDate(dateStr: string) {
@@ -181,9 +219,21 @@ export default function WalletWithdrawl({
     refetch: refetchWithdrawals,
   } = useWithdrawals(token);
 
-  useImperativeHandle(ref, () => ({ refresh: refetchWithdrawals }), [
-    refetchWithdrawals,
-  ]);
+  const {
+    bankDetails,
+    loaded: bankLoaded,
+    refetch: refetchBank,
+  } = useBankDetails(token);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      refresh: async () => {
+        await Promise.all([refetchWithdrawals(), refetchBank()]);
+      },
+    }),
+    [refetchWithdrawals, refetchBank],
+  );
 
   const [modalOpen, setModalOpen] = useState(false);
   const [amount, setAmount] = useState("");
@@ -248,7 +298,9 @@ export default function WalletWithdrawl({
   const pending = withdrawals.find((w) => w.status === "pending");
   const hasPending = !!pending;
   const belowMinimum = availableBalance < MIN_WITHDRAWAL;
-  const canRequest = !hasPending && !belowMinimum;
+  // A failed bank read shows no hold; the server still checks the request.
+  const hold = bankLoaded ? bankHold(bankDetails) : null;
+  const canRequest = !hasPending && !belowMinimum && !hold;
 
   const openModal = () => {
     if (hasPending) {
@@ -270,7 +322,10 @@ export default function WalletWithdrawl({
       return;
     }
     if (num < MIN_WITHDRAWAL) {
-      Alert.alert("Minimum amount", `Minimum withdrawal amount is ${formatCurrency(MIN_WITHDRAWAL)}.`);
+      Alert.alert(
+        "Minimum amount",
+        `Minimum withdrawal amount is ${formatCurrency(MIN_WITHDRAWAL)}.`,
+      );
       return;
     }
     if (num > availableBalance) {
@@ -336,7 +391,9 @@ export default function WalletWithdrawl({
             className="bg-primary-deep rounded-xl px-4 py-2 flex-row items-center"
           >
             <Feather name="plus" size={14} color="#fff" />
-            <Text className="text-white font-extrabold text-xs ml-1">Request</Text>
+            <Text className="text-white font-extrabold text-xs ml-1">
+              Request
+            </Text>
           </TouchableOpacity>
         ) : null}
       </View>
@@ -353,12 +410,16 @@ export default function WalletWithdrawl({
             <Text className="text-sm font-bold text-ink dark:text-white">
               {hasPending
                 ? `Your request for ${formatCurrency(pending!.amount)} is being processed`
-                : `Withdrawals open at ${formatCurrency(MIN_WITHDRAWAL)}`}
+                : belowMinimum
+                  ? `Withdrawals open at ${formatCurrency(MIN_WITHDRAWAL)}`
+                  : hold?.title}
             </Text>
             <Text className="mt-0.5 text-xs leading-[18px] text-ink-soft dark:text-night-soft">
               {hasPending
                 ? "You can request another once it is paid, or cancel it below."
-                : `Your available balance is ${formatCurrency(availableBalance)}.`}
+                : belowMinimum
+                  ? `Your available balance is ${formatCurrency(availableBalance)}.`
+                  : hold?.text}
             </Text>
           </View>
         </View>

@@ -1,6 +1,7 @@
 import * as AppleAuthentication from "expo-apple-authentication";
 import * as Crypto from "expo-crypto";
 import { useSyncExternalStore } from "react";
+import { trackingHeaders } from "@/utils/clientHeaders";
 
 const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
 
@@ -58,6 +59,7 @@ export async function callAppleApi(
     headers: {
       ...(body ? { "Content-Type": "application/json" } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...trackingHeaders(),
     },
     body: body ? JSON.stringify({ json: body }) : undefined,
     credentials: "omit",

@@ -3,6 +3,7 @@ import BottomTabs from "@/components/BottomTabs";
 import DetailHeader from "@/components/DetailHeader";
 import BundleCrossSell from "@/components/BundleCrossSell";
 import DocumentViewer from "@/components/DocumentViewer";
+import LessonPdfPages from "@/components/LessonPdfPages";
 import DetailHero from "@/components/detail/DetailHero";
 import DetailSection from "@/components/detail/DetailSection";
 import DisclaimerNote from "@/components/detail/DisclaimerNote";
@@ -26,6 +27,8 @@ import ContentCover from "@/components/card/ContentCover";
 import { useAuth } from "@/context/AuthContext";
 import { useAddToCart } from "@/hooks/useAddToCart";
 import { useBuildShareUrl } from "@/hooks/useBuildShareUrl";
+import { trackBuyClick, trackStorefrontEvent, useTrackView } from "@/utils/analytics";
+import { trackingHeaders } from "@/utils/clientHeaders";
 import { useSecureModal } from "@/hooks/useSecureModal";
 import Feather from "@react-native-vector-icons/feather";
 import { router, useLocalSearchParams } from "expo-router";
@@ -71,7 +74,7 @@ export interface Lesson {
   durationMinutes: number | null;
   isPreview: boolean;
   orderIndex: number;
-  contentUrl?: string;
+  contentUrl?: string | null;
   textContent?: string | null;
 }
 
@@ -163,6 +166,7 @@ const CourseDetails = () => {
   const { addToCart, adding: addingToCart } = useAddToCart();
   const accessPlans = useItemAccessPlans("course", course?.id);
   const buildShareUrl = useBuildShareUrl();
+  useTrackView("course", course?.id);
   const scrollRef = useRef<ScrollView>(null);
   const reviewsY = useRef(0);
 
@@ -172,6 +176,7 @@ const CourseDetails = () => {
 
   const handleShare = async () => {
     try {
+      trackStorefrontEvent("share", "course", course?.id, token);
       await Share.share({
         message: `Check out this course: ${course?.title}\n${buildShareUrl(`${BASE_URL}/course/${course?.slug}`)}`,
       });
@@ -181,6 +186,7 @@ const CourseDetails = () => {
   };
 
   const handleFreeEnroll = async () => {
+    trackBuyClick("course", course?.id, "enroll_free", token);
     if (!user || !token) {
       router.push("/login");
       return;
@@ -193,6 +199,7 @@ const CourseDetails = () => {
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
+          ...trackingHeaders(),
         },
         body: JSON.stringify({ json: { courseId: course?.id } }),
       });
@@ -757,6 +764,12 @@ const CourseDetails = () => {
             <DocumentViewer
               key={selectedLesson.contentUrl}
               source={{ kind: "pdfUrl", url: selectedLesson.contentUrl }}
+            />
+          ) : selectedLesson?.contentType === "pdf" ? (
+            <LessonPdfPages
+              key={selectedLesson.id}
+              courseId={course.id}
+              lessonId={selectedLesson.id}
             />
           ) : selectedLesson?.contentType === "video" && selectedLesson.contentUrl ? (
             <WebView

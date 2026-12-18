@@ -13,7 +13,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: "Testkart",
   slug: "testkart",
-  version: "5.8.1",
+  version: "5.9.0",
   orientation: "portrait",
   icon: "./assets/images/icon.png",
   scheme: "testkart",
@@ -21,7 +21,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     bundleIdentifier: "com.testkart.mocktest.courses.studynotes",
     appleTeamId: "KBYF22MNWQ",
-    buildNumber: "86",
+    buildNumber: "87",
     appStoreUrl: "https://apps.apple.com/app/id6852389787",
     supportsTablet: false,
     usesAppleSignIn: true,
@@ -40,7 +40,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: "com.testkart.mocktest.courses.studynotes",
-    versionCode: 86,
+    versionCode: 87,
     adaptiveIcon: {
       backgroundColor: "#FF8A50",
       foregroundImage: "./assets/images/android-icon-foreground.png",
@@ -80,6 +80,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           { pathPrefix: "/pay/" },
           { pathPrefix: "/order/" },
           { path: "/login-link" },
+          { path: "/_api/affiliate/visit" },
         ],
         category: ["BROWSABLE", "DEFAULT"],
       },

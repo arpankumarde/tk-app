@@ -30,6 +30,8 @@ export type User = {
   languages: string[];
   location: string | null;
   mobileNumber: string | null;
+  /** Null when WhatsApp uses the mobile number. */
+  whatsappNumber?: string | null;
   mobileVerified: boolean;
   onboardingCompleted: boolean;
   publicEmail: string | null;

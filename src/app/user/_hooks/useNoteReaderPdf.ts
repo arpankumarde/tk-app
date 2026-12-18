@@ -6,6 +6,7 @@ import {
   type FileHandle,
 } from "expo-file-system";
 import { useAuth } from "@/context/AuthContext";
+import { toBase64 } from "@/utils/base64";
 import { findSavedNote } from "@/utils/savedNotes";
 import type { DocumentSource } from "@/components/DocumentViewer";
 import {
@@ -25,15 +26,6 @@ const READ_ATTEMPTS = 3;
 const LINK_MARGIN_MS = 60 * 1000;
 
 type RangeSource = Extract<DocumentSource, { kind: "pdfRanges" }>;
-
-const toBase64 = (bytes: Uint8Array) => {
-  if (typeof bytes.toBase64 === "function") return bytes.toBase64();
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += 8192) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-  }
-  return btoa(binary);
-};
 
 // "bytes 0-524287/73400320" -> 73400320
 const totalFromContentRange = (header: string | null) => {

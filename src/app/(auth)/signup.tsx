@@ -1,6 +1,7 @@
 import AppleSignIn from "@/components/AppleSignIn";
 import LoginIllustration from "@/components/LoginIllustration";
 import { APP_CLIENT_HEADERS } from "@/constants/appClient";
+import { trackingHeaders } from "@/utils/clientHeaders";
 import { themeColors } from "@/constants/theme";
 import { useAuth } from "@/context/AuthContext";
 import { safeReturnPath } from "@/utils/returnPath";
@@ -8,7 +9,7 @@ import { useGoogleAuth } from "@/hooks/useGoogleAuth";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import { useColorScheme } from "nativewind";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -25,10 +26,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-type AuthMethod = "mobile" | "email";
-
 const Signup = () => {
   const { colorScheme } = useColorScheme();
   const c = themeColors(colorScheme);
@@ -40,13 +37,13 @@ const Signup = () => {
   }>();
   const returnTo = safeReturnPath(returnToParam) ?? undefined;
   const [loading, setLoading] = useState(false);
-  const [authMethod, setAuthMethod] = useState<AuthMethod>("mobile");
   const [displayName, setDisplayName] = useState("");
   const [mobileNumber, setMobileNumber] = useState("");
-  const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [otpLoading, setOtpLoading] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
+  const mobileFilled = mobileNumber.trim().length === 10;
 
   useEffect(() => {
     if (user) {
@@ -66,47 +63,26 @@ const Signup = () => {
     }
   };
 
-  const switchAuthMethod = (method: AuthMethod) => {
-    setAuthMethod(method);
-    setOtpSent(false);
-    setOtp("");
-  };
-
   const handleSendOtp = async () => {
-    if (authMethod === "mobile") {
-      const trimmed = mobileNumber.trim();
-      if (trimmed.length !== 10) {
-        Alert.alert(
-          "Invalid number",
-          "Please enter a valid 10-digit mobile number.",
-        );
-        return;
-      }
-      if (displayName.trim().length === 0) {
-        Alert.alert("Name required", "Please enter your full name.");
-        return;
-      }
-    } else {
-      const trimmed = email.trim();
-      if (!EMAIL_REGEX.test(trimmed)) {
-        Alert.alert("Invalid email", "Please enter a valid email address.");
-        return;
-      }
+    if (!mobileFilled) {
+      Alert.alert(
+        "Invalid number",
+        "Please enter a valid 10-digit mobile number.",
+      );
+      return;
+    }
+    if (displayName.trim().length === 0) {
+      Alert.alert("Name required", "Please enter your full name.");
+      return;
     }
     setOtpLoading(true);
     try {
-      const endpoint =
-        authMethod === "mobile"
-          ? `${BASE_URL}/_api/auth/mobile-signup/send-otp`
-          : `${BASE_URL}/_api/auth/email-signup/send-otp`;
-      const payload =
-        authMethod === "mobile"
-          ? { mobileNumber: mobileNumber.trim(), role: "student" }
-          : { email: email.trim(), role: "student" };
-      const res = await fetch(endpoint, {
+      const res = await fetch(`${BASE_URL}/_api/auth/mobile-signup/send-otp`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...APP_CLIENT_HEADERS },
-        body: JSON.stringify({ json: payload }),
+        body: JSON.stringify({
+          json: { mobileNumber: mobileNumber.trim(), role: "student" },
+        }),
       });
       const data = await res.json();
       const result = data.json || data;
@@ -130,36 +106,27 @@ const Signup = () => {
 
   const handleVerifyOtp = async () => {
     if (otp.trim().length === 0) {
-      Alert.alert(
-        "Enter OTP",
-        `Please enter the OTP sent to your ${authMethod === "mobile" ? "mobile" : "email"}.`,
-      );
+      Alert.alert("Enter OTP", "Please enter the OTP sent to your mobile.");
       return;
     }
     setOtpLoading(true);
     try {
-      const endpoint =
-        authMethod === "mobile"
-          ? `${BASE_URL}/_api/auth/mobile-signup/verify-and-register`
-          : `${BASE_URL}/_api/auth/email-login/verify-otp`;
-      const payload =
-        authMethod === "mobile"
-          ? {
+      const res = await fetch(
+        `${BASE_URL}/_api/auth/mobile-signup/verify-and-register`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...trackingHeaders() },
+          body: JSON.stringify({
+            json: {
               mobileNumber: mobileNumber.trim(),
               otpCode: otp.trim(),
               displayName: displayName.trim(),
               role: "student",
-            }
-          : {
-              email: email.trim(),
-              otpCode: otp.trim(),
-              role: "student",
-            };
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ json: payload }),
-      });
+            },
+          }),
+          credentials: "omit",
+        },
+      );
       const data = await res.json();
       const result = data.json || data;
       if (result.error) {
@@ -194,16 +161,6 @@ const Signup = () => {
   const inputClass =
     "border border-line dark:border-night-line rounded-2xl h-14 px-5 text-ink dark:text-white text-base bg-white dark:bg-night-raised";
 
-  const tabClass = (active: boolean) =>
-    `flex-1 h-11 items-center justify-center rounded-xl ${
-      active ? "bg-white dark:bg-night-line" : ""
-    }`;
-
-  const tabTextClass = (active: boolean) =>
-    active
-      ? "font-bold text-ink dark:text-white"
-      : "font-semibold text-ink-soft dark:text-night-soft";
-
   return (
     <SafeAreaView
       edges={["left", "right", "bottom"]}
@@ -218,6 +175,11 @@ const Signup = () => {
         style={{ flex: 1 }}
       >
         <ScrollView
+          ref={scrollRef}
+          // The name and code fields appear below the open keyboard.
+          onContentSizeChange={() => {
+            if (mobileFilled) scrollRef.current?.scrollToEnd();
+          }}
           contentContainerStyle={{ flexGrow: 1, paddingBottom: 48 }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -251,8 +213,21 @@ const Signup = () => {
               tests on the web or the app.
             </Text>
 
+            <View className="mt-4">
+              <AppleSignIn
+                mode="signup"
+                disabled={loading || otpLoading}
+                onHaveAccount={() =>
+                  router.replace({
+                    pathname: "/login",
+                    params: returnTo ? { returnTo } : {},
+                  })
+                }
+              />
+            </View>
+
             <TouchableOpacity
-              className="mt-7 flex-row items-center justify-center border border-line dark:border-night-line rounded-2xl h-14 bg-white dark:bg-night-raised"
+              className="mt-3 flex-row items-center justify-center border border-line dark:border-night-line rounded-2xl h-14 bg-white dark:bg-night-raised"
               onPress={handleGoogleSignIn}
               disabled={loading}
             >
@@ -268,51 +243,31 @@ const Signup = () => {
               )}
             </TouchableOpacity>
 
-            <AppleSignIn
-              mode="signup"
-              disabled={loading || otpLoading}
-              onHaveAccount={() =>
-                router.replace({
-                  pathname: "/login",
-                  params: returnTo ? { returnTo } : {},
-                })
-              }
-            />
-
             <View className="flex-row items-center my-6">
               <View className="flex-1 h-px bg-line dark:bg-night-line" />
               <Text className="px-4 text-ink-soft dark:text-night-soft text-sm">
-                or sign up with a one-time code
+                or sign up with your mobile number
               </Text>
               <View className="flex-1 h-px bg-line dark:bg-night-line" />
             </View>
 
-            <View className="flex-row bg-sand dark:bg-night-raised rounded-2xl p-1 mb-5">
-              <TouchableOpacity
-                className={tabClass(authMethod === "mobile")}
-                onPress={() => switchAuthMethod("mobile")}
-                disabled={otpLoading}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: authMethod === "mobile" }}
-              >
-                <Text className={tabTextClass(authMethod === "mobile")}>
-                  Mobile
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                className={tabClass(authMethod === "email")}
-                onPress={() => switchAuthMethod("email")}
-                disabled={otpLoading}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: authMethod === "email" }}
-              >
-                <Text className={tabTextClass(authMethod === "email")}>
-                  Email
-                </Text>
-              </TouchableOpacity>
+            <View className="mb-5">
+              <Text className="text-ink dark:text-white font-semibold mb-2 text-sm">
+                Mobile number
+              </Text>
+              <TextInput
+                placeholder="10-digit mobile number"
+                placeholderTextColor={c.inkSoft}
+                keyboardType="phone-pad"
+                maxLength={10}
+                value={mobileNumber}
+                onChangeText={setMobileNumber}
+                editable={!otpSent}
+                className={inputClass}
+              />
             </View>
 
-            {authMethod === "mobile" && (
+            {mobileFilled && (
               <View className="mb-5">
                 <Text className="text-ink dark:text-white font-semibold mb-2 text-sm">
                   Full name
@@ -328,53 +283,16 @@ const Signup = () => {
               </View>
             )}
 
-            {authMethod === "mobile" ? (
-              <View className="mb-5">
-                <Text className="text-ink dark:text-white font-semibold mb-2 text-sm">
-                  Mobile number
-                </Text>
-                <TextInput
-                  placeholder="10-digit mobile number"
-                  placeholderTextColor={c.inkSoft}
-                  keyboardType="phone-pad"
-                  maxLength={10}
-                  value={mobileNumber}
-                  onChangeText={setMobileNumber}
-                  editable={!otpSent}
-                  className={inputClass}
-                />
-              </View>
-            ) : (
-              <View className="mb-5">
-                <Text className="text-ink dark:text-white font-semibold mb-2 text-sm">
-                  Email address
-                </Text>
-                <TextInput
-                  placeholder="name@example.com"
-                  placeholderTextColor={c.inkSoft}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  value={email}
-                  onChangeText={setEmail}
-                  editable={!otpSent}
-                  className={inputClass}
-                />
-              </View>
-            )}
-
             {otpSent && (
               <View className="mb-5">
                 <Text className="text-ink dark:text-white font-semibold mb-2 text-sm">
                   One-time code
                 </Text>
                 <TextInput
-                  placeholder={
-                    authMethod === "mobile" ? "4-digit code" : "6-digit code"
-                  }
+                  placeholder="4-digit code"
                   placeholderTextColor={c.inkSoft}
                   keyboardType="number-pad"
-                  maxLength={authMethod === "mobile" ? 4 : 6}
+                  maxLength={4}
                   value={otp}
                   onChangeText={setOtp}
                   className={inputClass}

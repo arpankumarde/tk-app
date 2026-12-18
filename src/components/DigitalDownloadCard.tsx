@@ -13,7 +13,8 @@ import MaterialIcons from "@react-native-vector-icons/material-icons";
 import { useAddToCart } from "@/hooks/useAddToCart";
 import { useAuth } from "@/context/AuthContext";
 import Placeholder from "@/constants/placeholder";
-import { clientHeaders } from "@/utils/clientHeaders";
+import { trackBuyClick } from "@/utils/analytics";
+import { trackingHeaders } from "@/utils/clientHeaders";
 
 interface DigitalDownloadCardProps {
   product: {
@@ -51,6 +52,7 @@ const DigitalDownloadCard = ({
   const displayCategory = product.category || "Study Material";
 
   const handleFreeEnroll = async () => {
+    trackBuyClick("digital_product", product.id, "enroll_free", token);
     if (!user || !token) {
       router.push("/login");
       return;
@@ -64,8 +66,9 @@ const DigitalDownloadCard = ({
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
-            ...clientHeaders(),
+            ...trackingHeaders(),
           },
+          credentials: "omit",
           body: JSON.stringify({ json: { digitalProductId: product.id } }),
         },
       );

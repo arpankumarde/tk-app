@@ -9,6 +9,7 @@ import {
 import { followTeacher, socialRequest } from "@/components/teacher/api";
 import FollowButton from "@/components/teacher/FollowButton";
 import PostList from "@/components/teacher/PostList";
+import StudentReviews, { type TeacherReviewPage } from "@/components/teacher/StudentReviews";
 import { useSocialAction } from "@/components/teacher/useSocialAction";
 import { formatRupees, liveGet } from "@/utils/liveApi";
 import { KindTint, tintColors, type TintName } from "@/constants/theme";
@@ -21,6 +22,8 @@ import Stars from "@/components/detail/Stars";
 import LiveTestCard from "@/components/LiveTestCard";
 import MockTestCard from "@/components/MockTestCard";
 import ProductCard from "@/components/ProductCard";
+import { useBuildShareUrl } from "@/hooks/useBuildShareUrl";
+import { trackStorefrontEvent, useTrackView } from "@/utils/analytics";
 import type { BundleListItem } from "@/types/bundle";
 import Feather, { type FeatherIconName } from "@react-native-vector-icons/feather";
 import Ionicons from "@react-native-vector-icons/ionicons";
@@ -60,6 +63,7 @@ interface Teacher {
     facebook: string;
     linkedin: string;
     instagram: string;
+    telegram?: string;
   };
   awardsCertificates: {
     title: string;
@@ -146,6 +150,9 @@ interface Data {
   followerCount?: number;
   isFollowing?: boolean;
   organization?: TeacherOrganization | null;
+  /** The teacher's own picks, in order; some may no longer be on sale. */
+  featured?: { kind: "course" | "test" | "live" | "product" | "bundle"; id: number }[];
+  reviewHighlights?: TeacherReviewPage | null;
 }
 
 interface ProfileBundle {
@@ -159,7 +166,14 @@ interface ProfileBundle {
 }
 
 type TabKey = "tests" | "liveTests" | "products" | "courses" | "bundles";
-type MainTab = "content" | "posts" | "about";
+type MainTab = "content" | "posts" | "reviews" | "about";
+
+const MAIN_TAB_LABEL: Record<MainTab, string> = {
+  content: "Content",
+  posts: "Posts",
+  reviews: "Reviews",
+  about: "About",
+};
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: "tests", label: "Mock Tests" },
@@ -300,6 +314,8 @@ const ExpertDetails = () => {
   }, [data?.liveTests]);
 
   const teacherId = data?.teacher?.id;
+  const buildShareUrl = useBuildShareUrl();
+  useTrackView("teacher_profile", teacherId);
 
   useEffect(() => {
     if (!slug) return;
@@ -345,8 +361,9 @@ const ExpertDetails = () => {
 
   const handleShare = async () => {
     try {
+      trackStorefrontEvent("share", "teacher_profile", teacherId, null);
       await Share.share({
-        message: `Check out ${data?.teacher?.displayName} on Testkart!\n${BASE_URL}/expert/${slug}`,
+        message: `Check out ${data?.teacher?.displayName} on Testkart!\n${buildShareUrl(`${BASE_URL}/expert/${slug}`)}`,
       });
     } catch (error: any) {
       console.error(error.message);
@@ -435,6 +452,14 @@ const ExpertDetails = () => {
       bg: "#EEF4FF",
       darkBg: "rgba(10,102,194,0.1)",
     },
+    {
+      key: "telegram",
+      icon: "paper-plane",
+      url: teacher.socialLinks?.telegram,
+      color: "#1C7FB6",
+      bg: "#EDF7FD",
+      darkBg: "rgba(28,127,182,0.1)",
+    },
   ].filter((s) => !!s.url);
 
   const tabCounts: Record<TabKey, number> = {
@@ -458,7 +483,13 @@ const ExpertDetails = () => {
     if (mainTab === "posts" && postLimit < posts.length) setPostLimit(postLimit + PAGE);
   };
 
-  const mainTabs: MainTab[] = posts.length > 0 ? ["content", "posts", "about"] : ["content", "about"];
+  const reviews = data.reviewHighlights?.items?.length ? data.reviewHighlights : null;
+  const mainTabs: MainTab[] = [
+    "content",
+    ...(posts.length > 0 ? (["posts"] as const) : []),
+    ...(reviews ? (["reviews"] as const) : []),
+    "about",
+  ];
   const isFollowing = follow?.isFollowing ?? !!data.isFollowing;
 
   const toggleFollow = async () => {
@@ -536,6 +567,35 @@ const ExpertDetails = () => {
       thirdPrize: merged.thirdPrize,
     };
   };
+
+  const featuredCards = (data.featured ?? [])
+    .map(({ kind, id }) => {
+      const key = `${kind}-${id}`;
+      if (kind === "test") {
+        const test = tests?.find((t) => t.id === id);
+        return test ? <MockTestCard key={key} test={test} hideTeacher /> : null;
+      }
+      if (kind === "live") {
+        const live = liveTests?.find((t) => t.id === id);
+        return live ? (
+          <View key={key} className="px-5">
+            <LiveTestCard test={mapToLiveCardTest(live)} colorScheme={colorScheme} />
+          </View>
+        ) : null;
+      }
+      const product = kind === "product" && products?.find((p) => p.id === id);
+      const course = kind === "course" && courses?.find((c) => c.id === id);
+      const bundle = kind === "bundle" && bundles?.find((b) => b.id === id);
+      if (!product && !course && !bundle) return null;
+      return (
+        <View key={key} className="px-5">
+          {product ? <ProductCard product={product} hideTeacher /> : null}
+          {course ? <CourseCard course={course} hideTeacher /> : null}
+          {bundle ? <BundleCard bundle={bundle} hideTeacher /> : null}
+        </View>
+      );
+    })
+    .filter(Boolean);
 
   return (
     <View className="flex-1 bg-paper dark:bg-night">
@@ -693,7 +753,7 @@ const ExpertDetails = () => {
             </TouchableOpacity>
           )}
 
-          {/* ── Main Tabs (Content / About) ───────────── */}
+          {/* ── Main Tabs ─────────────────────────────── */}
           <View
             style={{
               marginHorizontal: 20,
@@ -741,7 +801,7 @@ const ExpertDetails = () => {
                           : "#4A5063",
                     }}
                   >
-                    {key === "content" ? "Content" : key === "posts" ? "Posts" : "About"}
+                    {MAIN_TAB_LABEL[key]}
                   </Text>
                 </TouchableOpacity>
               );
@@ -763,6 +823,10 @@ const ExpertDetails = () => {
                 </TouchableOpacity>
               ) : null}
             </View>
+          )}
+
+          {mainTab === "reviews" && reviews && (
+            <StudentReviews key={teacher.id} teacherId={teacher.id} initial={reviews} />
           )}
 
           {mainTab === "about" && !!teacher.bio && (
@@ -954,6 +1018,20 @@ const ExpertDetails = () => {
           {/* ── Content Tabs ──────────────────────────── */}
           {mainTab === "content" && (
             <View className="mt-4">
+              {featuredCards.length > 0 ? (
+                <View className="mb-4 mt-2">
+                  <Text className="px-5 text-lg font-extrabold text-ink dark:text-white">
+                    Featured resources
+                  </Text>
+                  <Text className="px-5 mb-3 mt-0.5 text-sm text-ink-soft dark:text-night-soft">
+                    Hand-picked by {teacher.displayName}.
+                  </Text>
+                  {featuredCards}
+                  <Text className="px-5 mt-3 text-lg font-extrabold text-ink dark:text-white">
+                    Everything by {teacher.displayName}
+                  </Text>
+                </View>
+              ) : null}
               {tabsToShow.length === 1 ? (
                 <Text className="px-5 mb-4 text-lg font-extrabold text-ink dark:text-white">
                   {activeTotal} {TABS.find((t) => t.key === activeTab)?.label}

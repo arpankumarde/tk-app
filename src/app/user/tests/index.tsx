@@ -160,6 +160,24 @@ export default function EnrolledTestsScreen() {
           />
         }
       >
+        <TouchableOpacity
+          onPress={() => router.push("/user/saved-questions" as any)}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          className="mb-4 flex-row items-center rounded-2xl border border-line dark:border-night-line bg-white dark:bg-night-raised px-4 py-3"
+        >
+          <View className="w-10 h-10 rounded-xl bg-mint-tint dark:bg-mint-night items-center justify-center">
+            <Feather name="bookmark" size={18} color={colorScheme === "dark" ? "#8FD3B6" : "#1E6B4F"} />
+          </View>
+          <View className="ml-3 flex-1">
+            <Text className="text-[15px] font-semibold text-ink dark:text-white">Saved questions</Text>
+            <Text className="mt-0.5 text-xs text-ink-soft dark:text-night-soft">
+              Questions you saved during tests, with answers
+            </Text>
+          </View>
+          <Feather name="chevron-right" size={20} color="#7C8396" />
+        </TouchableOpacity>
+
         {loading ? (
           <View className="py-20 items-center justify-center">
             <ActivityIndicator color="#3A9590" size="large" />

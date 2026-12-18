@@ -2,7 +2,14 @@ import Feather from "@react-native-vector-icons/feather";
 import * as ScreenOrientation from "expo-screen-orientation";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useColorScheme } from "nativewind";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -24,6 +31,7 @@ import {
 
 import DetailHeader from "@/components/DetailHeader";
 import DocumentViewer from "@/components/DocumentViewer";
+import LessonPdfPages from "@/components/LessonPdfPages";
 import RichText from "@/components/RichText";
 import { themeColors, tintColors } from "@/constants/theme";
 import { useAuth } from "@/context/AuthContext";
@@ -42,6 +50,7 @@ import {
   pickResumeLesson,
   sumMinutes,
 } from "./_components/courseTypes";
+import LessonPdfDownload from "./_components/LessonPdfDownload";
 import LessonQuiz from "./_components/LessonQuiz";
 import LessonVideo from "./_components/LessonVideo";
 
@@ -608,16 +617,33 @@ const CoursePlayerScreen = () => {
 
           {landscape ? null : selectedLesson.contentType === "pdf" ? (
             <>
-              <LessonTitle lesson={selectedLesson} done={currentDone} compact />
+              <LessonTitle
+                lesson={selectedLesson}
+                done={currentDone}
+                compact
+                action={
+                  selectedLesson.allowDownload === true ? (
+                    <LessonPdfDownload
+                      key={selectedLesson.id}
+                      courseId={courseId}
+                      lessonId={selectedLesson.id}
+                      title={selectedLesson.title}
+                    />
+                  ) : undefined
+                }
+              />
               {selectedLesson.contentUrl ? (
                 <DocumentViewer
                   key={selectedLesson.contentUrl}
                   source={{ kind: "pdfUrl", url: selectedLesson.contentUrl }}
                 />
               ) : (
-                <EmptyLesson
-                  icon="file"
-                  text="This PDF is not available yet."
+                <LessonPdfPages
+                  key={selectedLesson.id}
+                  courseId={courseId}
+                  lessonId={selectedLesson.id}
+                  token={token}
+                  onSignedOut={invalidateSession}
                 />
               )}
             </>
@@ -834,11 +860,14 @@ const LessonTitle = ({
   lesson,
   done,
   compact = false,
+  action,
   onFullScreen,
 }: {
   lesson: CourseLesson;
   done: boolean;
   compact?: boolean;
+  /** Sits beside the compact title. */
+  action?: ReactNode;
   onFullScreen?: () => void;
 }) => {
   const { colorScheme } = useColorScheme();
@@ -849,16 +878,17 @@ const LessonTitle = ({
     <View
       className={
         compact
-          ? "px-4 py-2.5 border-b border-line dark:border-night-line"
+          ? "flex-row items-center px-4 py-2.5 border-b border-line dark:border-night-line"
           : "px-4 pt-4 pb-4"
       }
     >
       <Text
         numberOfLines={compact ? 1 : undefined}
-        className={`${compact ? "text-base" : "text-xl leading-7"} font-extrabold text-ink dark:text-white`}
+        className={`${compact ? "flex-1 text-base" : "text-xl leading-7"} font-extrabold text-ink dark:text-white`}
       >
         {lesson.title}
       </Text>
+      {action}
       {!compact ? (
         <View className="flex-row items-center flex-wrap gap-2 mt-2">
           <View className="flex-row items-center px-2.5 py-1 rounded-lg bg-sand dark:bg-night-raised">
@@ -906,7 +936,7 @@ const EmptyLesson = ({
   icon,
   text,
 }: {
-  icon: "file" | "file-text";
+  icon: "file-text";
   text: string;
 }) => {
   const { colorScheme } = useColorScheme();

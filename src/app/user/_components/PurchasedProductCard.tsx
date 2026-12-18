@@ -15,6 +15,7 @@ import { PurchasedProduct, PurchasedProductFile } from "../types";
 import { findSavedNote } from "@/utils/savedNotes";
 import StudyNoteContents from "@/components/StudyNoteContents";
 import type { StudyNoteSection, StudyNoteText } from "@/types/studyNotes";
+import NoteDownloadRequestSheet from "./NoteDownloadRequestSheet";
 import NoteDownloadSheet from "./NoteDownloadSheet";
 import { AccessEndsNote } from "@/components/AccessPlanPicker";
 import { useNow } from "@/hooks/useNow";
@@ -48,6 +49,10 @@ const PurchasedProductCard = ({ product }: PurchasedProductCardProps) => {
   // Ended access cannot read or save the files; Read leads to the note page to renew.
   const ended = isAccessEnded(product.accessExpiresAt, now);
   const allowDownload = !!product.allowDownload && !ended;
+  const canAskForDownload =
+    !product.allowDownload && !ended && product.downloadRequestStatus !== undefined;
+  const [requestOpen, setRequestOpen] = useState(false);
+  const [requestSent, setRequestSent] = useState(false);
 
   const [filesModalVisible, setFilesModalVisible] = useState(false);
   const [files, setFiles] = useState<PurchasedProductFile[]>([]);
@@ -221,6 +226,20 @@ const PurchasedProductCard = ({ product }: PurchasedProductCardProps) => {
           </TouchableOpacity>
         )}
 
+        {canAskForDownload && (
+          <TouchableOpacity
+            onPress={(e) => {
+              e.stopPropagation();
+              setRequestOpen(true);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Why can't I download this?"
+            className="ml-2 h-10 w-10 items-center justify-center rounded-full bg-sand dark:bg-night"
+          >
+            <Feather name="help-circle" size={16} color="#3A9590" />
+          </TouchableOpacity>
+        )}
+
         <TouchableOpacity
           onPress={(e) => {
             e.stopPropagation();
@@ -379,6 +398,16 @@ const PurchasedProductCard = ({ product }: PurchasedProductCardProps) => {
           </View>
         </View>
       </AppModal>
+
+      {requestOpen && (
+        <NoteDownloadRequestSheet
+          productId={product.productId}
+          teacherName={product.teacherName || "The teacher"}
+          status={requestSent ? "pending" : (product.downloadRequestStatus ?? null)}
+          onSent={() => setRequestSent(true)}
+          onClose={() => setRequestOpen(false)}
+        />
+      )}
 
       {downloadTarget && (
         <NoteDownloadSheet

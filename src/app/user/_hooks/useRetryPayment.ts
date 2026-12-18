@@ -5,7 +5,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useCartContext } from "@/context/CartContext";
 import { usePurchaseDetailsGate } from "@/context/PurchaseDetailsContext";
 import { buildPayuForm, type PayuFormData } from "@/utils/payuForm";
-import { clientHeaders } from "@/utils/clientHeaders";
+import { trackingHeaders } from "@/utils/clientHeaders";
 import { formatAmount } from "@/utils/money";
 import type { CashfreeSession } from "@/types/live";
 import type { CashfreeOutcome } from "@/components/CashfreeCheckout";
@@ -54,8 +54,9 @@ export function useRetryPayment(order: Order | null, onSettled: () => void) {
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
-        ...clientHeaders(),
+        ...trackingHeaders(),
       },
+      credentials: "omit",
       body: JSON.stringify({ json: body }),
     });
     const data = await res.json().catch(() => null);

@@ -14,12 +14,14 @@ import PriceBar from "@/components/detail/PriceBar";
 import { AccessPlanPicker, AccessUntil } from "@/components/AccessPlanPicker";
 import { useItemAccessPlans } from "@/hooks/useItemAccessPlans";
 import { accessPlanDiscount, accessPlanPrice } from "@/types/accessPlans";
+import SeriesTree from "@/components/SeriesTree";
 import ReviewsSection, { type ReviewItem } from "@/components/detail/ReviewsSection";
 import TeacherCard from "@/components/detail/TeacherCard";
 import { useAuth } from "@/context/AuthContext";
 import { useEnrollmentContext } from "@/context/EnrollmentContext";
 import { useAddToCart } from "@/hooks/useAddToCart";
 import { useBuildShareUrl } from "@/hooks/useBuildShareUrl";
+import { useSeriesFolders } from "@/hooks/useSeriesFolders";
 import { useNow } from "@/hooks/useNow";
 import { formatOpensDate, isScheduledAhead } from "@/utils/testSchedule";
 import Feather from "@react-native-vector-icons/feather";
@@ -36,7 +38,8 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { clientHeaders } from "@/utils/clientHeaders";
+import { trackBuyClick, trackStorefrontEvent, useTrackView } from "@/utils/analytics";
+import { trackingHeaders } from "@/utils/clientHeaders";
 
 const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
 const ITEMS_PREVIEW = 5;
@@ -148,7 +151,9 @@ const TestDetails = () => {
   }>({ visible: false, success: false });
   const { addToCart, adding: addingToCart } = useAddToCart();
   const accessPlans = useItemAccessPlans("mock_test", test?.id);
+  const folders = useSeriesFolders(test?.id);
   const buildShareUrl = useBuildShareUrl();
+  useTrackView("mock_test", test?.id);
   const now = useNow(60000);
   const scrollRef = useRef<ScrollView>(null);
   const reviewsY = useRef(0);
@@ -203,6 +208,7 @@ const TestDetails = () => {
 
   const handleShare = async () => {
     try {
+      trackStorefrontEvent("share", "mock_test", test?.id, token);
       await Share.share({
         message: `Check out this test series: ${test?.title}\n${buildShareUrl(`${BASE_URL}/mock-test/${test?.slug}`)}`,
       });
@@ -212,6 +218,7 @@ const TestDetails = () => {
   };
 
   const handleFreeEnroll = async () => {
+    trackBuyClick("mock_test", test?.id, "enroll_free", token);
     if (!user || !token) {
       router.push("/login");
       return;
@@ -223,8 +230,9 @@ const TestDetails = () => {
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
-          ...clientHeaders(),
+          ...trackingHeaders(),
         },
+        credentials: "omit",
         body: JSON.stringify({ json: { mockTestId: test?.id } }),
       });
       const data: FreeEnrollResponse = await res.json();
@@ -236,8 +244,7 @@ const TestDetails = () => {
         setEnrollResult({
           visible: true,
           success: false,
-          message:
-            data.json?.message || data.json?.error || "Failed to enroll. Please try again.",
+          message: data.json?.message || data.json?.error || "Failed to enroll. Please try again.",
         });
       }
     } catch (err) {
@@ -328,6 +335,94 @@ const TestDetails = () => {
   const visibleItems = showAllItems ? items : items.slice(0, ITEMS_PREVIEW);
   const firstOpenFree = freeItems.find((i) => !isScheduledAhead(i.scheduledDate, now));
 
+  const renderItem = (item: TestItem, idx: number, className: string) => {
+    const isScheduled = isScheduledAhead(item.scheduledDate, now);
+    const opensLabel =
+      isScheduled && item.scheduledDate ? `Opens ${formatOpensDate(item.scheduledDate)}` : null;
+    const open = expandedItems.includes(idx);
+    return (
+      <View key={item.id} className={className}>
+        <TouchableOpacity
+          onPress={() => toggleItem(idx)}
+          className="px-4 py-4 flex-row items-center"
+        >
+          <View
+            className="w-8 h-8 rounded-full items-center justify-center mr-3"
+            style={{ backgroundColor: kind.bg }}
+          >
+            <Text className="text-xs font-extrabold" style={{ color: kind.fg }}>
+              {idx + 1}
+            </Text>
+          </View>
+          <View className="flex-1 mr-2">
+            <Text className="text-[15px] font-bold text-ink dark:text-white">{item.title}</Text>
+            <View className="flex-row items-center flex-wrap mt-1">
+              {!isScheduled && (
+                <Text className="text-xs text-ink-soft dark:text-night-soft mr-3">
+                  {item.totalQuestions} questions
+                </Text>
+              )}
+              {(!isScheduled || item.durationMinutes > 0) && (
+                <Text className="text-xs text-ink-soft dark:text-night-soft mr-3">
+                  {item.durationMinutes} min
+                </Text>
+              )}
+              {opensLabel && (
+                <Text className="text-xs font-bold text-primary-deep dark:text-primary-light mr-3">
+                  {opensLabel}
+                </Text>
+              )}
+              {item.isFree && (
+                <View className="bg-mint-tint dark:bg-mint-night px-2 py-0.5 rounded">
+                  <Text className="text-[11px] font-extrabold" style={{ color: kind.fg }}>
+                    FREE
+                  </Text>
+                </View>
+              )}
+            </View>
+          </View>
+          <Feather name={open ? "chevron-up" : "chevron-down"} size={18} color="#3A9590" />
+        </TouchableOpacity>
+
+        {open && (
+          <View className="px-4 pb-4 ml-11">
+            {item.subjects.length > 0 ? (
+              item.subjects.map((subject) => (
+                <View key={subject.id} className="flex-row items-center py-1.5">
+                  <Feather name="book-open" size={12} color={kind.fg} />
+                  <Text className="ml-2 flex-1 text-sm text-ink dark:text-night-soft">
+                    {subject.subjectName}
+                  </Text>
+                  {!isScheduled && (
+                    <Text className="text-xs text-ink-soft dark:text-night-soft">
+                      {subject.actualQuestionCount} Qs
+                    </Text>
+                  )}
+                </View>
+              ))
+            ) : (
+              <Text className="text-sm text-ink-soft dark:text-night-soft">
+                {isScheduled
+                  ? "Questions are added before this test opens."
+                  : "Covers the full syllabus for this paper."}
+              </Text>
+            )}
+
+            {item.isFree && !opensLabel && (
+              <TouchableOpacity
+                onPress={() => startFreeItem(item)}
+                className="mt-3 bg-mint h-11 rounded-xl flex-row items-center justify-center"
+              >
+                <Feather name="play" size={16} color="white" />
+                <Text className="text-white font-bold text-sm ml-2">Take this free test</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
+      </View>
+    );
+  };
+
   const ctaLabel = isFree
     ? !user || !token
       ? "Login to start"
@@ -356,16 +451,18 @@ const TestDetails = () => {
           chips={[
             test.examName ? { icon: "award", label: test.examName } : null,
             { icon: "globe", label: languageLabel },
-            test.freeTestsCount > 0
-              ? { icon: "gift", label: `${test.freeTestsCount} free` }
-              : null,
+            test.freeTestsCount > 0 ? { icon: "gift", label: `${test.freeTestsCount} free` } : null,
           ]}
           title={test.title}
           summary={test.description}
           imageUrl={test.thumbnailUrl}
           coverKind="test"
           coverSeed={test.id}
-          coverStat={test.totalTests ? `${test.totalTests} ${test.totalTests === 1 ? "test" : "tests"}` : null}
+          coverStat={
+            test.totalTests
+              ? `${test.totalTests} ${test.totalTests === 1 ? "test" : "tests"}`
+              : null
+          }
           rating={test.rating}
           reviewsCount={test.reviewsCount}
           learners={test.studentsEnrolled}
@@ -445,109 +542,31 @@ const TestDetails = () => {
             title="Tests in this series"
             subtitle={`${items.length} tests${totalQuestions ? ` · ${totalQuestions.toLocaleString("en-IN")} questions` : ""}${scheduledCount ? ` · ${scheduledCount} opening soon` : ""}`}
           >
-            <View className="rounded-2xl border border-line dark:border-night-line overflow-hidden">
-              {visibleItems.map((item, idx) => {
-                const isScheduled = isScheduledAhead(item.scheduledDate, now);
-                const opensLabel =
-                  isScheduled && item.scheduledDate
-                    ? `Opens ${formatOpensDate(item.scheduledDate)}`
-                    : null;
-                const open = expandedItems.includes(idx);
-                return (
-                  <View
-                    key={item.id}
-                    className={`bg-paper dark:bg-night-raised ${idx !== visibleItems.length - 1 ? "border-b border-line dark:border-night-line" : ""}`}
-                  >
-                    <TouchableOpacity
-                      onPress={() => toggleItem(idx)}
-                      className="px-4 py-4 flex-row items-center"
-                    >
-                      <View
-                        className="w-8 h-8 rounded-full items-center justify-center mr-3"
-                        style={{ backgroundColor: kind.bg }}
-                      >
-                        <Text className="text-xs font-extrabold" style={{ color: kind.fg }}>
-                          {idx + 1}
-                        </Text>
-                      </View>
-                      <View className="flex-1 mr-2">
-                        <Text className="text-[15px] font-bold text-ink dark:text-white">
-                          {item.title}
-                        </Text>
-                        <View className="flex-row items-center flex-wrap mt-1">
-                          {!isScheduled && (
-                            <Text className="text-xs text-ink-soft dark:text-night-soft mr-3">
-                              {item.totalQuestions} questions
-                            </Text>
-                          )}
-                          {(!isScheduled || item.durationMinutes > 0) && (
-                            <Text className="text-xs text-ink-soft dark:text-night-soft mr-3">
-                              {item.durationMinutes} min
-                            </Text>
-                          )}
-                          {opensLabel && (
-                            <Text className="text-xs font-bold text-primary-deep dark:text-primary-light mr-3">
-                              {opensLabel}
-                            </Text>
-                          )}
-                          {item.isFree && (
-                            <View className="bg-mint-tint dark:bg-mint-night px-2 py-0.5 rounded">
-                              <Text className="text-[11px] font-extrabold" style={{ color: kind.fg }}>
-                                FREE
-                              </Text>
-                            </View>
-                          )}
-                        </View>
-                      </View>
-                      <Feather
-                        name={open ? "chevron-up" : "chevron-down"}
-                        size={18}
-                        color="#3A9590"
-                      />
-                    </TouchableOpacity>
-
-                    {open && (
-                      <View className="px-4 pb-4 ml-11">
-                        {item.subjects.length > 0 ? (
-                          item.subjects.map((subject) => (
-                            <View key={subject.id} className="flex-row items-center py-1.5">
-                              <Feather name="book-open" size={12} color={kind.fg} />
-                              <Text className="ml-2 flex-1 text-sm text-ink dark:text-night-soft">
-                                {subject.subjectName}
-                              </Text>
-                              {!isScheduled && (
-                                <Text className="text-xs text-ink-soft dark:text-night-soft">
-                                  {subject.actualQuestionCount} Qs
-                                </Text>
-                              )}
-                            </View>
-                          ))
-                        ) : (
-                          <Text className="text-sm text-ink-soft dark:text-night-soft">
-                            {isScheduled
-                              ? "Questions are added before this test opens."
-                              : "Covers the full syllabus for this paper."}
-                          </Text>
-                        )}
-
-                        {item.isFree && !opensLabel && (
-                          <TouchableOpacity
-                            onPress={() => startFreeItem(item)}
-                            className="mt-3 bg-mint h-11 rounded-xl flex-row items-center justify-center"
-                          >
-                            <Feather name="play" size={16} color="white" />
-                            <Text className="text-white font-bold text-sm ml-2">
-                              Take this free test
-                            </Text>
-                          </TouchableOpacity>
-                        )}
-                      </View>
-                    )}
-                  </View>
-                );
-              })}
-            </View>
-            {items.length > ITEMS_PREVIEW && (
+            {folders ? (
+              <SeriesTree
+                key={test.id}
+                items={items}
+                tree={folders}
+                renderItem={(item, idx) =>
+                  renderItem(
+                    item,
+                    idx,
+                    "mb-3 overflow-hidden rounded-2xl border border-line dark:border-night-line bg-paper dark:bg-night-raised",
+                  )
+                }
+              />
+            ) : (
+              <View className="rounded-2xl border border-line dark:border-night-line overflow-hidden">
+                {visibleItems.map((item, idx) =>
+                  renderItem(
+                    item,
+                    idx,
+                    `bg-paper dark:bg-night-raised ${idx !== visibleItems.length - 1 ? "border-b border-line dark:border-night-line" : ""}`,
+                  ),
+                )}
+              </View>
+            )}
+            {!folders && items.length > ITEMS_PREVIEW && (
               <TouchableOpacity
                 onPress={() => setShowAllItems((v) => !v)}
                 className="mt-3 h-11 rounded-xl border border-line dark:border-night-line items-center justify-center"

@@ -25,6 +25,8 @@ import WalletTransaction from "./_components/WalletTransaction";
 import WalletBank from "./_components/WalletBank";
 import WalletWithdrawl from "./_components/WalletWithdrawl";
 import TcoinsCard from "./_components/TcoinsCard";
+import AffiliateCreditCard from "./_components/AffiliateCreditCard";
+import { useAffiliateRewards } from "../_hooks/useAffiliateRewards";
 import { useTcoins } from "../_hooks/useTcoins";
 import { WalletArcs } from "@/components/AccountArt";
 import { themeColors } from "@/constants/theme";
@@ -70,6 +72,7 @@ export default function WalletScreen() {
     loadMore,
   } = useWallet(token);
   const { summary: tcoins, refetch: refetchTcoins } = useTcoins(token);
+  const { rewards, refetch: refetchRewards } = useAffiliateRewards(token);
   const [activeTab, setActiveTab] = useState<WalletTab>("transactions");
   const [refreshing, setRefreshing] = useState(false);
   const tabRef = useRef<WalletTabHandle>(null);
@@ -78,7 +81,12 @@ export default function WalletScreen() {
 
   const handleRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([refetch(), refetchTcoins(), tabRef.current?.refresh()]);
+    await Promise.all([
+      refetch(),
+      refetchTcoins(),
+      refetchRewards(),
+      tabRef.current?.refresh(),
+    ]);
     setRefreshing(false);
   };
 
@@ -200,6 +208,10 @@ export default function WalletScreen() {
               </View>
             )}
 
+            {rewards && (rewards.credited > 0 || rewards.pending > 0) ? (
+              <AffiliateCreditCard rewards={rewards} />
+            ) : null}
+
             <View className="px-4 mb-4">
               <View className="flex-row bg-sand dark:bg-night-raised rounded-2xl p-1">
                 {TABS.map((tab) => {
@@ -249,6 +261,7 @@ export default function WalletScreen() {
                 <WalletBank
                   ref={tabRef}
                   token={token}
+                  availableBalance={availableBalance}
                   colorScheme={colorScheme}
                 />
               )}

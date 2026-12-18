@@ -20,6 +20,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useColorScheme } from "nativewind";
 import { useAuth } from "@/context/AuthContext";
 import DetailHeader from "@/components/DetailHeader";
+import SeriesTree from "@/components/SeriesTree";
+import { useSeriesFolders } from "@/hooks/useSeriesFolders";
 import { EnrolledTest } from "../types";
 import Placeholder from "@/constants/placeholder";
 import * as SecureStore from "expo-secure-store";
@@ -40,6 +42,8 @@ const EnrolledTestDetails = () => {
   const [test, setTest] = useState<EnrolledTest | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const folders = useSeriesFolders(test?.id);
 
   // Review Modal State
   const [isReviewModalVisible, setIsReviewModalVisible] = useState(false);
@@ -241,6 +245,188 @@ const EnrolledTestDetails = () => {
       ? completedItemsCount >= totalItemsCount
       : (test.testItems || []).some((item) => item.isCompleted);
 
+  const renderTestItem = (
+    item: NonNullable<EnrolledTest["testItems"]>[number],
+  ) => {
+    const isScheduled = isScheduledAhead(item.scheduledDate, now);
+    const opensLabel =
+      isScheduled && item.scheduledDate
+        ? `Opens ${formatOpensDate(item.scheduledDate)}`
+        : null;
+    const hasAttempted = (item.attemptsCount || 0) > 0;
+    const status = item.isCompleted
+      ? "Completed"
+      : !hasAttempted && isScheduled
+        ? "Scheduled"
+        : "Ongoing";
+    return (
+      <View
+        key={item.id}
+        className="bg-white dark:bg-night p-4 rounded-[32px] mb-4 border border-line dark:border-night-line shadow-sm"
+      >
+        <View className="flex-row items-center justify-between mb-3">
+          <View className="flex-1 mr-3">
+            <Text
+              className="text-ink dark:text-white font-extrabold text-base mb-1"
+              numberOfLines={1}
+            >
+              {item.title}
+            </Text>
+            <View className="flex-row items-center flex-wrap">
+              {!isScheduled && (
+                <Text className="text-ink-soft font-bold text-[10px] uppercase">
+                  {item.totalQuestions} Questions
+                </Text>
+              )}
+              {!isScheduled && (
+                <View className="mx-2 w-1 h-1 rounded-full bg-line" />
+              )}
+              {(!isScheduled || item.durationMinutes > 0) && (
+                <Text className="text-ink-soft font-bold text-[10px] uppercase">
+                  {item.durationMinutes} Min
+                </Text>
+              )}
+              {opensLabel && (
+                <View className="flex-row items-center">
+                  {item.durationMinutes > 0 && (
+                    <View className="mx-2 w-1 h-1 rounded-full bg-line" />
+                  )}
+                  <Feather name="calendar" size={11} color="#3A9590" />
+                  <Text className="text-primary-deep dark:text-primary-light font-bold text-[10px] uppercase ml-1">
+                    {opensLabel}
+                  </Text>
+                </View>
+              )}
+            </View>
+            {(item.attemptsCount || 0) > 0 && (
+              <Text className="text-ink-soft dark:text-night-soft font-bold text-xs mt-1">
+                Best Score:{" "}
+                <Text className="text-primary-deep dark:text-primary-light">
+                  {formatScore(item.bestScore)}
+                </Text>
+                {!isScheduled
+                  ? ` - ${item.attemptsCount} attempt${item.attemptsCount === 1 ? "" : "s"}`
+                  : ""}
+              </Text>
+            )}
+          </View>
+          <View
+            className={`px-3 py-1 rounded-xl ${item.isCompleted ? "bg-green-50 dark:bg-green-900/20" : status === "Scheduled" ? "bg-sand dark:bg-night-raised" : "bg-primary-tint dark:bg-night-raised"}`}
+          >
+            <Text
+              className={`font-extrabold text-[9px] uppercase tracking-wider ${item.isCompleted ? "text-green-600 dark:text-green-400" : status === "Scheduled" ? "text-ink-soft dark:text-night-soft" : "text-primary-deep dark:text-primary-light"}`}
+            >
+              {status}
+            </Text>
+          </View>
+        </View>
+
+        <View className="flex-row items-center justify-between pt-3 border-t border-line dark:border-night-line">
+          {isScheduled ? (
+            <View className="flex-row items-center">
+              <Feather name="repeat" size={14} color="#7C8396" />
+              <Text className="text-ink-soft font-bold text-xs ml-1.5">
+                {item.attemptsCount || 0} Attempts
+              </Text>
+            </View>
+          ) : (
+            <TouchableOpacity
+              onPress={() =>
+                router.push({
+                  pathname: "/user/tests/leaderboard/[testItemId]",
+                  params: { testItemId: String(item.id), title: item.title },
+                })
+              }
+              hitSlop={8}
+              accessibilityLabel={`Leaderboard for ${item.title}`}
+              className="flex-row items-center"
+            >
+              <Feather name="award" size={14} color="#3A9590" />
+              <Text className="text-primary-deep dark:text-primary-light font-bold text-xs ml-1.5">
+                Leaderboard
+              </Text>
+            </TouchableOpacity>
+          )}
+
+          {opensLabel ? (
+            <View
+              className="flex-row items-center flex-wrap justify-end flex-1"
+              style={{ gap: 8 }}
+            >
+              {(hasAttempted || item.isCompleted) && (
+                <TouchableOpacity
+                  onPress={() =>
+                    router.push({
+                      pathname: "/user/portal/test/results",
+                      params: { testItemId: String(item.id) },
+                    })
+                  }
+                  className="bg-emerald-500 px-4 py-2.5 rounded-2xl shadow-sm"
+                >
+                  <Text className="text-white font-extrabold text-xs">
+                    See Result
+                  </Text>
+                </TouchableOpacity>
+              )}
+              <View className="bg-line dark:bg-night-line px-4 py-2.5 rounded-2xl">
+                <Text className="text-ink-soft dark:text-night-soft font-extrabold text-xs">
+                  {opensLabel}
+                </Text>
+              </View>
+            </View>
+          ) : hasAttempted || item.isCompleted ? (
+            <View
+              className="flex-row items-center flex-wrap justify-end flex-1"
+              style={{ gap: 8 }}
+            >
+              <TouchableOpacity
+                onPress={() =>
+                  router.push({
+                    pathname: "/user/portal/test/results",
+                    params: { testItemId: String(item.id) },
+                  })
+                }
+                className="bg-emerald-500 px-4 py-2.5 rounded-2xl shadow-sm"
+              >
+                <Text className="text-white font-extrabold text-xs">
+                  See Result
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() =>
+                  router.push({
+                    pathname: "/user/portal/[slug]",
+                    params: { slug: String(item.id) },
+                  })
+                }
+                className="bg-primary-deep px-4 py-2.5 rounded-2xl shadow-sm"
+              >
+                <Text className="text-white font-extrabold text-xs">
+                  Retake
+                </Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <TouchableOpacity
+              onPress={() =>
+                router.push({
+                  pathname: "/user/portal/[slug]",
+                  params: { slug: String(item.id) },
+                })
+              }
+              className="bg-primary-deep px-5 py-2.5 rounded-2xl shadow-sm"
+            >
+              <Text className="text-white font-extrabold text-xs">
+                View Details
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+    );
+  };
+
   return (
     <SafeAreaView
       edges={["top", "left", "right"]}
@@ -397,189 +583,41 @@ const EnrolledTestDetails = () => {
           </View>
 
           {test.testItems && test.testItems.length > 0 ? (
-            test.testItems.map((item) => {
-              const isScheduled = isScheduledAhead(item.scheduledDate, now);
-              const opensLabel =
-                isScheduled && item.scheduledDate
-                  ? `Opens ${formatOpensDate(item.scheduledDate)}`
-                  : null;
-              const hasAttempted = (item.attemptsCount || 0) > 0;
-              const status = item.isCompleted
-                ? "Completed"
-                : !hasAttempted && isScheduled
-                  ? "Scheduled"
-                  : "Ongoing";
-              return (
-                <View
-                  key={item.id}
-                  className="bg-white dark:bg-night p-4 rounded-[32px] mb-4 border border-line dark:border-night-line shadow-sm"
-                >
-                  <View className="flex-row items-center justify-between mb-3">
-                    <View className="flex-1 mr-3">
-                      <Text
-                        className="text-ink dark:text-white font-extrabold text-base mb-1"
-                        numberOfLines={1}
-                      >
-                        {item.title}
-                      </Text>
-                      <View className="flex-row items-center flex-wrap">
-                        {!isScheduled && (
-                          <Text className="text-ink-soft font-bold text-[10px] uppercase">
-                            {item.totalQuestions} Questions
-                          </Text>
-                        )}
-                        {!isScheduled && (
-                          <View className="mx-2 w-1 h-1 rounded-full bg-line" />
-                        )}
-                        {(!isScheduled || item.durationMinutes > 0) && (
-                          <Text className="text-ink-soft font-bold text-[10px] uppercase">
-                            {item.durationMinutes} Min
-                          </Text>
-                        )}
-                        {opensLabel && (
-                          <View className="flex-row items-center">
-                            {item.durationMinutes > 0 && (
-                              <View className="mx-2 w-1 h-1 rounded-full bg-line" />
-                            )}
-                            <Feather
-                              name="calendar"
-                              size={11}
-                              color="#3A9590"
-                            />
-                            <Text className="text-primary-deep dark:text-primary-light font-bold text-[10px] uppercase ml-1">
-                              {opensLabel}
-                            </Text>
-                          </View>
-                        )}
-                      </View>
-                      {(item.attemptsCount || 0) > 0 && (
-                        <Text className="text-ink-soft dark:text-night-soft font-bold text-xs mt-1">
-                          Best Score:{" "}
-                          <Text className="text-primary-deep dark:text-primary-light">
-                            {formatScore(item.bestScore)}
-                          </Text>
-                          {!isScheduled
-                            ? ` - ${item.attemptsCount} attempt${item.attemptsCount === 1 ? "" : "s"}`
-                            : ""}
-                        </Text>
-                      )}
-                    </View>
-                    <View
-                      className={`px-3 py-1 rounded-xl ${item.isCompleted ? "bg-green-50 dark:bg-green-900/20" : status === "Scheduled" ? "bg-sand dark:bg-night-raised" : "bg-primary-tint dark:bg-night-raised"}`}
+            folders ? (
+              <>
+                <View className="mb-4 h-12 flex-row items-center rounded-2xl border border-line bg-white px-4 dark:border-night-line dark:bg-night-raised">
+                  <Feather name="search" size={16} color="#7C8396" />
+                  <TextInput
+                    value={search}
+                    onChangeText={setSearch}
+                    placeholder="Search tests across folders"
+                    placeholderTextColor="#7C8396"
+                    accessibilityLabel="Search tests"
+                    autoCorrect={false}
+                    className="ml-2 flex-1 text-sm text-ink dark:text-white"
+                  />
+                  {search ? (
+                    <TouchableOpacity
+                      onPress={() => setSearch("")}
+                      hitSlop={8}
+                      accessibilityLabel="Clear search"
                     >
-                      <Text
-                        className={`font-extrabold text-[9px] uppercase tracking-wider ${item.isCompleted ? "text-green-600 dark:text-green-400" : status === "Scheduled" ? "text-ink-soft dark:text-night-soft" : "text-primary-deep dark:text-primary-light"}`}
-                      >
-                        {status}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <View className="flex-row items-center justify-between pt-3 border-t border-line dark:border-night-line">
-                    {isScheduled ? (
-                      <View className="flex-row items-center">
-                        <Feather name="repeat" size={14} color="#7C8396" />
-                        <Text className="text-ink-soft font-bold text-xs ml-1.5">
-                          {item.attemptsCount || 0} Attempts
-                        </Text>
-                      </View>
-                    ) : (
-                      <TouchableOpacity
-                        onPress={() =>
-                          router.push({
-                            pathname: "/user/tests/leaderboard/[testItemId]",
-                            params: { testItemId: String(item.id), title: item.title },
-                          })
-                        }
-                        hitSlop={8}
-                        accessibilityLabel={`Leaderboard for ${item.title}`}
-                        className="flex-row items-center"
-                      >
-                        <Feather name="award" size={14} color="#3A9590" />
-                        <Text className="text-primary-deep dark:text-primary-light font-bold text-xs ml-1.5">
-                          Leaderboard
-                        </Text>
-                      </TouchableOpacity>
-                    )}
-
-                    {opensLabel ? (
-                      <View
-                        className="flex-row items-center flex-wrap justify-end flex-1"
-                        style={{ gap: 8 }}
-                      >
-                        {(hasAttempted || item.isCompleted) && (
-                          <TouchableOpacity
-                            onPress={() =>
-                              router.push({
-                                pathname: "/user/portal/test/results",
-                                params: { testItemId: String(item.id) },
-                              })
-                            }
-                            className="bg-emerald-500 px-4 py-2.5 rounded-2xl shadow-sm"
-                          >
-                            <Text className="text-white font-extrabold text-xs">
-                              See Result
-                            </Text>
-                          </TouchableOpacity>
-                        )}
-                        <View className="bg-line dark:bg-night-line px-4 py-2.5 rounded-2xl">
-                          <Text className="text-ink-soft dark:text-night-soft font-extrabold text-xs">
-                            {opensLabel}
-                          </Text>
-                        </View>
-                      </View>
-                    ) : hasAttempted || item.isCompleted ? (
-                      <View
-                        className="flex-row items-center flex-wrap justify-end flex-1"
-                        style={{ gap: 8 }}
-                      >
-                        <TouchableOpacity
-                          onPress={() =>
-                            router.push({
-                              pathname: "/user/portal/test/results",
-                              params: { testItemId: String(item.id) },
-                            })
-                          }
-                          className="bg-emerald-500 px-4 py-2.5 rounded-2xl shadow-sm"
-                        >
-                          <Text className="text-white font-extrabold text-xs">
-                            See Result
-                          </Text>
-                        </TouchableOpacity>
-
-                        <TouchableOpacity
-                          onPress={() =>
-                            router.push({
-                              pathname: "/user/portal/[slug]",
-                              params: { slug: String(item.id) },
-                            })
-                          }
-                          className="bg-primary-deep px-4 py-2.5 rounded-2xl shadow-sm"
-                        >
-                          <Text className="text-white font-extrabold text-xs">
-                            Retake
-                          </Text>
-                        </TouchableOpacity>
-                      </View>
-                    ) : (
-                      <TouchableOpacity
-                        onPress={() =>
-                          router.push({
-                            pathname: "/user/portal/[slug]",
-                            params: { slug: String(item.id) },
-                          })
-                        }
-                        className="bg-primary-deep px-5 py-2.5 rounded-2xl shadow-sm"
-                      >
-                        <Text className="text-white font-extrabold text-xs">
-                          View Details
-                        </Text>
-                      </TouchableOpacity>
-                    )}
-                  </View>
+                      <Feather name="x" size={16} color="#7C8396" />
+                    </TouchableOpacity>
+                  ) : null}
                 </View>
-              );
-            })
+                <SeriesTree
+                  key={test.id}
+                  items={test.testItems}
+                  tree={folders}
+                  progress
+                  search={search}
+                  renderItem={renderTestItem}
+                />
+              </>
+            ) : (
+              test.testItems.map(renderTestItem)
+            )
           ) : (
             <View className="items-center justify-center py-16 bg-sand dark:bg-night rounded-[32px] border border-dashed border-line dark:border-night-line">
               <Feather name="file-text" size={32} color="#A9B0C2" />
@@ -683,7 +721,11 @@ const EnrolledTestDetails = () => {
       </AppModal>
 
       {/* Success Modal */}
-      <AppModal visible={showSuccessReviewModal} transparent animationType="fade">
+      <AppModal
+        visible={showSuccessReviewModal}
+        transparent
+        animationType="fade"
+      >
         <View className="flex-1 bg-black/60 items-center justify-center px-6">
           <View className="bg-white dark:bg-night w-full max-w-xs rounded-[44px] p-8 border border-line dark:border-night-line shadow-2xl items-center">
             {/* Design Element */}
@@ -705,7 +747,9 @@ const EnrolledTestDetails = () => {
               onPress={() => setShowSuccessReviewModal(false)}
               className="w-full bg-emerald-500 h-14 items-center justify-center rounded-[24px] shadow-lg shadow-emerald-500/30"
             >
-              <Text className="text-white font-extrabold text-lg">Continue</Text>
+              <Text className="text-white font-extrabold text-lg">
+                Continue
+              </Text>
             </TouchableOpacity>
           </View>
         </View>

@@ -1,6 +1,7 @@
 import * as WebBrowser from "expo-web-browser";
 import * as AuthSession from "expo-auth-session";
 import { useAuth } from "@/context/AuthContext";
+import { trackingHeaders } from "@/utils/clientHeaders";
 
 const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
 
@@ -16,6 +17,7 @@ export function useGoogleAuth() {
     try {
       const authorizeUrl = `${BASE_URL}/_api/auth/oauth_authorize?provider=google&role=student&redirectTo=${encodeURIComponent(redirectUri)}`;
       const authorizeRes = await fetch(authorizeUrl, {
+        headers: trackingHeaders(),
         credentials: "omit",
       });
       if (!authorizeRes.ok) {
