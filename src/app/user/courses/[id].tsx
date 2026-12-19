@@ -29,6 +29,7 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
+import InsetSafeAreaView from "@/components/InsetSafeAreaView";
 import DetailHeader from "@/components/DetailHeader";
 import DocumentViewer from "@/components/DocumentViewer";
 import LessonPdfPages from "@/components/LessonPdfPages";
@@ -543,7 +544,7 @@ const CoursePlayerScreen = () => {
       {/* Rendered in the main window (not a Modal) so FLAG_SECURE covers it */}
       {/* The video keeps one place in this tree in both orientations, so rotating never reloads it */}
       {selectedLesson ? (
-        <SafeAreaView
+        <InsetSafeAreaView
           edges={landscape ? [] : ["top", "left", "right", "bottom"]}
           className={`absolute inset-0 ${landscape ? "bg-black" : "bg-paper dark:bg-night"}`}
         >
@@ -609,7 +610,7 @@ const CoursePlayerScreen = () => {
               accessibilityLabel="Exit full screen"
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               className="absolute top-3 w-10 h-10 rounded-full items-center justify-center bg-ink"
-              style={{ left: 12, zIndex: 60 }}
+              style={{ left: Math.max(insets.left, 12), zIndex: 60 }}
             >
               <Feather name="minimize" size={20} color="#FFFFFF" />
             </TouchableOpacity>
@@ -850,7 +851,7 @@ const CoursePlayerScreen = () => {
               </Animated.View>
             </View>
           ) : null}
-        </SafeAreaView>
+        </InsetSafeAreaView>
       ) : null}
     </SafeAreaView>
   );

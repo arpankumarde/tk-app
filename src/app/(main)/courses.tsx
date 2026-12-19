@@ -1,3 +1,4 @@
+import InsetSafeAreaView from "@/components/InsetSafeAreaView";
 import BottomTabs from "@/components/BottomTabs";
 import CardGrid from "@/components/card/CardGrid";
 import FeaturedRow from "@/components/card/FeaturedRow";
@@ -166,7 +167,7 @@ function FilterSidebarContent({
         className="absolute bottom-0 w-full bg-white dark:bg-night rounded-t-2xl shadow-2xl overflow-hidden"
         style={[{ height: sheetHeight }, animatedStyle]}
       >
-        <SafeAreaView edges={["bottom"]} className="flex-1">
+        <InsetSafeAreaView edges={["bottom"]} className="flex-1">
           {/* Drag Handle Container */}
           <View className="items-center pt-3 pb-1">
             <View className="w-12 h-1.5 bg-line dark:bg-night-line rounded-full" />
@@ -316,7 +317,7 @@ function FilterSidebarContent({
               </Text>
             </TouchableOpacity>
           </View>
-        </SafeAreaView>
+        </InsetSafeAreaView>
       </Animated.View>
 
       {/* Language Selection Modal */}

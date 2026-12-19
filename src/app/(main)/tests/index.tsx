@@ -1,4 +1,5 @@
 import { KindTint, tintColors } from "@/constants/theme";
+import InsetSafeAreaView from "@/components/InsetSafeAreaView";
 import BottomTabs from "@/components/BottomTabs";
 import StoreHeader from "@/components/StoreHeader";
 import CardGrid from "@/components/card/CardGrid";
@@ -178,7 +179,7 @@ function FilterSidebarContent({
         className="absolute bottom-0 w-full bg-white dark:bg-night rounded-t-2xl shadow-2xl overflow-hidden"
         style={[{ height: sheetHeight }, animatedStyle]}
       >
-        <SafeAreaView
+        <InsetSafeAreaView
           edges={["bottom"]}
           className="flex-1"
           style={{ backgroundColor: isDark ? "#18121A" : "#ffffff" }}
@@ -322,7 +323,7 @@ function FilterSidebarContent({
               </Text>
             </TouchableOpacity>
           </View>
-        </SafeAreaView>
+        </InsetSafeAreaView>
       </Animated.View>
 
       <Modal

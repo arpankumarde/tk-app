@@ -1,4 +1,5 @@
 import { KindTint, tintColors } from "@/constants/theme";
+import InsetSafeAreaView from "@/components/InsetSafeAreaView";
 import BottomTabs from "@/components/BottomTabs";
 import BundleCrossSell from "@/components/BundleCrossSell";
 import DetailHeader from "@/components/DetailHeader";
@@ -571,7 +572,7 @@ const ProductDetails = () => {
       <BottomTabs />
 
       <Modal visible={preview.visible} animationType="slide" onRequestClose={preview.close}>
-        <SafeAreaView edges={["top", "left", "right"]} className="flex-1 bg-white dark:bg-night-line">
+        <InsetSafeAreaView edges={["top", "left", "right"]} className="flex-1 bg-white dark:bg-night-line">
           <ReaderHeader title={product.title} subtitle="Free preview" icon="x" onClose={preview.close} />
           <StudyNotePreview
             key={previewFileId ?? 0}
@@ -579,7 +580,7 @@ const ProductDetails = () => {
             files={files}
             initialFileId={previewFileId}
           />
-        </SafeAreaView>
+        </InsetSafeAreaView>
       </Modal>
 
       <Modal

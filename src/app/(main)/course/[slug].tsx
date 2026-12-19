@@ -1,4 +1,5 @@
 import { KindTint, tintColors } from "@/constants/theme";
+import InsetSafeAreaView from "@/components/InsetSafeAreaView";
 import BottomTabs from "@/components/BottomTabs";
 import DetailHeader from "@/components/DetailHeader";
 import BundleCrossSell from "@/components/BundleCrossSell";
@@ -750,7 +751,7 @@ const CourseDetails = () => {
         animationType="slide"
         onRequestClose={closeLesson}
       >
-        <SafeAreaView className="flex-1 bg-black">
+        <InsetSafeAreaView className="flex-1 bg-black">
           <View className="flex-row items-center justify-between px-4 py-3 bg-ink border-b border-night-line">
             <Text className="text-white font-bold text-base flex-1 mr-3" numberOfLines={1}>
               {selectedLesson?.title}
@@ -796,7 +797,7 @@ const CourseDetails = () => {
               <Text className="text-night-soft mt-3 text-sm">No preview available</Text>
             </View>
           )}
-        </SafeAreaView>
+        </InsetSafeAreaView>
       </Modal>
     </SafeAreaView>
   );

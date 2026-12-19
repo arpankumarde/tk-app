@@ -1,3 +1,4 @@
+import InsetSafeAreaView from "@/components/InsetSafeAreaView";
 import AppModal from "@/components/AppModal";
 import { isPaymentAppUrl, openPaymentApp } from "@/utils/upiIntent";
 import { HIDE_WEBVIEW_UA_JS } from "@/utils/paymentWebView";
@@ -811,7 +812,7 @@ const Cart = () => {
           animationType="slide"
           onRequestClose={() => handleWebViewClose((payuData as any).txnid)}
         >
-          <SafeAreaView className="flex-1 bg-paper dark:bg-night">
+          <InsetSafeAreaView className="flex-1 bg-paper dark:bg-night">
             <View className="flex-row items-center px-4 py-3 border-b border-line dark:border-night-line">
               <TouchableOpacity
                 onPress={() => handleWebViewClose((payuData as any).txnid)}
@@ -862,7 +863,7 @@ const Cart = () => {
                 </View>
               )}
             />
-          </SafeAreaView>
+          </InsetSafeAreaView>
         </AppModal>
       )}
 

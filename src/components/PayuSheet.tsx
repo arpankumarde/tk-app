@@ -1,6 +1,6 @@
+import InsetSafeAreaView from "@/components/InsetSafeAreaView";
 import AppModal from "@/components/AppModal";
 import { ActivityIndicator, TouchableOpacity, View, Text } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import Feather from "@react-native-vector-icons/feather";
 import { useColorScheme } from "nativewind";
@@ -47,7 +47,7 @@ export default function PayuSheet({
 
   return (
     <AppModal visible animationType="slide" onRequestClose={finish}>
-      <SafeAreaView className="flex-1 bg-white dark:bg-night">
+      <InsetSafeAreaView className="flex-1 bg-white dark:bg-night">
         <View className="flex-row items-center justify-between px-4 py-3 border-b border-line dark:border-night-line">
           <Text className="text-base font-extrabold text-ink dark:text-white">
             Secure payment
@@ -86,7 +86,7 @@ export default function PayuSheet({
             </View>
           )}
         />
-      </SafeAreaView>
+      </InsetSafeAreaView>
     </AppModal>
   );
 }

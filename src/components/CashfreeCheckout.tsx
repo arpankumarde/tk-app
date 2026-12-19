@@ -1,3 +1,4 @@
+import InsetSafeAreaView from "@/components/InsetSafeAreaView";
 import AppModal from "@/components/AppModal";
 import type { CashfreeSession, MandateSession } from "@/types/live";
 import { livePost } from "@/utils/liveApi";
@@ -12,7 +13,6 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 
 const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL ?? "https://testkart.in";
@@ -200,7 +200,7 @@ export default function CashfreeCheckout({
       animationType="slide"
       onRequestClose={() => !verifying && settle(false)}
     >
-      <SafeAreaView className="flex-1 bg-paper dark:bg-night">
+      <InsetSafeAreaView className="flex-1 bg-paper dark:bg-night">
         <View className="flex-row items-center px-4 py-3 border-b border-line dark:border-night-line">
           <TouchableOpacity
             onPress={() => !verifying && settle(false)}
@@ -270,7 +270,7 @@ export default function CashfreeCheckout({
             )}
           />
         )}
-      </SafeAreaView>
+      </InsetSafeAreaView>
     </AppModal>
   );
 }

@@ -1,3 +1,4 @@
+import InsetSafeAreaView from "@/components/InsetSafeAreaView";
 import AppModal from "@/components/AppModal";
 import { KindTint, tintColors, type TintName } from "@/constants/theme";
 import { isPaymentAppUrl, openPaymentApp } from "@/utils/upiIntent";
@@ -898,7 +899,7 @@ const BundleDetailsScreen = () => {
           animationType="slide"
           onRequestClose={() => handleWebViewClose()}
         >
-          <SafeAreaView className="flex-1 bg-paper dark:bg-night">
+          <InsetSafeAreaView className="flex-1 bg-paper dark:bg-night">
             <View className="flex-row items-center px-4 py-3 border-b border-line dark:border-night-line">
               <TouchableOpacity
                 onPress={() => handleWebViewClose()}
@@ -1010,7 +1011,7 @@ const BundleDetailsScreen = () => {
                 </View>
               )}
             />
-          </SafeAreaView>
+          </InsetSafeAreaView>
         </AppModal>
       )}
 
