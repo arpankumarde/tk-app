@@ -109,13 +109,19 @@ export default function TcoinsCard({
               body: `Of any order, up to ${coins(summary.maxRedeem)} coins`,
             },
           ].map((r) => (
-            <View key={r.title} className="flex-1 rounded-2xl bg-white dark:bg-night-raised p-3">
+            <TouchableOpacity
+              key={r.title}
+              onPress={onHowItWorks}
+              activeOpacity={0.8}
+              accessibilityHint="Shows how T-coins work"
+              className="flex-1 rounded-2xl bg-white dark:bg-night-raised p-3"
+            >
               <Feather name={r.icon} size={16} color={butter.fg} />
               <Text className="mt-1.5 text-[13px] font-extrabold text-ink dark:text-white">{r.title}</Text>
               <Text className="mt-0.5 text-[11px] leading-[15px] text-ink-soft dark:text-night-soft">
                 {r.body}
               </Text>
-            </View>
+            </TouchableOpacity>
           ))}
         </View>
 
@@ -140,8 +146,16 @@ export default function TcoinsCard({
       {recent.length > 0 ? (
         <View className="rounded-2xl bg-white dark:bg-night-raised border border-line dark:border-night-line px-4">
           {recent.map((h, i) => (
-            <View
+            <TouchableOpacity
               key={`${h.orderId}-${i}`}
+              onPress={() =>
+                router.push({
+                  pathname: "/user/orders/[id]",
+                  params: { id: String(h.orderId) },
+                })
+              }
+              activeOpacity={0.7}
+              accessibilityHint="Opens the order"
               className={`flex-row items-center py-3 ${i > 0 ? "border-t border-line dark:border-night-line" : ""}`}
             >
               <View className="flex-1 pr-3">
@@ -165,7 +179,8 @@ export default function TcoinsCard({
                   </Text>
                 ) : null}
               </View>
-            </View>
+              <Feather name="chevron-right" size={16} color="#7C8396" style={{ marginLeft: 6 }} />
+            </TouchableOpacity>
           ))}
         </View>
       ) : summary.balance === 0 ? (

@@ -254,14 +254,28 @@ const EnrolledTestDetails = () => {
         ? `Opens ${formatOpensDate(item.scheduledDate)}`
         : null;
     const hasAttempted = (item.attemptsCount || 0) > 0;
+    const openResult = () =>
+      router.push({
+        pathname: "/user/portal/test/results",
+        params: { testItemId: String(item.id) },
+      });
+    const openDetails = () =>
+      router.push({
+        pathname: "/user/portal/[slug]",
+        params: { slug: String(item.id) },
+      });
     const status = item.isCompleted
       ? "Completed"
       : !hasAttempted && isScheduled
         ? "Scheduled"
         : "Ongoing";
     return (
-      <View
+      <TouchableOpacity
         key={item.id}
+        accessible={false}
+        activeOpacity={0.8}
+        disabled={!item.isCompleted && !!opensLabel}
+        onPress={item.isCompleted ? openResult : openDetails}
         className="bg-white dark:bg-night p-4 rounded-[32px] mb-4 border border-line dark:border-night-line shadow-sm"
       >
         <View className="flex-row items-center justify-between mb-3">
@@ -353,14 +367,9 @@ const EnrolledTestDetails = () => {
               className="flex-row items-center flex-wrap justify-end flex-1"
               style={{ gap: 8 }}
             >
-              {(hasAttempted || item.isCompleted) && (
+              {item.isCompleted && (
                 <TouchableOpacity
-                  onPress={() =>
-                    router.push({
-                      pathname: "/user/portal/test/results",
-                      params: { testItemId: String(item.id) },
-                    })
-                  }
+                  onPress={openResult}
                   className="bg-emerald-500 px-4 py-2.5 rounded-2xl shadow-sm"
                 >
                   <Text className="text-white font-extrabold text-xs">
@@ -374,18 +383,13 @@ const EnrolledTestDetails = () => {
                 </Text>
               </View>
             </View>
-          ) : hasAttempted || item.isCompleted ? (
+          ) : item.isCompleted ? (
             <View
               className="flex-row items-center flex-wrap justify-end flex-1"
               style={{ gap: 8 }}
             >
               <TouchableOpacity
-                onPress={() =>
-                  router.push({
-                    pathname: "/user/portal/test/results",
-                    params: { testItemId: String(item.id) },
-                  })
-                }
+                onPress={openResult}
                 className="bg-emerald-500 px-4 py-2.5 rounded-2xl shadow-sm"
               >
                 <Text className="text-white font-extrabold text-xs">
@@ -394,12 +398,7 @@ const EnrolledTestDetails = () => {
               </TouchableOpacity>
 
               <TouchableOpacity
-                onPress={() =>
-                  router.push({
-                    pathname: "/user/portal/[slug]",
-                    params: { slug: String(item.id) },
-                  })
-                }
+                onPress={openDetails}
                 className="bg-primary-deep px-4 py-2.5 rounded-2xl shadow-sm"
               >
                 <Text className="text-white font-extrabold text-xs">
@@ -409,12 +408,7 @@ const EnrolledTestDetails = () => {
             </View>
           ) : (
             <TouchableOpacity
-              onPress={() =>
-                router.push({
-                  pathname: "/user/portal/[slug]",
-                  params: { slug: String(item.id) },
-                })
-              }
+              onPress={openDetails}
               className="bg-primary-deep px-5 py-2.5 rounded-2xl shadow-sm"
             >
               <Text className="text-white font-extrabold text-xs">
@@ -423,7 +417,7 @@ const EnrolledTestDetails = () => {
             </TouchableOpacity>
           )}
         </View>
-      </View>
+      </TouchableOpacity>
     );
   };
 
@@ -439,6 +433,7 @@ const EnrolledTestDetails = () => {
 
       <ScrollView
         className="flex-1"
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 40 }}
       >

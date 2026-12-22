@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Pressable,
   ScrollView,
   StatusBar,
   Text,
@@ -637,9 +638,17 @@ const ResultsScreen = () => {
                 { letter: "E" as OptionLetter, value: item.optionE },
               ].filter((entry) => Boolean(entry.value));
 
+              const canOpenExplanation =
+                Boolean(item.explanation) && !expandedExplanations[item.questionId];
+
+              // Tapping anywhere on a question opens its explanation; only the button closes it,
+              // so a touch while reading does not hide the text.
               return (
-                <View
+                <Pressable
                   key={`${item.questionId}-${number}`}
+                  accessible={false}
+                  disabled={!canOpenExplanation}
+                  onPress={() => toggleExplanation(item.questionId)}
                   className="bg-white dark:bg-night border border-line dark:border-night-line rounded-2xl p-3 mb-3"
                 >
                   <View className="flex-row items-center justify-between mb-2">
@@ -771,7 +780,7 @@ const ResultsScreen = () => {
                       ) : null}
                     </View>
                   ) : null}
-                </View>
+                </Pressable>
               );
             })}
           </View>

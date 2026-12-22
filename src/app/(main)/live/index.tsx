@@ -259,6 +259,7 @@ const LiveTests = () => {
       <ScrollView
         contentContainerStyle={{ flexGrow: 1 }}
         className="bg-paper dark:bg-night"
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         <View className="h-4" />

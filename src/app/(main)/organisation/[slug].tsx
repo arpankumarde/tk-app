@@ -210,6 +210,7 @@ const OrganisationScreen = () => {
       <SafeAreaView edges={["top", "left", "right"]} className="flex-1">
         <DetailHeader title={ORG_TYPE_LABELS[org.orgType] ?? "Organisation"} onShare={handleShare} />
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 48 }}
           onScroll={onScroll}

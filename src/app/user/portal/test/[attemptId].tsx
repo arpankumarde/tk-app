@@ -1454,6 +1454,14 @@ const TestAttemptScreen = () => {
   const numericAnswer = getNumericAnswer(currentQuestion.id);
   const isDark = colorScheme === "dark";
 
+  // The buttons answer taps across the whole footer, half the 12px gap included.
+  const footerHitSlop = {
+    top: 16,
+    bottom: Math.max(insets.bottom, 16),
+    left: 6,
+    right: 6,
+  };
+
   const renderHtmlOrText = (
     value: string | null | undefined,
     className: string,
@@ -1482,6 +1490,7 @@ const TestAttemptScreen = () => {
 
       <ScrollView
         className="flex-1"
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 60 }}
       >
@@ -2006,6 +2015,7 @@ const TestAttemptScreen = () => {
                 currentSectionIndex === 0 &&
                 (subjectWiseTiming || currentSubjectIndex === 0)
               }
+              hitSlop={{ ...footerHitSlop, left: 24 }}
               className={`flex-1 py-3.5 rounded-2xl border items-center justify-center ${
                 currentQuestionIndex === 0 &&
                 currentSectionIndex === 0 &&
@@ -2035,6 +2045,7 @@ const TestAttemptScreen = () => {
             <TouchableOpacity
               onPress={handleNextFromFooter}
               disabled={questionWiseTiming && !isCurrentQuestionAnswered}
+              hitSlop={{ ...footerHitSlop, right: 24 }}
               className={`flex-1 py-3.5 rounded-2xl shadow-sm items-center justify-center ${
                 questionWiseTiming && !isCurrentQuestionAnswered
                   ? "bg-line dark:bg-night-line shadow-none"
@@ -2057,6 +2068,7 @@ const TestAttemptScreen = () => {
             <TouchableOpacity
               onPress={handleOpenSubmitConfirm}
               disabled={submitting}
+              hitSlop={{ ...footerHitSlop, right: 24 }}
               className="flex-1 bg-green-600 py-3.5 rounded-2xl shadow-sm shadow-green-500/20 items-center justify-center"
             >
               {submitting ? (

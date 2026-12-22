@@ -93,7 +93,13 @@ export default function CloseAccountScreen() {
   };
 
   const confirm = () => {
-    if (!reasonReady) return;
+    if (!reasonReady) {
+      Alert.alert(
+        "Add a reason first",
+        `Please tell us why you are leaving, in at least ${REASON_MIN} characters.`,
+      );
+      return;
+    }
     Alert.alert(
       "Close your account?",
       "Are you absolutely sure you want to close your account? This action cannot be undone.",
@@ -191,7 +197,7 @@ export default function CloseAccountScreen() {
 
           <TouchableOpacity
             onPress={confirm}
-            disabled={closing || !reasonReady}
+            disabled={closing}
             accessibilityRole="button"
             className={`rounded-2xl py-4 items-center mb-3 ${
               closing || !reasonReady ? "bg-line dark:bg-night-raised" : "bg-red-700"

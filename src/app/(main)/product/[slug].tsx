@@ -338,7 +338,7 @@ const ProductDetails = () => {
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-paper dark:bg-night">
       <DetailHeader title="Study notes" onShare={handleShare} />
-      <ScrollView ref={scrollRef} className="flex-1" showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scrollRef} className="flex-1" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <DetailHero
           tint={KindTint.note}
           kindLabel={product.category || "Study notes"}

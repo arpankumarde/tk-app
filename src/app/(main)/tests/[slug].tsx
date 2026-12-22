@@ -444,7 +444,7 @@ const TestDetails = () => {
   return (
     <SafeAreaView className="flex-1 bg-paper dark:bg-night" edges={["top"]}>
       <DetailHeader title="Mock test series" onShare={handleShare} />
-      <ScrollView ref={scrollRef} className="flex-1" showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scrollRef} className="flex-1" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <DetailHero
           tint={KindTint.test}
           kindLabel="Mock test series"

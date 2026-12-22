@@ -76,6 +76,8 @@ export default function WalletScreen() {
   const [activeTab, setActiveTab] = useState<WalletTab>("transactions");
   const [refreshing, setRefreshing] = useState(false);
   const tabRef = useRef<WalletTabHandle>(null);
+  const scrollRef = useRef<ScrollView>(null);
+  const tabsTop = useRef(0);
 
   const availableBalance = balance?.availableBalance ?? 0;
 
@@ -88,6 +90,11 @@ export default function WalletScreen() {
       tabRef.current?.refresh(),
     ]);
     setRefreshing(false);
+  };
+
+  const openWithdrawal = () => {
+    setActiveTab("withdrawal");
+    scrollRef.current?.scrollTo({ y: tabsTop.current, animated: true });
   };
 
   const handleScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -109,7 +116,9 @@ export default function WalletScreen() {
       <DetailHeader title="Wallet" />
 
       <ScrollView
+        ref={scrollRef}
         className="flex-1"
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 100 }}
         refreshControl={
@@ -128,7 +137,12 @@ export default function WalletScreen() {
               <View className="px-4 pt-5 pb-6">
                 <TcoinsCard summary={tcoins} onHowItWorks={() => showTcoinRules(tcoins)} />
 
-                <View className="mt-4 rounded-2xl bg-white dark:bg-night-raised border border-line dark:border-night-line p-4">
+                <TouchableOpacity
+                  onPress={openWithdrawal}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  className="mt-4 rounded-2xl bg-white dark:bg-night-raised border border-line dark:border-night-line p-4"
+                >
                   <View className="flex-row items-center">
                     <View className="w-9 h-9 rounded-full bg-sand dark:bg-night items-center justify-center">
                       <Feather name="credit-card" size={16} color={c.inkSoft} />
@@ -139,7 +153,8 @@ export default function WalletScreen() {
                         {formatCurrency(availableBalance)}
                       </Text>
                     </View>
-                    <Text className="text-[11px] text-ink-soft dark:text-night-soft">Withdrawable</Text>
+                    <Text className="text-xs font-bold text-primary-deep dark:text-primary-light">Withdraw</Text>
+                    <Feather name="chevron-right" size={16} color={c.inkSoft} />
                   </View>
                   <View className="mt-3 pt-3 border-t border-line dark:border-night-line flex-row">
                     {[
@@ -155,7 +170,7 @@ export default function WalletScreen() {
                       </View>
                     ))}
                   </View>
-                </View>
+                </TouchableOpacity>
               </View>
             ) : (
               <View className="px-4 pt-5 pb-6">
@@ -212,7 +227,12 @@ export default function WalletScreen() {
               <AffiliateCreditCard rewards={rewards} />
             ) : null}
 
-            <View className="px-4 mb-4">
+            <View
+              className="px-4 mb-4"
+              onLayout={(e) => {
+                tabsTop.current = e.nativeEvent.layout.y;
+              }}
+            >
               <View className="flex-row bg-sand dark:bg-night-raised rounded-2xl p-1">
                 {TABS.map((tab) => {
                   const isActive = activeTab === tab.key;

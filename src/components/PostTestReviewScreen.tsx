@@ -74,7 +74,11 @@ const PostTestReviewScreen = ({
   }
 
   const handleSubmit = async () => {
-    if (!token || rating === 0 || submitting) return;
+    if (!token || submitting) return;
+    if (rating === 0) {
+      setError("Tap a star first to give your rating.");
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -201,7 +205,10 @@ const PostTestReviewScreen = ({
                   {[1, 2, 3, 4, 5].map((s) => (
                     <TouchableOpacity
                       key={s}
-                      onPress={() => setRating(s)}
+                      onPress={() => {
+                        setRating(s);
+                        setError(null);
+                      }}
                       accessibilityLabel={`Rate ${s} star${s > 1 ? "s" : ""}`}
                       className="mx-1.5"
                     >
@@ -239,7 +246,7 @@ const PostTestReviewScreen = ({
               <View className="px-6 pb-4 pt-2 gap-y-3">
                 <TouchableOpacity
                   onPress={handleSubmit}
-                  disabled={submitting || rating === 0}
+                  disabled={submitting}
                   className={`h-14 rounded-xl items-center justify-center ${rating === 0 ? "bg-line dark:bg-night-raised" : "bg-primary-deep"}`}
                 >
                   {submitting ? (

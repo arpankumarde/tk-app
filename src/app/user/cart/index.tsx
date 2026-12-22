@@ -13,6 +13,7 @@ import {
   TextInput,
   StatusBar,
   Alert,
+  Keyboard,
   Linking,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -140,6 +141,7 @@ const Cart = () => {
 
   const handleApplyPromo = async () => {
     if (!promoCode.trim()) return;
+    Keyboard.dismiss();
     setPromoLoading(true);
     setPromoMessage(null);
     const result = await applyPromoCode(promoCode.trim());
@@ -456,6 +458,7 @@ const Cart = () => {
       <SafeAreaView edges={["top", "left", "right"]} className="flex-1">
         <DetailHeader title="Cart" />
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 40 }}
         >
@@ -700,6 +703,10 @@ const Cart = () => {
                   checked={wantsTcoins}
                   onToggle={() => setWantsTcoins((on) => !on)}
                   promoApplied={appliedPromoCode !== null}
+                  onReplacePromo={() => {
+                    handleClearPromo();
+                    setWantsTcoins(true);
+                  }}
                 />
               )}
 

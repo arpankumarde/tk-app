@@ -43,6 +43,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Keyboard,
   Image,
   Linking,
   ScrollView,
@@ -483,6 +484,7 @@ const BundleDetailsScreen = () => {
       router.push("/login");
       return;
     }
+    Keyboard.dismiss();
     const preview = await validatePromo(
       bundle.id,
       salePrice,
@@ -585,7 +587,7 @@ const BundleDetailsScreen = () => {
       />
       <SafeAreaView edges={["top", "left", "right"]} className="flex-1">
         <DetailHeader title="Bundle" onShare={handleShare} />
-        <ScrollView showsVerticalScrollIndicator={false}>
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <DetailHero
             tint={KindTint.bundle}
             kindLabel="Bundle"
@@ -745,6 +747,10 @@ const BundleDetailsScreen = () => {
                         checked={wantsTcoins}
                         onToggle={() => setWantsTcoins((on) => !on)}
                         promoApplied={!!promo?.valid}
+                        onReplacePromo={() => {
+                          clearPromo();
+                          setWantsTcoins(true);
+                        }}
                       />
                     </View>
                   )}

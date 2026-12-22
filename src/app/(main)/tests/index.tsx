@@ -214,6 +214,7 @@ function FilterSidebarContent({
 
           <ScrollView
             className="flex-1 px-6 pt-6"
+            keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
             <View className="mb-8">

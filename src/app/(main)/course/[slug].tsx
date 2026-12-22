@@ -393,7 +393,7 @@ const CourseDetails = () => {
   return (
     <SafeAreaView className="flex-1 bg-paper dark:bg-night" edges={["top"]}>
       <DetailHeader title="Course" onShare={handleShare} />
-      <ScrollView ref={scrollRef} className="flex-1" showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scrollRef} className="flex-1" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View className="px-5 pt-4">
           <View className={`${coverOnly ? "" : "aspect-video "}w-full rounded-2xl overflow-hidden bg-sand dark:bg-night-raised`}>
             {showIntroVideo && course.introVideoUrl ? (

@@ -1,4 +1,4 @@
-import { View, Text, TouchableOpacity } from "react-native";
+import { Alert, View, Text, TouchableOpacity } from "react-native";
 import Feather from "@react-native-vector-icons/feather";
 import {
   tcoinsCashbackFor,
@@ -15,6 +15,8 @@ interface Props {
   checked: boolean;
   onToggle: () => void;
   promoApplied: boolean;
+  /** Removes the promo code and ticks Tcoins, after the student confirms. */
+  onReplacePromo: () => void;
 }
 
 /**
@@ -29,11 +31,13 @@ const TcoinsCheckoutOption = ({
   checked,
   onToggle,
   promoApplied,
+  onReplacePromo,
 }: Props) => {
   if (!summary.enabled) return null;
 
   const redeemable = tcoinsRedeemableFor(summary, orderValue);
   const canUse = redeemable > 0 && !promoApplied;
+  const blockedByPromo = redeemable > 0 && promoApplied;
   const isOn = checked && canUse;
   const cashback = tcoinsCashbackFor(summary, amountToPay);
 
@@ -50,9 +54,19 @@ const TcoinsCheckoutOption = ({
     return cashbackNote ? <View className="mb-3">{cashbackNote}</View> : null;
   }
 
+  const offerSwap = () =>
+    Alert.alert(
+      "Use Tcoins instead?",
+      `Tcoins can't be combined with a promo code. Remove the code and use ${redeemable} Tcoins to save ₹${redeemable}?`,
+      [
+        { text: "Keep code", style: "cancel" },
+        { text: "Use Tcoins", onPress: onReplacePromo },
+      ],
+    );
+
   const hint =
-    promoApplied && redeemable > 0
-      ? "Tcoins can't be combined with a promo code. Remove the code to use them."
+    blockedByPromo
+      ? "Tcoins can't be combined with a promo code. Tap to use them instead."
       : canUse
         ? `Balance ${summary.balance} Tcoins. Pay up to ${summary.redeemPercent}% of an order (at most ${summary.maxRedeem} Tcoins) with Tcoins.`
         : `Balance ${summary.balance} Tcoins. This order is too small to use them.`;
@@ -61,11 +75,11 @@ const TcoinsCheckoutOption = ({
     <View className="mb-3 rounded-xl border border-line dark:border-night-line bg-sand dark:bg-night-line/40 p-4">
       <TouchableOpacity
         className="flex-row items-start"
-        onPress={onToggle}
-        disabled={!canUse}
+        onPress={blockedByPromo ? offerSwap : onToggle}
+        disabled={!canUse && !blockedByPromo}
         activeOpacity={0.7}
         accessibilityRole="checkbox"
-        accessibilityState={{ checked: isOn, disabled: !canUse }}
+        accessibilityState={{ checked: isOn, disabled: !canUse && !blockedByPromo }}
       >
         <View
           className={`w-6 h-6 rounded-md border-2 items-center justify-center mt-0.5 ${

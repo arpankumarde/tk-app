@@ -13,7 +13,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: "Testkart",
   slug: "testkart",
-  version: "5.9.2",
+  version: "5.9.3",
   orientation: "portrait",
   icon: "./assets/images/icon.png",
   scheme: "testkart",
@@ -21,7 +21,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     bundleIdentifier: "com.testkart.mocktest.courses.studynotes",
     appleTeamId: "KBYF22MNWQ",
-    buildNumber: "89",
+    buildNumber: "90",
     appStoreUrl: "https://apps.apple.com/app/id6852389787",
     supportsTablet: false,
     usesAppleSignIn: true,
@@ -40,7 +40,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: "com.testkart.mocktest.courses.studynotes",
-    versionCode: 89,
+    versionCode: 90,
     adaptiveIcon: {
       backgroundColor: "#FF8A50",
       foregroundImage: "./assets/images/android-icon-foreground.png",
