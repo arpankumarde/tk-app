@@ -1,11 +1,21 @@
 import AppleSignIn from "@/components/AppleSignIn";
 import LoginIllustration from "@/components/LoginIllustration";
-import { APP_CLIENT_HEADERS } from "@/constants/appClient";
-import { trackingHeaders } from "@/utils/clientHeaders";
+import TeacherAccountModal from "@/components/TeacherAccountNotice";
 import { themeColors } from "@/constants/theme";
 import { useAuth } from "@/context/AuthContext";
 import { safeReturnPath } from "@/utils/returnPath";
 import { useGoogleAuth } from "@/hooks/useGoogleAuth";
+import {
+  otpContactProblem,
+  sendLoginOtp,
+  verifyLoginOtp,
+  type OtpMethod,
+} from "@/utils/otpLogin";
+import {
+  SignInError,
+  TeacherAccountError,
+  type TeacherAccount,
+} from "@/utils/studentAccount";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import { useColorScheme } from "nativewind";
@@ -24,12 +34,6 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-type AuthMethod = "mobile" | "email";
-
 const Login = () => {
   const { colorScheme } = useColorScheme();
   const c = themeColors(colorScheme);
@@ -41,7 +45,10 @@ const Login = () => {
   }>();
   const returnTo = safeReturnPath(returnToParam) ?? undefined;
   const [loading, setLoading] = useState(false);
-  const [authMethod, setAuthMethod] = useState<AuthMethod>("mobile");
+  const [teacherAccount, setTeacherAccount] = useState<TeacherAccount | null>(
+    null,
+  );
+  const [authMethod, setAuthMethod] = useState<OtpMethod>("mobile");
   const [mobileNumber, setMobileNumber] = useState("");
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
@@ -59,66 +66,50 @@ const Login = () => {
     try {
       await signInWithGoogle();
     } catch (err) {
-      console.error("[LoginScreen] signInWithGoogle threw:", err);
-      Alert.alert("Sign-in failed", "Please try again.");
+      if (err instanceof TeacherAccountError) {
+        setTeacherAccount(err.account);
+      } else {
+        Alert.alert(
+          "Sign-in failed",
+          err instanceof SignInError ? err.message : "Please try again.",
+        );
+      }
     } finally {
       setLoading(false);
     }
   };
 
-  const switchAuthMethod = (method: AuthMethod) => {
+  const switchAuthMethod = (method: OtpMethod) => {
     setAuthMethod(method);
     setOtpSent(false);
     setOtp("");
   };
 
+  const contact = authMethod === "mobile" ? mobileNumber : email;
+
   const handleSendOtp = async () => {
-    if (authMethod === "mobile") {
-      const trimmed = mobileNumber.trim();
-      if (trimmed.length !== 10) {
-        Alert.alert(
-          "Invalid number",
-          "Please enter a valid 10-digit mobile number.",
-        );
-        return;
-      }
-    } else {
-      const trimmed = email.trim();
-      if (!EMAIL_REGEX.test(trimmed)) {
-        Alert.alert("Invalid email", "Please enter a valid email address.");
-        return;
-      }
+    const problem = otpContactProblem(authMethod, contact);
+    if (problem) {
+      Alert.alert(
+        authMethod === "mobile" ? "Invalid number" : "Invalid email",
+        problem,
+      );
+      return;
     }
     setOtpLoading(true);
     try {
-      const endpoint =
-        authMethod === "mobile"
-          ? `${BASE_URL}/_api/auth/mobile-login/send-otp`
-          : `${BASE_URL}/_api/auth/email-login/send-otp`;
-      const payload =
-        authMethod === "mobile"
-          ? { mobileNumber: mobileNumber.trim() }
-          : { email: email.trim() };
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...APP_CLIENT_HEADERS },
-        body: JSON.stringify({ json: payload }),
-      });
-      const data = await res.json();
-      const result = data.json || data;
-      if (result.error) {
-        const msg = Array.isArray(result.error)
-          ? result.error.map((e: any) => e.message ?? e).join("\n")
-          : String(result.error);
-        Alert.alert("Error", msg);
-      } else if (!res.ok) {
-        Alert.alert("Error", "Failed to send OTP. Please try again.");
-      } else {
-        setOtpSent(true);
-      }
+      await sendLoginOtp(authMethod, contact);
+      setOtpSent(true);
     } catch (err) {
-      console.error("[LoginScreen] sendOtp error:", err);
-      Alert.alert("Error", "Failed to send OTP. Please try again.");
+      if (!(err instanceof SignInError)) {
+        console.error("[LoginScreen] sendOtp error:", err);
+      }
+      Alert.alert(
+        "Error",
+        err instanceof SignInError
+          ? err.message
+          : "Failed to send OTP. Please try again.",
+      );
     } finally {
       setOtpLoading(false);
     }
@@ -134,51 +125,19 @@ const Login = () => {
     }
     setOtpLoading(true);
     try {
-      const endpoint =
-        authMethod === "mobile"
-          ? `${BASE_URL}/_api/auth/mobile-login/verify-otp`
-          : `${BASE_URL}/_api/auth/email-login/verify-otp`;
-      const payload =
-        authMethod === "mobile"
-          ? {
-              mobileNumber: mobileNumber.trim(),
-              otpCode: otp.trim(),
-              role: "user",
-            }
-          : {
-              email: email.trim(),
-              otpCode: otp.trim(),
-              role: "user",
-            };
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...trackingHeaders() },
-        body: JSON.stringify({ json: payload }),
-        credentials: "omit",
-      });
-      const data = await res.json();
-      const result = data.json || data;
-      if (result.error) {
-        const msg = Array.isArray(result.error)
-          ? result.error.map((e: any) => e.message ?? e).join("\n")
-          : String(result.error);
-        Alert.alert("Verification failed", msg);
-      } else if (result.user) {
-        const token =
-          result.token ||
-          res.headers.get("x-auth-token") ||
-          res.headers.get("authorization");
-        if (token) {
-          await setAuth(result.user, token);
-        } else {
-          Alert.alert("Error", "Logged in but no auth token received.");
-        }
-      } else {
-        Alert.alert("Error", "Unexpected response from server.");
-      }
+      const session = await verifyLoginOtp(authMethod, contact, otp);
+      await setAuth(session.user, session.token);
     } catch (err) {
-      console.error("[LoginScreen] verifyOtp error:", err);
-      Alert.alert("Error", "Failed to verify OTP. Please try again.");
+      if (err instanceof TeacherAccountError) {
+        setTeacherAccount(err.account);
+        setOtpSent(false);
+        setOtp("");
+      } else if (err instanceof SignInError) {
+        Alert.alert("Verification failed", err.message);
+      } else {
+        console.error("[LoginScreen] verifyOtp error:", err);
+        Alert.alert("Error", "Failed to verify OTP. Please try again.");
+      }
     } finally {
       setOtpLoading(false);
     }
@@ -395,6 +354,10 @@ const Login = () => {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      <TeacherAccountModal
+        account={teacherAccount}
+        onClose={() => setTeacherAccount(null)}
+      />
     </SafeAreaView>
   );
 };

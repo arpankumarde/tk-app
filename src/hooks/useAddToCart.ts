@@ -18,13 +18,14 @@ const ENTITY: Record<CartItemType, StorefrontEntity> = {
 
 export const useAddToCart = () => {
   const { token } = useAuth();
-  const { refreshCart } = useCartContext();
+  const { refreshCart, addGuestItem } = useCartContext();
   const router = useRouter();
   const [adding, setAdding] = useState(false);
 
   /**
    * `accessPlanId` picks an access plan (null = the main plan). Left out, the
    * server adds the main plan; on an item already in the cart it switches the plan.
+   * Signed out, the item goes into the cart kept on this device.
    * `silent` refreshes the cart without its full-screen loading state and is
    * not counted as an add to cart.
    */
@@ -35,9 +36,25 @@ export const useAddToCart = () => {
     opts?: { silent?: boolean },
   ) => {
     if (!opts?.silent) trackBuyClick(ENTITY[type], itemId, "add", token);
-    if (!token) {
+    if (!token && type === "live") {
       router.push("/login" as any);
       return { success: false, message: "Please log in to add items to cart" };
+    }
+    if (!token) {
+      setAdding(true);
+      try {
+        const result = await addGuestItem({
+          kind: type as Exclude<CartItemType, "live">,
+          id: itemId,
+          ...(accessPlanId !== undefined ? { accessPlanId } : {}),
+        });
+        if (!result.success) return result;
+        if (!opts?.silent) trackStorefrontEvent("add_to_cart", ENTITY[type], itemId, null);
+        await refreshCart(opts?.silent);
+        return result;
+      } finally {
+        setAdding(false);
+      }
     }
 
     const idKeyMap: Record<CartItemType, string> = {

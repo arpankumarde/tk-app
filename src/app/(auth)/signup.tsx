@@ -1,11 +1,17 @@
 import AppleSignIn from "@/components/AppleSignIn";
 import LoginIllustration from "@/components/LoginIllustration";
+import TeacherAccountModal from "@/components/TeacherAccountNotice";
 import { APP_CLIENT_HEADERS } from "@/constants/appClient";
 import { trackingHeaders } from "@/utils/clientHeaders";
 import { themeColors } from "@/constants/theme";
 import { useAuth } from "@/context/AuthContext";
 import { safeReturnPath } from "@/utils/returnPath";
 import { useGoogleAuth } from "@/hooks/useGoogleAuth";
+import {
+  SignInError,
+  TeacherAccountError,
+  type TeacherAccount,
+} from "@/utils/studentAccount";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import { useColorScheme } from "nativewind";
@@ -37,6 +43,9 @@ const Signup = () => {
   }>();
   const returnTo = safeReturnPath(returnToParam) ?? undefined;
   const [loading, setLoading] = useState(false);
+  const [teacherAccount, setTeacherAccount] = useState<TeacherAccount | null>(
+    null,
+  );
   const [displayName, setDisplayName] = useState("");
   const [mobileNumber, setMobileNumber] = useState("");
   const [otp, setOtp] = useState("");
@@ -56,8 +65,14 @@ const Signup = () => {
     try {
       await signInWithGoogle();
     } catch (err) {
-      console.error("[SignupScreen] signInWithGoogle threw:", err);
-      Alert.alert("Sign-up failed", "Please try again.");
+      if (err instanceof TeacherAccountError) {
+        setTeacherAccount(err.account);
+      } else {
+        Alert.alert(
+          "Sign-up failed",
+          err instanceof SignInError ? err.message : "Please try again.",
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -212,6 +227,10 @@ const Signup = () => {
               Save your progress, keep your purchases in one place and attempt
               tests on the web or the app.
             </Text>
+            <Text className="mt-2 text-sm leading-5 text-ink-soft dark:text-night-soft">
+              This creates a student account. Teachers can add one with their
+              own number, and teach on testkart.in.
+            </Text>
 
             <View className="mt-4">
               <AppleSignIn
@@ -345,6 +364,10 @@ const Signup = () => {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      <TeacherAccountModal
+        account={teacherAccount}
+        onClose={() => setTeacherAccount(null)}
+      />
     </SafeAreaView>
   );
 };

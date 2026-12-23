@@ -4,6 +4,7 @@ import UpdateAvailableSheet from "@/components/UpdateAvailableSheet";
 // import SpinWinLauncher from "@/components/spin-win/SpinWinLauncher";
 import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
+import { CheckoutSignInProvider } from "@/context/CheckoutSignInContext";
 import { PurchaseDetailsProvider } from "@/context/PurchaseDetailsContext";
 import { EnrollmentProvider } from "@/context/EnrollmentContext";
 import { useForceUpdate } from "@/hooks/useForceUpdate";
@@ -58,14 +59,16 @@ export default function RootLayout() {
         <EnrollmentProvider>
           <CartProvider>
             <PurchaseDetailsProvider>
-              <Stack screenOptions={{ headerShown: false }} />
-              {forceUpdate?.available && (
-                <UpdateAvailableSheet
-                  latestVersion={forceUpdate.latestVersion}
-                  currentVersion={currentVersion}
-                />
-              )}
-              {/* <SpinWinLauncher /> */}
+              <CheckoutSignInProvider>
+                <Stack screenOptions={{ headerShown: false }} />
+                {forceUpdate?.available && (
+                  <UpdateAvailableSheet
+                    latestVersion={forceUpdate.latestVersion}
+                    currentVersion={currentVersion}
+                  />
+                )}
+                {/* <SpinWinLauncher /> */}
+              </CheckoutSignInProvider>
             </PurchaseDetailsProvider>
           </CartProvider>
         </EnrollmentProvider>

@@ -1,7 +1,14 @@
 import * as WebBrowser from "expo-web-browser";
 import * as AuthSession from "expo-auth-session";
+import { Platform } from "react-native";
 import { useAuth } from "@/context/AuthContext";
 import { trackingHeaders } from "@/utils/clientHeaders";
+import {
+  SignInError,
+  TEACHER_ACCOUNT_MESSAGE,
+  TeacherAccountError,
+  teacherAccountFrom,
+} from "@/utils/studentAccount";
 
 const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
 
@@ -15,7 +22,9 @@ export function useGoogleAuth() {
 
   const signInWithGoogle = async () => {
     try {
-      const authorizeUrl = `${BASE_URL}/_api/auth/oauth_authorize?provider=google&role=student&redirectTo=${encodeURIComponent(redirectUri)}`;
+      // student_app tells the server this build can show the teacher notice.
+      const redirectTo = `${redirectUri}${redirectUri.includes("?") ? "&" : "?"}student_app=1`;
+      const authorizeUrl = `${BASE_URL}/_api/auth/oauth_authorize?provider=google&role=student&redirectTo=${encodeURIComponent(redirectTo)}`;
       const authorizeRes = await fetch(authorizeUrl, {
         headers: trackingHeaders(),
         credentials: "omit",
@@ -38,6 +47,20 @@ export function useGoogleAuth() {
       if (result.type !== "success") return;
 
       const url = new URL(result.url);
+      const choiceToken = url.searchParams.get("choice_token");
+      if (choiceToken) {
+        // iOS drops a modal opened while Google's sheet is still closing.
+        if (Platform.OS === "ios") {
+          await new Promise((resolve) => setTimeout(resolve, 600));
+        }
+        throw new TeacherAccountError(
+          teacherAccountFrom(choiceToken, url.searchParams.get("teacher_name")),
+        );
+      }
+      const refusal = url.searchParams.get("message");
+      if (url.searchParams.get("error") && refusal) {
+        throw new SignInError(refusal);
+      }
       const token = url.searchParams.get("token");
 
       if (!token) {
@@ -58,9 +81,18 @@ export function useGoogleAuth() {
 
       if (!user) throw new Error("Failed to get user session");
 
+      if (user.role === "teacher") {
+        throw new SignInError(TEACHER_ACCOUNT_MESSAGE);
+      }
+
       await setAuth(user, token);
     } catch (err) {
-      console.error("[useGoogleAuth] Google sign-in error:", err);
+      if (
+        !(err instanceof TeacherAccountError) &&
+        !(err instanceof SignInError)
+      ) {
+        console.error("[useGoogleAuth] Google sign-in error:", err);
+      }
       throw err;
     }
   };

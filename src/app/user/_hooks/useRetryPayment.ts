@@ -127,7 +127,7 @@ export function useRetryPayment(order: Order | null, onSettled: () => void) {
     }
     await refreshCart(true);
     if (problems.length > 0) Alert.alert("Some items were not added", problems.join("\n"));
-    if (added > 0) router.push("/user/cart");
+    if (added > 0) router.push("/cart");
     else if (problems.length === 0) Alert.alert("Unavailable", "These items can no longer be purchased.");
   };
 

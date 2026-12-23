@@ -18,7 +18,7 @@ type Tab = {
 
 const activeTabFor =(pathname: string): TabKey => {
   if (pathname.startsWith("/one-on-one")) return "mentors";
-  if (pathname.startsWith("/user/cart")) return "cart";
+  if (pathname.startsWith("/cart")) return "cart";
   if (pathname.startsWith("/user/wallet")) return "wallet";
   if (pathname.startsWith("/user") || pathname.startsWith("/login"))
     return "profile";
@@ -42,7 +42,7 @@ const BottomTabs = () => {
       key: "cart",
       label: "Cart",
       icon: "shopping-bag",
-      href: loggedIn ? "/user/cart" : "/login?returnTo=%2Fuser%2Fcart",
+      href: "/cart",
     },
     ...(loggedIn
       ? [

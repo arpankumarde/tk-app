@@ -322,7 +322,7 @@ const ProductDetails = () => {
   const buyPlan = async (planId: number | null | undefined) => {
     const result = await addToCart(product.id, "digitalProduct", planId);
     if (result.success) {
-      router.push("/user/cart");
+      router.push("/cart");
     } else {
       setEnrollResult({ visible: true, success: false, message: result.message });
     }

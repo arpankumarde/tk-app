@@ -7,6 +7,8 @@ import {
   useAppleTicketPending,
 } from "@/utils/appleAuth";
 import { apiErrorMessage } from "@/utils/liveApi";
+import { SignInError, type TeacherAccount } from "@/utils/studentAccount";
+import TeacherAccountModal from "./TeacherAccountNotice";
 import * as AppleAuthentication from "expo-apple-authentication";
 import { useColorScheme } from "nativewind";
 import { useEffect, useState } from "react";
@@ -65,6 +67,9 @@ export default function AppleSignIn({ mode, disabled, onHaveAccount }: Props) {
   const pending = useAppleTicketPending();
   const [available, setAvailable] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [teacherAccount, setTeacherAccount] = useState<TeacherAccount | null>(
+    null,
+  );
 
   useEffect(() => {
     if (Platform.OS !== "ios") return;
@@ -110,6 +115,19 @@ export default function AppleSignIn({ mode, disabled, onHaveAccount }: Props) {
     }
   };
 
+  const teacherAccountFrom = (appleTicket: string): TeacherAccount => ({
+    name: null,
+    createStudent: async () => {
+      const { ok, payload } = await callAppleApi("register", {
+        body: { appleTicket },
+      });
+      if (ok && payload?.user && payload?.token) {
+        return { user: payload.user, token: payload.token };
+      }
+      throw new SignInError(apiErrorMessage(payload, GENERIC_ERROR));
+    },
+  });
+
   const askAboutAccount = (appleTicket: string, emailHidden: boolean) => {
     Alert.alert(
       "Do you already have a Testkart account?",
@@ -143,6 +161,8 @@ export default function AppleSignIn({ mode, disabled, onHaveAccount }: Props) {
       });
       if (ok && payload?.user && payload?.token) {
         await finish(payload);
+      } else if (ok && payload?.teacherAccount && payload.appleTicket) {
+        setTeacherAccount(teacherAccountFrom(payload.appleTicket));
       } else if (ok && payload?.accountNeeded && payload.appleTicket) {
         askAboutAccount(payload.appleTicket, payload.emailHidden === true);
       } else {
@@ -201,6 +221,10 @@ export default function AppleSignIn({ mode, disabled, onHaveAccount }: Props) {
         cornerRadius={16}
         style={{ width: "100%", height: 56 }}
         onPress={onPress}
+      />
+      <TeacherAccountModal
+        account={teacherAccount}
+        onClose={() => setTeacherAccount(null)}
       />
     </View>
   );

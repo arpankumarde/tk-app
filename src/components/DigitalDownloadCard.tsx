@@ -177,7 +177,7 @@ const DigitalDownloadCard = ({
                       "digitalProduct",
                     );
                     if (result.success) {
-                      router.push("/user/cart");
+                      router.push("/cart");
                     }
                   }
                 }}

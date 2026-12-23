@@ -18,6 +18,7 @@ import { useItemAccessPlans } from "@/hooks/useItemAccessPlans";
 import { accessPlanDiscount, accessPlanPrice, type AccessState } from "@/types/accessPlans";
 import TeacherCard from "@/components/detail/TeacherCard";
 import { useAuth } from "@/context/AuthContext";
+import { useSignInToPay } from "@/context/CheckoutSignInContext";
 import { usePurchaseDetailsGate } from "@/context/PurchaseDetailsContext";
 import { useCartContext } from "@/context/CartContext";
 import { useBuildShareUrl } from "@/hooks/useBuildShareUrl";
@@ -118,6 +119,7 @@ const BundleDetailsScreen = () => {
   const kindFg = tintColors(KindTint.bundle, colorScheme).fg;
   const { token, user, setAuth } = useAuth();
   const ensurePurchaseDetails = usePurchaseDetailsGate();
+  const signInToPay = useSignInToPay();
   const buildShareUrl = useBuildShareUrl();
   // Payment verification is shared with the cart flow — same PayU transaction
   // endpoint, keyed by txnid.
@@ -165,6 +167,7 @@ const BundleDetailsScreen = () => {
   const [cashfreeSession, setCashfreeSession] = useState<CashfreeSession | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [claiming, setClaiming] = useState(false);
+  const [checkingAccount, setCheckingAccount] = useState(false);
   const finishingRef = useRef(false);
   // The promo checkout page mints its own transaction, so we only hold a txnid
   // on the direct-purchase path.
@@ -177,10 +180,14 @@ const BundleDetailsScreen = () => {
   // The checkout page went on to PayU (it can open Cashfree instead).
   const payuOpenedRef = useRef(false);
 
-  const fetchBundle = useCallback(async () => {
-    if (!slugStr) return;
+  const loadedSlugRef = useRef<string | null>(null);
+
+  /** Resolves to null when it could not be read. A bundle already on screen stays there while it is read again. */
+  const fetchBundle = useCallback(async (): Promise<BundleDetails | null> => {
+    if (!slugStr) return null;
+    const reading = loadedSlugRef.current === slugStr;
     try {
-      setLoading(true);
+      if (!reading) setLoading(true);
       setError(null);
       const response = await fetch(
         `${BASE_URL}/_api/bundles/details?slug=${encodeURIComponent(slugStr)}`,
@@ -197,10 +204,13 @@ const BundleDetailsScreen = () => {
         );
       }
 
+      loadedSlugRef.current = slugStr;
       setBundle(payload as BundleDetails);
+      return payload as BundleDetails;
     } catch (err: any) {
       console.error("Error fetching bundle details:", err);
-      setError(err?.message || "Failed to load this bundle");
+      if (!reading) setError(err?.message || "Failed to load this bundle");
+      return null;
     } finally {
       setLoading(false);
     }
@@ -216,12 +226,16 @@ const BundleDetailsScreen = () => {
     refreshAccess();
   }, [refreshAccess]);
 
-  const openCheckout = (source: CheckoutSource, txnid: string | null) => {
+  const openCheckout = (
+    source: CheckoutSource,
+    txnid: string | null,
+    access: AccessState = accessPlans.access,
+  ) => {
     finishingRef.current = false;
     callbackSeenRef.current = false;
     payuOpenedRef.current = false;
     txnidRef.current = txnid;
-    priorAccessRef.current = accessPlans.access.owned ? accessPlans.access : null;
+    priorAccessRef.current = access.owned ? access : null;
     setCheckoutSource(source);
     setCheckoutVisible(true);
   };
@@ -406,31 +420,20 @@ const BundleDetailsScreen = () => {
     );
   };
 
-  const handleBuy = async () => {
+  const startCheckout = async (
+    promoCodeId: number | null,
+    access?: AccessState,
+  ) => {
     if (!bundle) return;
-
-    if (!bundle.isEnrolled) {
-      trackBuyClick("bundle", bundle.id, bundle.price > 0 ? "buy_now" : "enroll_free", token);
-    }
-    if (!token) {
-      router.push("/login");
-      return;
-    }
-
-    if (bundle.isEnrolled) {
-      router.push("/user/bundles" as any);
-      return;
-    }
-
     if (bundle.price > 0 && !(await ensurePurchaseDetails())) return;
 
     // A promo code or a non-main access plan only goes through the redirect checkout page.
-    const promoCodeId = promo?.valid ? promo.promoCodeId : null;
     const planId = accessPlans.planId ?? null;
     if (promoCodeId != null || planId != null) {
       openCheckout(
         buildRedirectSource(bundle.id, promoCodeId, { planId, useTcoins: tcoinsUsed > 0 }),
         null,
+        access,
       );
       return;
     }
@@ -469,7 +472,105 @@ const BundleDetailsScreen = () => {
     openCheckout(
       { html: buildPayuForm(outcome.paymentData) },
       outcome.paymentData.txnid,
+      access,
     );
+  };
+
+  /**
+   * Runs right after a sign-in at Buy. The account may own the bundle or have
+   * used the code, so payment starts only for what the student was shown.
+   */
+  const payAfterSignIn = async (shown: {
+    bundlePrice: number;
+    promo: PromoPreview | null;
+  }) => {
+    setCheckingAccount(true);
+    try {
+      const [fresh, access] = await Promise.all([
+        fetchBundle(),
+        accessPlans.refresh(),
+      ]);
+      if (!fresh) {
+        Alert.alert(
+          "Payment not started",
+          "Check your connection and try again.",
+        );
+        return;
+      }
+      if (fresh.isEnrolled) {
+        setPromo(null);
+        Alert.alert(
+          "Already Yours",
+          "This account already has this bundle, so there is nothing to pay.",
+          [
+            { text: "Continue Browsing", style: "cancel" },
+            { text: "My Bundles", onPress: goToMyBundles },
+          ],
+        );
+        return;
+      }
+      if (fresh.price !== shown.bundlePrice) {
+        setPromo(null);
+        Alert.alert(
+          "The price has changed",
+          "Check the new price, then tap Buy bundle again.",
+        );
+        return;
+      }
+      if (shown.promo) {
+        const code = promoCode.trim().toUpperCase();
+        const checked = await validatePromo(fresh.id, salePrice, code);
+        setPromo(checked);
+        if (!checked.valid) {
+          Alert.alert(
+            `${code} was removed`,
+            `${checked.message}\n\nYour total is now ₹${formatInr(salePrice)}.`,
+          );
+          return;
+        }
+        if (Math.abs(checked.discountAmount - shown.promo.discountAmount) >= 0.01) {
+          Alert.alert(
+            "Your total has changed",
+            `${code} now saves ₹${formatInr(checked.discountAmount)}. Your total is ₹${formatInr(Math.max(0, salePrice - checked.discountAmount))}.`,
+          );
+          return;
+        }
+        await startCheckout(checked.promoCodeId, access ?? undefined);
+        return;
+      }
+      await startCheckout(null, access ?? undefined);
+    } finally {
+      setCheckingAccount(false);
+    }
+  };
+  const payAfterSignInRef = useRef(payAfterSignIn);
+  useEffect(() => {
+    payAfterSignInRef.current = payAfterSignIn;
+  });
+
+  const handleBuy = async () => {
+    if (!bundle) return;
+
+    if (!bundle.isEnrolled) {
+      trackBuyClick("bundle", bundle.id, bundle.price > 0 ? "buy_now" : "enroll_free", token);
+    }
+    if (!token) {
+      const returnTo = `/bundles/${slugStr}`;
+      if (bundle.price > 0) {
+        const shown = { bundlePrice: bundle.price, promo: promo?.valid ? promo : null };
+        signInToPay({ returnTo, pay: () => payAfterSignInRef.current(shown) });
+      } else {
+        router.push({ pathname: "/login", params: { returnTo } } as any);
+      }
+      return;
+    }
+
+    if (bundle.isEnrolled) {
+      router.push("/user/bundles" as any);
+      return;
+    }
+
+    await startCheckout(promo?.valid ? promo.promoCodeId : null);
   };
 
   const handleRenew = async (planId: number | null) => {
@@ -480,10 +581,6 @@ const BundleDetailsScreen = () => {
 
   const handleApplyPromo = async () => {
     if (!bundle || !promoCode.trim()) return;
-    if (!token) {
-      router.push("/login");
-      return;
-    }
     Keyboard.dismiss();
     const preview = await validatePromo(
       bundle.id,
@@ -518,7 +615,7 @@ const BundleDetailsScreen = () => {
 
   if (loading) {
     return (
-      <View className="flex-1 bg-paper dark:bg-night items-center justify-center">
+      <View key="loading" className="flex-1 bg-paper dark:bg-night items-center justify-center">
         <ActivityIndicator size="large" color="#3A9590" />
       </View>
     );
@@ -575,7 +672,7 @@ const BundleDetailsScreen = () => {
     },
     {} as Record<BundleItemType, number>,
   );
-  const busy = purchasing || claiming || verifying;
+  const busy = purchasing || claiming || verifying || checkingAccount;
 
   const separately = Math.max(bundle.originalPrice || 0, 0);
   const teacherName = bundle.teacher?.displayName || "Educator";
@@ -715,6 +812,7 @@ const BundleDetailsScreen = () => {
                             value={promoCode}
                             onChangeText={setPromoCode}
                             autoCapitalize="characters"
+                            autoCorrect={false}
                           />
                           <TouchableOpacity
                             className="ml-3 bg-primary-deep h-12 px-6 rounded-xl items-center justify-center"

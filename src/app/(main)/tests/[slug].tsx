@@ -318,7 +318,7 @@ const TestDetails = () => {
   const buyPlan = async (planId: number | null | undefined) => {
     const result = await addToCart(test.id, "test", planId);
     if (result.success) {
-      router.push("/user/cart");
+      router.push("/cart");
     } else {
       setEnrollResult({ visible: true, success: false, message: result.message });
     }

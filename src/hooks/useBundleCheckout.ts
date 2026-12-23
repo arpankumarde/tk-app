@@ -36,8 +36,8 @@ const readError = (payload: any, fallback: string): string => {
 };
 
 /**
- * Bundle checkout. Bundles never go through the cart — the backend has no
- * `bundleId` on cart items — so this is always a single-item direct checkout.
+ * Bundle checkout. The app's cart does not hold bundles (the website's does),
+ * so this is always a single-item direct checkout.
  *
  * The gateway is whichever admin Settings names. With PayU, payment works like
  * the cart's: the PayU form is posted from a WebView, a `testkart://` deep link
@@ -132,32 +132,25 @@ export const useBundleCheckout = () => {
     [token, invalidateSession],
   );
 
-  /** Previews a promo discount. Redemption happens server-side at checkout. */
+  /** Previews a promo discount, signed in or not. Redemption happens server-side at checkout. */
   const validatePromo = useCallback(
     async (
       bundleId: number,
       price: number,
       code: string,
     ): Promise<PromoPreview> => {
-      if (!token)
-        return {
-          valid: false,
-          message: "Please log in to use a promo code",
-          discountAmount: 0,
-          promoCodeId: null,
-        };
-
       try {
         setValidatingPromo(true);
         const response = await fetch(`${BASE_URL}/_api/promo-codes/validate`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
           body: JSON.stringify({
             json: {
-              code,
+              // Codes are stored in capitals and matched exactly.
+              code: code.trim().toUpperCase(),
               items: [{ id: bundleId, type: "bundle", price }],
               totalAmount: price,
             },
@@ -167,7 +160,7 @@ export const useBundleCheckout = () => {
         const data = await response.json().catch(() => null);
         const payload = data?.json || data;
 
-        if (isAuthError(response.status, payload)) {
+        if (token && isAuthError(response.status, payload)) {
           await invalidateSession();
           return {
             valid: false,

@@ -1,10 +1,10 @@
 // Where to send a student after they sign in. Only the logged-in area and the
-// live class booking screens are accepted, so a crafted link cannot bounce the
-// app anywhere else.
+// screens that ask for a sign-in are accepted, so a crafted link cannot bounce
+// the app anywhere else.
 export function safeReturnPath(raw: unknown): string | null {
   const value = Array.isArray(raw) ? raw[0] : raw;
   if (typeof value !== "string") return null;
-  if (!/^\/(user|tutor|live-courses|pay|expert|organisation)(\/|\?|$)/.test(value)) return null;
+  if (!/^\/(user|cart|bundles|tutor|live-courses|pay|expert|organisation)(\/|\?|$)/.test(value)) return null;
   if (value.includes("//") || value.includes("\\") || value.includes("://")) {
     return null;
   }

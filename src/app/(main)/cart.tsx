@@ -2,7 +2,7 @@ import InsetSafeAreaView from "@/components/InsetSafeAreaView";
 import AppModal from "@/components/AppModal";
 import { isPaymentAppUrl, openPaymentApp } from "@/utils/upiIntent";
 import { HIDE_WEBVIEW_UA_JS } from "@/utils/paymentWebView";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -24,7 +24,14 @@ import { WebView } from "react-native-webview";
 import DetailHeader from "@/components/DetailHeader";
 import BottomTabs from "@/components/BottomTabs";
 import { useAuth } from "@/context/AuthContext";
-import { useCartContext, CartItem, cartItemKey } from "@/context/CartContext";
+import {
+  useCartContext,
+  CartItem,
+  cartItemKey,
+  type CheckoutOffers,
+} from "@/context/CartContext";
+import { useSignInToPay } from "@/context/CheckoutSignInContext";
+import type { ShownCart } from "@/utils/guestCheckout";
 import { usePurchaseDetailsGate } from "@/context/PurchaseDetailsContext";
 import Placeholder from "@/constants/placeholder";
 import { useWallet } from "@/app/user/_hooks/useWallet";
@@ -50,12 +57,17 @@ const Cart = () => {
   const {
     cart,
     loading,
+    loadFailed,
+    notice,
+    clearNotice,
+    adoptGuestCart,
     removeItem,
     applyPromoCode,
     applyCoupon,
     coupons,
     clearPromo,
     appliedPromoCode,
+    appliedPromoCodeId,
     eligibleItemKeys,
     initiatePayment,
     verifyPayment,
@@ -66,6 +78,7 @@ const Cart = () => {
   const { summary: tcoins, refetch: refetchTcoins } = useTcoins(token);
   const [wantsTcoins, setWantsTcoins] = useState(false);
   const ensurePurchaseDetails = usePurchaseDetailsGate();
+  const signInToPay = useSignInToPay();
   const { addToCart: setLinePlan } = useAddToCart();
   const [switchingId, setSwitchingId] = useState<number | null>(null);
 
@@ -179,12 +192,14 @@ const Cart = () => {
     await Promise.all([refreshCart(true), refetchTcoins(), refetchWallet()]);
   };
 
-  const handleProceedToPayment = async () => {
+  useEffect(() => clearNotice, [clearNotice]);
+
+  const startPayment = async (offers?: CheckoutOffers) => {
     if (payingRef.current) return;
     payingRef.current = true;
     setOrderLoading(true);
     const ready = nothingToPay || (await ensurePurchaseDetails());
-    const result = ready ? await initiatePayment(tcoinsUsed > 0) : null;
+    const result = ready ? await initiatePayment(tcoinsUsed > 0, offers) : null;
     setOrderLoading(false);
     payingRef.current = false;
     if (!result) return;
@@ -214,6 +229,51 @@ const Cart = () => {
     setWebViewVisible(true);
   };
 
+  /** Runs right after a sign-in at Pay, for the cart the student was shown. */
+  const payAfterSignIn = async (shown: ShownCart) => {
+    if (payingRef.current) return;
+    payingRef.current = true;
+    setOrderLoading(true);
+    let offers: CheckoutOffers | null = null;
+    try {
+      offers = await adoptGuestCart(shown);
+    } catch (error) {
+      Alert.alert(
+        "Payment not started",
+        error instanceof Error && error.message && !(error instanceof TypeError)
+          ? error.message
+          : "Check your connection and try again. Your cart is still saved.",
+      );
+    }
+    payingRef.current = false;
+    setOrderLoading(false);
+    if (offers) await startPayment(offers);
+  };
+  const payAfterSignInRef = useRef(payAfterSignIn);
+  useEffect(() => {
+    payAfterSignInRef.current = payAfterSignIn;
+  });
+
+  const handleProceedToPayment = () => {
+    clearNotice();
+    if (token) {
+      void startPayment();
+      return;
+    }
+    const shown: ShownCart = {
+      items: cart.items,
+      total: payable,
+      coupon:
+        appliedPromoCode !== null && appliedPromoCodeId !== null
+          ? { promoCodeId: appliedPromoCodeId, code: appliedPromoCode }
+          : null,
+    };
+    signInToPay({
+      returnTo: "/cart",
+      pay: () => payAfterSignInRef.current(shown),
+    });
+  };
+
   const handleCashfreeDone = async (outcome: CashfreeOutcome) => {
     setCashfreeSession(null);
     if (outcome.status === "completed") {
@@ -231,6 +291,7 @@ const Cart = () => {
   const handleWalletPurchase = async () => {
     if (!canPayWithWallet || payingRef.current) return;
     payingRef.current = true;
+    clearNotice();
     setWalletLoading(true);
     const ready = await ensurePurchaseDetails();
     const result = ready ? await walletPurchase(tcoinsUsed > 0) : null;
@@ -408,8 +469,33 @@ const Cart = () => {
         />
         <SafeAreaView edges={["top", "left", "right"]} className="flex-1">
           <DetailHeader title="Cart" />
-          <View className="flex-1 items-center justify-center">
+          <View key="loading" className="flex-1 items-center justify-center">
             <ActivityIndicator size="large" color="#3A9590" />
+          </View>
+        </SafeAreaView>
+        <BottomTabs />
+      </View>
+    );
+  }
+
+  if (loadFailed && cart.items.length === 0) {
+    return (
+      <View className="flex-1 bg-paper dark:bg-night">
+        <SafeAreaView edges={["top", "left", "right"]} className="flex-1">
+          <DetailHeader title="Cart" />
+          <View key="failed" className="flex-1 items-center justify-center px-8">
+            <Text className="w-full text-center text-2xl font-extrabold text-ink dark:text-white mb-2">
+              Could not load your cart
+            </Text>
+            <Text className="text-ink-soft dark:text-night-soft text-center text-base mb-8">
+              Check your connection and try again. Your items are still saved.
+            </Text>
+            <TouchableOpacity
+              onPress={() => refreshCart()}
+              className="bg-primary-deep px-8 py-4 rounded-2xl"
+            >
+              <Text className="text-white font-extrabold text-base">Try again</Text>
+            </TouchableOpacity>
           </View>
         </SafeAreaView>
         <BottomTabs />
@@ -425,7 +511,8 @@ const Cart = () => {
         />
         <SafeAreaView edges={["top", "left", "right"]} className="flex-1">
           <DetailHeader title="Cart" />
-          <View className="flex-1 items-center justify-center px-8">
+          <View key="empty" className="flex-1 items-center justify-center px-8">
+            {notice && <CartNotice text={notice} onClose={clearNotice} />}
             <View className="w-20 h-20 rounded-full bg-primary-tint dark:bg-night-raised items-center justify-center mb-6">
               <Feather name="shopping-cart" size={36} color="#3A9590" />
             </View>
@@ -473,11 +560,25 @@ const Cart = () => {
               </Text>
             </View>
 
+            {notice && <CartNotice text={notice} onClose={clearNotice} />}
+            {loadFailed && (
+              <View className="flex-row items-center rounded-2xl border border-line dark:border-night-line bg-white dark:bg-night-raised px-4 py-3 mb-5">
+                <Text className="flex-1 mr-3 text-sm leading-5 font-bold text-ink dark:text-white">
+                  Some of your cart could not be loaded.
+                </Text>
+                <TouchableOpacity onPress={() => refreshCart()} hitSlop={10}>
+                  <Text className="text-sm font-extrabold text-primary-deep dark:text-primary-light">
+                    Try again
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
+
             {/* Cart Items */}
             <View className="mb-5">
               {cart.items.map((item) => (
                 <CartItemCard
-                  key={`${item.type}-${item.id}`}
+                  key={cartItemKey(item)}
                   item={item}
                   onRemove={() => handleRemoveItem(item)}
                   removing={removingId === item.id}
@@ -636,6 +737,7 @@ const Cart = () => {
                           value={promoCode}
                           onChangeText={setPromoCode}
                           autoCapitalize="characters"
+                          autoCorrect={false}
                         />
                         <TouchableOpacity
                           className="ml-3 bg-primary-deep h-12 px-6 rounded-xl items-center justify-center"
@@ -928,6 +1030,30 @@ const Cart = () => {
   );
 };
 
+const CartNotice = ({ text, onClose }: { text: string; onClose: () => void }) => {
+  const { colorScheme } = useColorScheme();
+  const color = colorScheme === "dark" ? "#86D0CA" : "#1F5C63";
+  return (
+    <View
+      accessibilityLiveRegion="polite"
+      className="w-full flex-row items-start rounded-2xl border border-primary-line bg-primary-tint dark:bg-primary-night px-4 py-3 mb-5"
+    >
+      <Feather name="info" size={18} color={color} style={{ marginTop: 1 }} />
+      <Text className="mx-3 flex-1 text-sm leading-5 font-bold text-ink dark:text-white">
+        {text}
+      </Text>
+      <TouchableOpacity
+        onPress={onClose}
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel="Dismiss"
+      >
+        <Feather name="x" size={18} color={color} />
+      </TouchableOpacity>
+    </View>
+  );
+};
+
 const CartItemCard = ({
   item,
   onRemove,
@@ -951,7 +1077,7 @@ const CartItemCard = ({
 
   return (
     <View className="bg-white dark:bg-night-raised rounded-2xl p-4 mb-3 border border-line dark:border-night-line">
-      <View className="flex-row items-center">
+      <View className="flex-row items-start">
         {/* Thumbnail */}
         <Image
           source={{
@@ -964,68 +1090,43 @@ const CartItemCard = ({
                     ? Placeholder.TEST
                     : Placeholder.NOTE,
           }}
-          className="w-28 aspect-video rounded-xl bg-sand dark:bg-night"
+          className="w-24 aspect-video rounded-xl bg-sand dark:bg-night"
           resizeMode="cover"
         />
 
         {/* Info */}
-        <View className="flex-1 ml-4 mr-2">
+        <View className="flex-1 ml-3">
           <Text
-            className="text-base font-extrabold text-ink dark:text-white leading-tight"
-            numberOfLines={2}
+            className="text-[15px] leading-5 font-extrabold text-ink dark:text-white"
+            numberOfLines={6}
           >
             {item.title}
           </Text>
           {item.teacherName ? (
-            <Text className="text-sm text-ink-soft dark:text-night-soft mt-1 font-bold">
+            <Text
+              className="text-sm text-ink-soft dark:text-night-soft mt-1 font-bold"
+              numberOfLines={1}
+            >
               by {item.teacherName}
             </Text>
           ) : null}
-          {item.type === "digitalProduct" && (
-            <View className="mt-1.5 self-start rounded bg-sand dark:bg-night-line px-2 py-0.5">
-              <Text className="text-xs font-bold text-ink-soft dark:text-night-soft">
-                Study Notes
-              </Text>
-            </View>
-          )}
-          {promoEligible && (
-            <View className="mt-1.5 flex-row items-center self-start rounded-md border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-900/20 px-2 py-0.5">
-              <Feather name="tag" size={12} color="#16a34a" />
-              <Text className="ml-1 text-xs font-extrabold text-green-600 dark:text-green-400">
-                Offer Applied
-              </Text>
-            </View>
-          )}
-        </View>
-
-        {/* Price & Delete */}
-        <View className="items-end">
-          {removing ? (
-            <ActivityIndicator
-              size="small"
-              color={colorScheme === "dark" ? "#7C8396" : "#4A5063"}
-            />
-          ) : (
-            <TouchableOpacity
-              onPress={onRemove}
-              className="p-1.5 mb-2"
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            >
-              <Feather
-                name="trash-2"
-                size={18}
-                color={colorScheme === "dark" ? "#7C8396" : "#4A5063"}
-              />
-            </TouchableOpacity>
-          )}
-          {hasDiscount && (
-            <Text className="text-sm text-ink-soft dark:text-night-soft line-through">
-              ₹{item.originalPrice.toFixed(2)}
-            </Text>
-          )}
-          <Text className="text-lg font-extrabold text-ink dark:text-white">
-            ₹{item.price.toFixed(2)}
-          </Text>
+          <View className="flex-row flex-wrap gap-x-2">
+            {item.type === "digitalProduct" && (
+              <View className="mt-2 rounded-md bg-sand dark:bg-night-line px-2 py-0.5">
+                <Text className="text-xs font-bold text-ink-soft dark:text-night-soft">
+                  Study Notes
+                </Text>
+              </View>
+            )}
+            {promoEligible && (
+              <View className="mt-2 flex-row items-center rounded-md border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-900/20 px-2 py-0.5">
+                <Feather name="tag" size={12} color="#16a34a" />
+                <Text className="ml-1 text-xs font-extrabold text-green-700 dark:text-green-400">
+                  Offer Applied
+                </Text>
+              </View>
+            )}
+          </View>
         </View>
       </View>
 
@@ -1079,6 +1180,37 @@ const CartItemCard = ({
           </Text>
         </View>
       ) : null}
+
+      {/* Remove & price */}
+      <View className="mt-3 flex-row items-center justify-between border-t border-line dark:border-night-line pt-3">
+        <TouchableOpacity
+          onPress={onRemove}
+          disabled={removing}
+          className="flex-row items-center"
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel={`Remove ${item.title}`}
+        >
+          {removing ? (
+            <ActivityIndicator size="small" color={softIcon} />
+          ) : (
+            <Feather name="trash-2" size={16} color={softIcon} />
+          )}
+          <Text className="ml-1.5 text-sm font-bold text-ink-soft dark:text-night-soft">
+            Remove
+          </Text>
+        </TouchableOpacity>
+        <View className="ml-3 flex-1 flex-row flex-wrap items-baseline justify-end gap-x-2">
+          {hasDiscount && (
+            <Text className="text-sm text-ink-soft dark:text-night-soft line-through">
+              ₹{item.originalPrice.toFixed(2)}
+            </Text>
+          )}
+          <Text className="text-lg font-extrabold text-ink dark:text-white">
+            ₹{item.price.toFixed(2)}
+          </Text>
+        </View>
+      </View>
     </View>
   );
 };

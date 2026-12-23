@@ -11,7 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { AppState } from "react-native";
+import { Alert, AppState } from "react-native";
 
 export type User = {
   academyName: string | null;
@@ -61,6 +61,19 @@ type AuthContextType = {
 const AuthContext = createContext<AuthContextType | null>(null);
 const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
 const SESSION_CHECK_URL = `${BASE_URL}/_api/auth/session`;
+
+// Ends the session on the server without waiting for the network.
+function revokeSession(authToken: string) {
+  fetch(`${BASE_URL}/_api/auth/logout`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${authToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ json: {} }),
+    credentials: "omit",
+  }).catch((e) => console.warn("Server logout skipped (network error):", e));
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -122,6 +135,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const savedUser = await SecureStore.getItemAsync("auth_user");
         if (savedToken && savedUser) {
           const savedProfile = JSON.parse(savedUser) as User;
+          // Builds before the app became student-only could sign teachers in.
+          if (savedProfile.role === "teacher") {
+            revokeSession(savedToken);
+            await clearStoredAuth();
+            Alert.alert(
+              "This app is for students",
+              "You were signed in to a teacher account, so we signed you out. Log in again with the same email or number to create a student account. To teach, use testkart.in.",
+            );
+            return;
+          }
           tokenRef.current = savedToken;
           setToken(savedToken);
           setUser(savedProfile);
@@ -204,17 +227,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // also works offline. Local auth is cleared whatever the request does.
   const logout = useCallback(async () => {
     const authToken = token;
-    if (authToken) {
-      fetch(`${BASE_URL}/_api/auth/logout`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${authToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ json: {} }),
-        credentials: "omit",
-      }).catch((e) => console.warn("Server logout skipped (network error):", e));
-    }
+    if (authToken) revokeSession(authToken);
     try {
       await clearStoredAuth();
     } catch (e) {

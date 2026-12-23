@@ -71,6 +71,11 @@ export function trackBuyClick(
   });
 }
 
+/** Items picked while signed out that reached the account's cart, as the website reports it. */
+export function trackGuestCartMerged(added: number, kept: number, token: string) {
+  send("event", token, { event: "guest_cart_merged", props: { added, kept } });
+}
+
 /** Records one view once the screen knows which item it shows. */
 export function useTrackView(entity: StorefrontEntity, id: number | null | undefined) {
   const { token, loading } = useAuth();
