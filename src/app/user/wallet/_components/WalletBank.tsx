@@ -434,7 +434,7 @@ export default function WalletBank({
   return (
     <>
       {loading && !bankDetails ? (
-        <View className="py-10 items-center">
+        <View key="loading" className="py-10 items-center">
           <ActivityIndicator color="#3A9590" />
         </View>
       ) : bankDetails ? (

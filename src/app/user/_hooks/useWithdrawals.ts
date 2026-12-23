@@ -17,7 +17,7 @@ export interface Withdrawal {
 
 export const useWithdrawals = (token: string | null) => {
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(!!token);
 
   const fetchWithdrawals = useCallback(async () => {
     if (!token) return;

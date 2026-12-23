@@ -25,7 +25,7 @@ export default function PurchasedProductsScreen() {
 
   const [products, setProducts] = useState<PurchasedProduct[]>([]);
   const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(!!token);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
 
@@ -95,7 +95,7 @@ export default function PurchasedProductsScreen() {
       >
         <View className="px-4 pt-5">
           {loading ? (
-            <View className="py-20 items-center justify-center">
+            <View key="loading" className="py-20 items-center justify-center">
               <ActivityIndicator color="#3A9590" size="large" />
             </View>
           ) : products.length > 0 ? (

@@ -60,7 +60,7 @@ export default function MyBundlesScreen() {
           )}
 
           {loading ? (
-            <View className="py-20 items-center justify-center">
+            <View key="loading" className="py-20 items-center justify-center">
               <ActivityIndicator color="#3A9590" size="large" />
             </View>
           ) : bundles.length > 0 ? (

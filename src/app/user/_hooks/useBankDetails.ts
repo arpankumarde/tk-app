@@ -60,7 +60,7 @@ export const useBankDetails = (token: string | null) => {
   const [bankDetails, setBankDetails] = useState<StudentBankDetails | null>(
     null,
   );
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(!!token);
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
 

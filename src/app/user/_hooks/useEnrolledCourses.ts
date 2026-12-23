@@ -13,7 +13,7 @@ export const useEnrolledCourses = (
   const limit = options?.limit ?? 5;
   const withProgress = options?.withProgress ?? true;
   const [courses, setCourses] = useState<EnrolledCourse[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(!!token);
   const [total, setTotal] = useState(0);
   const [error, setError] = useState(false);
 

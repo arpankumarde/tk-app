@@ -43,7 +43,7 @@ export default function EnrolledCoursesScreen() {
         <View className="px-4 pt-5">
 
           {loading ? (
-            <View className="py-20 items-center justify-center">
+            <View key="loading" className="py-20 items-center justify-center">
               <ActivityIndicator color="#3A9590" size="large" />
             </View>
           ) : courses.length > 0 ? (

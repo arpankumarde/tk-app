@@ -426,7 +426,7 @@ export default function WalletWithdrawl({
       ) : null}
 
       {loading && withdrawals.length === 0 ? (
-        <View className="py-10 items-center">
+        <View key="loading" className="py-10 items-center">
           <ActivityIndicator color="#3A9590" />
         </View>
       ) : withdrawals.length > 0 ? (

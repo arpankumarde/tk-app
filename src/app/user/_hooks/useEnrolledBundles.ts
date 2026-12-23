@@ -5,7 +5,7 @@ const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
 
 export const useEnrolledBundles = (token: string | null) => {
   const [bundles, setBundles] = useState<EnrolledBundle[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(!!token);
   const [error, setError] = useState<string | null>(null);
 
   const fetchBundles = useCallback(async () => {
