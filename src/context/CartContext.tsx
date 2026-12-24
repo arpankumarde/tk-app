@@ -30,7 +30,7 @@ export interface CartItem {
   /** The cart row. Negative in a signed-out cart, which has no rows. */
   id: number;
   resourceId: number;
-  type: "test" | "course" | "digitalProduct";
+  type: "test" | "course" | "digitalProduct" | "bundle";
   title: string;
   slug: string;
   thumbnailUrl: string | null;
@@ -46,6 +46,8 @@ export interface CartItem {
   plans: AccessPlan[];
   /** The current end of time-limited access the student already has; paying extends it. */
   renewsUntil: string | null;
+  /** How many items a bundle holds; null for anything else. */
+  itemCount: number | null;
 }
 
 /** An automatic teacher offer. Checkout applies it by itself unless Tcoins are used. */
@@ -98,6 +100,7 @@ interface CartContextType {
   loadFailed: boolean;
   /** What changed in the cart without the student asking for it. */
   notice: string | null;
+  showNotice: (text: string) => void;
   clearNotice: () => void;
   /** Adds an item to the signed-out cart; call refreshCart afterwards. */
   addGuestItem: (
@@ -189,7 +192,7 @@ const toCartItem = (item: any): CartItem => {
     discountPrice !== null && discountPrice < originalPrice ? discountPrice : originalPrice;
   return {
     id: item.cartItemId,
-    resourceId: item.courseId || item.mockTestId || item.digitalProductId,
+    resourceId: item.courseId || item.mockTestId || item.digitalProductId || item.bundleId,
     type: item.type,
     title: item.title || "",
     slug: item.slug || "",
@@ -202,6 +205,7 @@ const toCartItem = (item: any): CartItem => {
     accessMonths: item.accessMonths == null ? null : Number(item.accessMonths),
     plans: Array.isArray(item.plans) ? item.plans.map(normalizePlan) : [],
     renewsUntil: item.renewsUntil ? String(item.renewsUntil) : null,
+    itemCount: item.itemCount == null ? null : Number(item.itemCount),
   };
 };
 
@@ -215,6 +219,19 @@ const quoteTotals = (items: CartItem[], quote: any) =>
     toOffers(quote?.autoOffers),
     Number(quote?.teacherDiscount) || 0,
   );
+
+/** Why priced items left the signed-out cart. Same wording as the web's helpers/useCartQuery. */
+const droppedMessage = (gone: { inBundle?: string }[]): string => {
+  const bundled = gone.filter((g) => g.inBundle);
+  if (bundled.length === gone.length) {
+    return bundled.length === 1
+      ? `An item in your cart is part of the bundle "${bundled[0].inBundle}", so it was taken out.`
+      : `${bundled.length} items in your cart are part of a bundle you added, so they were taken out.`;
+  }
+  return gone.length === 1
+    ? "An item in your cart is no longer on sale, so it was removed."
+    : `${gone.length} items in your cart can no longer be bought, so they were removed.`;
+};
 
 const quoteEligible = (quote: any): string[] =>
   Array.isArray(quote?.chosen?.eligibleItems)
@@ -266,7 +283,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ json: ref }),
+        body: JSON.stringify({ json: { ...ref, bundles: true } }),
       });
       const data = await response.json().catch(() => null);
       const payload = data?.json || data;
@@ -284,7 +301,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
 
   /** The signed-in cart's rows, or null when the session has ended. */
   const fetchAccountCart = useCallback(async () => {
-    const response = await fetch(`${BASE_URL}/_api/cart/items`, {
+    const response = await fetch(`${BASE_URL}/_api/cart/items?bundles=1`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     const data = await response.json().catch(() => null);
@@ -370,11 +387,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
             );
             if (gone.length > 0) {
               removeGuestCartItems(gone);
-              changes.push(
-                gone.length === 1
-                  ? "An item in your cart is no longer on sale, so it was removed."
-                  : `${gone.length} items in your cart are no longer on sale, so they were removed.`,
-              );
+              changes.push(droppedMessage(gone));
             }
           }
         }
@@ -413,8 +426,14 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       // Priced before it is kept, so an item that cannot be bought never gets in.
       const { unavailable } = await priceGuestCart(next, {});
-      if ((unavailable ?? []).some((u: any) => sameCartItem(u, ref))) {
-        return { success: false, message: "This item is not on sale right now." };
+      const refused = (unavailable ?? []).find((u: any) => sameCartItem(u, ref));
+      if (refused) {
+        return {
+          success: false,
+          message: refused.inBundle
+            ? `This item is part of the bundle "${refused.inBundle}" in your cart.`
+            : "This item is not on sale right now.",
+        };
       }
       writeGuestCart(withGuestCartItem(readGuestCart(), ref));
       return { success: true, message: "Added to cart" };
@@ -467,6 +486,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
     [token, fetchAccountCart, fetchQuote, showCart],
   );
 
+  const showNotice = useCallback((text: string) => setNotice(text), []);
   const clearNotice = useCallback(() => setNotice(null), []);
 
   const removeItem = useCallback(
@@ -586,10 +606,12 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
 
   // The server picks and prices the teacher offers itself; the ids only let it
   // stop when an offer changed since the cart was shown.
+  // `bundles` says this app shows bundles in the cart; the server leaves them
+  // out of the payment without it.
   const offerFields = useCallback(
     (useTcoins: boolean, offers?: CheckoutOffers) => {
-      if (useTcoins) return { useTcoins: true };
-      const body: Record<string, any> = {};
+      if (useTcoins) return { bundles: true, useTcoins: true };
+      const body: Record<string, any> = { bundles: true };
       const promoCodeId = offers ? offers.promoCodeId : appliedPromoCodeId;
       const autoPromoCodeIds =
         offers?.autoPromoCodeIds ?? cart.teacherOffers.map((o) => o.promoCodeId);
@@ -780,6 +802,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
         loading,
         loadFailed,
         notice,
+        showNotice,
         clearNotice,
         addGuestItem,
         adoptGuestCart,

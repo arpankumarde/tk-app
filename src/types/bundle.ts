@@ -71,22 +71,6 @@ export interface BundleDetails {
   disclaimer?: string | null;
 }
 
-/** PayU field set returned by `POST /_api/bundles/purchase` for a paid bundle. */
-export interface BundlePaymentData {
-  key: string;
-  txnid: string;
-  amount: string;
-  productinfo: string;
-  firstname: string;
-  email: string;
-  phone: string;
-  surl: string;
-  furl: string;
-  hash: string;
-  payuUrl: string;
-  udf1?: string;
-}
-
 export interface EnrolledBundleCourse {
   id: number;
   title: string;

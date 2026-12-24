@@ -14,7 +14,7 @@ const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 /** The server's limit per request. */
 const MAX_ITEMS = 20;
 
-export type GuestCartKind = "test" | "course" | "digitalProduct";
+export type GuestCartKind = "test" | "course" | "digitalProduct" | "bundle";
 
 export type GuestCartRef = {
   kind: GuestCartKind;
@@ -33,7 +33,7 @@ export type GuestCartMerge = {
   kept: number;
 };
 
-const KINDS: readonly string[] = ["test", "course", "digitalProduct"];
+const KINDS: readonly string[] = ["test", "course", "digitalProduct", "bundle"];
 
 export const sameCartItem = (
   a: { kind: string; id: number },
@@ -133,6 +133,7 @@ const ID_KEY: Record<GuestCartKind, string> = {
   test: "mockTestId",
   course: "courseId",
   digitalProduct: "digitalProductId",
+  bundle: "bundleId",
 };
 
 /** Resolves to null once added, or to the server's reason for refusing. Throws when the request itself failed. */

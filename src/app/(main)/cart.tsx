@@ -34,6 +34,7 @@ import { useSignInToPay } from "@/context/CheckoutSignInContext";
 import type { ShownCart } from "@/utils/guestCheckout";
 import { usePurchaseDetailsGate } from "@/context/PurchaseDetailsContext";
 import Placeholder from "@/constants/placeholder";
+import { KindTint, tintColors } from "@/constants/theme";
 import { useWallet } from "@/app/user/_hooks/useWallet";
 import { useTcoins } from "@/app/user/_hooks/useTcoins";
 import TcoinsCheckoutOption from "@/components/TcoinsCheckoutOption";
@@ -520,7 +521,7 @@ const Cart = () => {
               Your cart is empty
             </Text>
             <Text className="text-ink-soft dark:text-night-soft text-center text-base mb-8">
-              Browse our courses, tests, and study materials to get started.
+              Browse our courses, tests, study materials and bundles to get started.
             </Text>
             <TouchableOpacity
               onPress={() => router.push("/(main)/shop" as any)}
@@ -642,7 +643,7 @@ const Cart = () => {
               {/* Promo Discount */}
               {appliedPromoCode && cart.promoDiscount > 0 && (
                 <View className="flex-row items-center justify-between mb-3">
-                  <Text className="text-base text-green-600 dark:text-green-400 font-bold">
+                  <Text className="flex-1 mr-3 text-base text-green-600 dark:text-green-400 font-bold">
                     Promo Code ({appliedPromoCode})
                   </Text>
                   <Text className="text-base text-green-600 dark:text-green-400 font-extrabold">
@@ -1088,7 +1089,9 @@ const CartItemCard = ({
                   ? Placeholder.COURSE
                   : item.type === "test"
                     ? Placeholder.TEST
-                    : Placeholder.NOTE,
+                    : item.type === "bundle"
+                      ? Placeholder.BUNDLE
+                      : Placeholder.NOTE,
           }}
           className="w-24 aspect-video rounded-xl bg-sand dark:bg-night"
           resizeMode="cover"
@@ -1115,6 +1118,18 @@ const CartItemCard = ({
               <View className="mt-2 rounded-md bg-sand dark:bg-night-line px-2 py-0.5">
                 <Text className="text-xs font-bold text-ink-soft dark:text-night-soft">
                   Study Notes
+                </Text>
+              </View>
+            )}
+            {item.type === "bundle" && (
+              <View className="mt-2 rounded-md bg-sky-tint dark:bg-sky-night px-2 py-0.5">
+                <Text
+                  className="text-xs font-bold"
+                  style={{ color: tintColors(KindTint.bundle, colorScheme).fg }}
+                >
+                  {item.itemCount
+                    ? `Bundle of ${item.itemCount} ${item.itemCount === 1 ? "item" : "items"}`
+                    : "Bundle"}
                 </Text>
               </View>
             )}

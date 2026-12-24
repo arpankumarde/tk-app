@@ -7,18 +7,19 @@ import { trackingHeaders } from "@/utils/clientHeaders";
 
 const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL;
 
-type CartItemType = "test" | "course" | "digitalProduct" | "live";
+type CartItemType = "test" | "course" | "digitalProduct" | "bundle" | "live";
 
 const ENTITY: Record<CartItemType, StorefrontEntity> = {
   test: "mock_test",
   course: "course",
   digitalProduct: "digital_product",
+  bundle: "bundle",
   live: "live_test",
 };
 
 export const useAddToCart = () => {
   const { token } = useAuth();
-  const { refreshCart, addGuestItem } = useCartContext();
+  const { refreshCart, addGuestItem, showNotice } = useCartContext();
   const router = useRouter();
   const [adding, setAdding] = useState(false);
 
@@ -61,6 +62,7 @@ export const useAddToCart = () => {
       test: "mockTestId",
       course: "courseId",
       digitalProduct: "digitalProductId",
+      bundle: "bundleId",
       live: "liveTestId",
     };
 
@@ -97,6 +99,8 @@ export const useAddToCart = () => {
 
       if (!opts?.silent) trackStorefrontEvent("add_to_cart", ENTITY[type], itemId, token);
       await refreshCart(opts?.silent);
+      // A bundle replaces the items it contains, so the cart says what went.
+      if (type === "bundle" && /taken out/i.test(payload.message ?? "")) showNotice(payload.message);
 
       return {
         success: true,

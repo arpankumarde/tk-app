@@ -38,7 +38,7 @@ import {
 type Checkout = {
   /** Where the login screen comes back to when the student signs in there instead. */
   returnTo: string;
-  /** Runs once signed in. Read the cart or bundle from a ref: it renders again with the new session first. */
+  /** Runs once signed in. Read the cart from a ref: it renders again with the new session first. */
   pay: () => Promise<void>;
 };
 

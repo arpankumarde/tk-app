@@ -37,7 +37,7 @@ export const canRetryOrder = (order: Order) =>
  * in place goes straight to the gateway admin Settings names (PayU's form or a
  * Cashfree session) under a new txnid (orders/retry-payment); when
  * its price has changed the student confirms the new amount first. Any other
- * order starts again from the cart, or from the bundle page for a bundle.
+ * order starts again from the cart.
  */
 export function useRetryPayment(order: Order | null, onSettled: () => void) {
   const { token } = useAuth();
@@ -102,11 +102,6 @@ export function useRetryPayment(order: Order | null, onSettled: () => void) {
 
   const restartFromCart = async () => {
     if (!order) return;
-    const bundle = order.items.find((item) => item.itemType === "bundle");
-    if (bundle) {
-      router.push((bundle.bundleSlug ? `/bundles/${bundle.bundleSlug}` : "/bundles") as any);
-      return;
-    }
     let added = 0;
     const problems: string[] = [];
     for (const item of order.items) {
@@ -116,7 +111,9 @@ export function useRetryPayment(order: Order | null, onSettled: () => void) {
           ? { courseId: item.courseId }
           : item.digitalProductId
             ? { digitalProductId: item.digitalProductId }
-            : null;
+            : item.bundleId
+              ? { bundleId: item.bundleId }
+              : null;
       if (!body) continue;
       // Re-add the plan the order was for; servers that do not send it get the main plan.
       const plan = item.accessPlanId !== undefined ? { accessPlanId: item.accessPlanId } : {};
